@@ -5,7 +5,7 @@
 		:close-on-content-click="false"
 		:open-delay="80"
 		:close-delay="120"
-		location="end"
+		location="start top"
 		:offset="[2, 0]"
 		transition="fade-transition"
 		scroll-strategy="reposition"
@@ -29,7 +29,8 @@
 					<div>
 						<v-icon
 							icon="right"
-							size="18"
+							size="14"
+							class="opacity-50"
 						/>
 					</div>
 				</div>
@@ -37,35 +38,26 @@
 		</template>
 
 		<v-list
-			class="control-menu__content"
+			class="control-menu__content control-menu__content--nested"
 			@wheel.prevent
 			@touchmove.prevent
 		>
-			<v-list-item
-				v-for="action in actionItems"
-				:key="action.key"
-				:density="null"
-				class="px-4 py-0"
-				height="32"
-				:class="action.className"
-				@click="onAction(action.key)"
-			>
-				<div class="d-flex w-100 align-center justify-space-between">
-					<div class="d-flex ga-2 align-center">
-						<v-icon
-							:icon="action.icon"
-							size="16"
-							class="text-current"
-						/>
-						<span>{{ action.label }}</span>
-					</div>
-				</div>
-			</v-list-item>
+			<template v-for="action in actionItems" :key="action.key">
+				<v-divider v-if="action.key === 'power-off'" class="my-1" />
+				<v-list-item
+					:title="action.label"
+					:prepend-icon="action.icon"
+					:class="action.className"
+					:disabled="action.disabled"
+					@click="onAction(action.key)"
+				/>
+			</template>
 		</v-list>
 	</v-menu>
 </template>
 
 <script setup>
+	import { devicePowerState } from "@/utils/device";
 	const props = defineProps({
 		row: {
 			type: Object,
@@ -76,32 +68,37 @@
 	const emit = defineEmits(["action"]);
 
 	let menuOpen = $ref(false);
-	const isPoweredOn = $computed(() => props.row?.status?.tone !== "red");
+	const power = $computed(() => devicePowerState(props.row));
+	const isPoweredOn = $computed(() => power === "on");
 
 	const actionItems = $computed(() => [
 		{
 			key: "power-on",
 			label: "Включить",
-			icon: "power",
-			className: isPoweredOn ? "text-white opacity-60" : "text-primary",
-		},
-		{
-			key: "power-off",
-			label: "Выключить",
-			icon: "power",
-			className: isPoweredOn ? "text-red" : "text-white opacity-60",
+			icon: "lightning",
+			className: "text-white",
+			disabled: power !== "off",
 		},
 		{
 			key: "reboot",
 			label: "Перезагрузить",
+			disabled: !isPoweredOn,
 			icon: "arrow-clockwise",
 			className: "text-white",
 		},
 		{
 			key: "logout",
 			label: "Выйти из системы",
+			disabled: !isPoweredOn,
 			icon: "sign-out",
 			className: "text-white",
+		},
+		{
+			key: "power-off",
+			label: "Выключить",
+			icon: "stop",
+			className: "text-red",
+			disabled: !isPoweredOn,
 		},
 	]);
 

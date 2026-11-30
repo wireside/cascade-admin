@@ -1,5 +1,13 @@
 import { defineStore } from "pinia";
 
+export const UNGROUPED_ID = "ungrouped";
+export const groupColors = [
+	"Синий", "Голубой", "Бирюзовый", "Зелёный", "Лаймовый", "Жёлтый",
+	"Оранжевый", "Красный", "Розовый", "Пурпурный", "Фиолетовый", "Серый",
+].map((label, index) => ({ label, tone: `group-${String(index + 1).padStart(2, "0")}` }));
+
+export const deviceGroupTitle = (group) => group.title || `Bootcamp №${group.id}`;
+
 export const DEVICE_TYPE = Object.freeze({
 	COMPUTER: "computer",
 	CONSOLE: "console",
@@ -19,6 +27,16 @@ function createMockDevice(id, overrides = {}) {
 		start: "",
 		end: "",
 		app: type === DEVICE_TYPE.CONSOLE ? "PlayStation 5" : "Cascade [v.1.5.2]",
+		...(type === DEVICE_TYPE.COMPUTER && {
+			processor: "AMD Ryzen 5 7500F 6-Core",
+			memory: "32 ГБ",
+			gpu: "NVIDIA GeForce RTX 5060 Ti",
+			disks: [
+				{ name: "C:", capacityGb: 80, freeGb: 8.1 },
+				{ name: "D:", capacityGb: 30, freeGb: 1.3 },
+			],
+			network: { ip: `192.168.155.${id}`, mac: "D8:43:AE:C3:65:C9" },
+		}),
 		...overrides,
 	};
 }
@@ -34,6 +52,7 @@ const MOCK_BOOTCAMPS = [
 	{
 		id: "1",
 		tone: "blue",
+		color: "group-01",
 		devices: createComputerRange(1, 16, {
 			4: {
 				booking: { label: "Есть бронь", tone: "blue" },
@@ -44,6 +63,7 @@ const MOCK_BOOTCAMPS = [
 	{
 		id: "2",
 		tone: "purple",
+		color: "group-07",
 		devices: createComputerRange(17, 21, {
 			17: {
 				status: { label: "В игре", tone: "primary" },
@@ -86,6 +106,7 @@ const MOCK_BOOTCAMPS = [
 	{
 		id: "3",
 		tone: "green",
+		color: "group-09",
 		devices: createComputerRange(22, 26, {
 			22: {
 				booking: { label: "Есть бронь", tone: "green" },
@@ -96,6 +117,7 @@ const MOCK_BOOTCAMPS = [
 	{
 		id: "4",
 		tone: "deep-purple",
+		color: "group-11",
 		devices: [
 			createMockDevice(27, {
 				type: DEVICE_TYPE.CONSOLE,
@@ -108,8 +130,8 @@ const MOCK_BOOTCAMPS = [
 function cloneDevice(device) {
 	return {
 		...device,
-		status: device.status ? { ...device.status } : device.status,
-		booking: device.booking ? { ...device.booking } : device.booking,
+		status: device.status && typeof device.status === "object" ? { ...device.status } : device.status,
+		booking: device.booking && typeof device.booking === "object" ? { ...device.booking } : device.booking,
 	};
 }
 
@@ -144,6 +166,70 @@ export const useDevicesStore = defineStore("devices", {
 			state.bootcamps.flatMap((bootcamp) => bootcamp.devices).find((device) => device.id === String(deviceId)),
 	},
 	actions: {
+		validateGroupTitle(title, excludedId) {
+			const normalized = title.trim();
+			if (!normalized) return "Введите название группы";
+			if (normalized.length > 32) return "Максимум 32 символа";
+			const duplicate = this.bootcamps.some((group) =>
+				group.id !== excludedId && deviceGroupTitle(group).toLowerCase() === normalized.toLowerCase()
+			);
+			return duplicate || normalized.toLowerCase() === "без группы" ? "Такая группа уже есть" : "";
+		},
+		renameGroup(id, title) {
+			const group = this.getBootcampById(id);
+			if (group && id !== UNGROUPED_ID && !this.validateGroupTitle(title, id)) group.title = title.trim();
+		},
+		setGroupColor(id, tone) {
+			const group = this.getBootcampById(id);
+			if (group && id !== UNGROUPED_ID && groupColors.some((color) => color.tone === tone)) group.color = tone;
+		},
+		createGroup(title) {
+			if (this.validateGroupTitle(title)) return;
+			this.bootcamps.push({ id: crypto.randomUUID(), title: title.trim(), color: "group-01", devices: [] });
+		},
+		getUngrouped() {
+			let group = this.getBootcampById(UNGROUPED_ID);
+			if (!group) {
+				group = { id: UNGROUPED_ID, title: "Без группы", color: "group-12", devices: [] };
+				this.bootcamps.push(group);
+				group = this.getBootcampById(UNGROUPED_ID);
+			}
+			return group;
+		},
+		moveDevices(ids, targetId) {
+			const target = targetId === UNGROUPED_ID ? this.getUngrouped() : this.getBootcampById(targetId);
+			if (!target) return;
+			for (const group of this.bootcamps) {
+				if (group.id === targetId) continue;
+				const moving = group.devices.filter((device) => ids.includes(device.id));
+				group.devices = group.devices.filter((device) => !ids.includes(device.id));
+				target.devices.push(...moving);
+			}
+		},
+		removeGroup(id) {
+			const index = this.bootcamps.findIndex((group) => group.id === id);
+			if (index < 0 || id === UNGROUPED_ID) return null;
+			const [group] = this.bootcamps.splice(index, 1);
+			if (group.devices.length) this.getUngrouped().devices.push(...group.devices);
+			return { group, index };
+		},
+		restoreGroup({ group, index }) {
+			if (this.getBootcampById(group.id)) return;
+			const ungrouped = this.getBootcampById(UNGROUPED_ID);
+			const devices = group.devices
+				.map(({ id }) => ungrouped?.devices.find((device) => device.id === id))
+				.filter(Boolean);
+			if (ungrouped) {
+				ungrouped.devices = ungrouped.devices.filter((device) => !devices.includes(device));
+				if (!ungrouped.devices.length) this.bootcamps.splice(this.bootcamps.indexOf(ungrouped), 1);
+			}
+			this.bootcamps.splice(index, 0, { ...group, devices });
+		},
+		createDevice(groupId, name, type) {
+			const target = groupId === UNGROUPED_ID ? this.getUngrouped() : this.getBootcampById(groupId);
+			if (!target || !name.trim()) return;
+			this.addDevice(target.id, { id: crypto.randomUUID(), name: name.trim(), type });
+		},
 		addDevice(bootcampId, payload) {
 			const bootcamp = this.getBootcampById(bootcampId);
 
@@ -176,8 +262,6 @@ export const useDevicesStore = defineStore("devices", {
 				...currentDevice,
 				...changes,
 				id: currentDevice.id,
-				status: changes?.status ?? currentDevice.status,
-				booking: changes?.booking ?? currentDevice.booking,
 			});
 
 			bootcamp.devices[index] = updatedDevice;

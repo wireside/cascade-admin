@@ -26,6 +26,7 @@ declare global {
   const ISO_WEEKDAY: typeof import('./store/dayTypes.js').ISO_WEEKDAY
   const TEXT_ALIGNMENT: typeof import('./store/clubLayout.js').TEXT_ALIGNMENT
   const TEXT_DIRECTION: typeof import('./store/clubLayout.js').TEXT_DIRECTION
+  const UNGROUPED_ID: typeof import('./store/devices.js').UNGROUPED_ID
   const WALL_KIND: typeof import('./store/clubLayout.js').WALL_KIND
   const WALL_ROTATIONS: typeof import('./store/clubLayout.js').WALL_ROTATIONS
   const acceptHMRUpdate: typeof import('pinia').acceptHMRUpdate
@@ -56,6 +57,7 @@ declare global {
   const defineAsyncComponent: typeof import('vue').defineAsyncComponent
   const defineComponent: typeof import('vue').defineComponent
   const defineStore: typeof import('pinia').defineStore
+  const deviceGroupTitle: typeof import('./store/devices.js').deviceGroupTitle
   const eagerComputed: typeof import('@vueuse/core').eagerComputed
   const effectScope: typeof import('vue').effectScope
   const extendRef: typeof import('@vueuse/core').extendRef
@@ -63,6 +65,7 @@ declare global {
   const getCurrentInstance: typeof import('vue').getCurrentInstance
   const getCurrentScope: typeof import('vue').getCurrentScope
   const getCurrentWatcher: typeof import('vue').getCurrentWatcher
+  const groupColors: typeof import('./store/devices.js').groupColors
   const h: typeof import('vue').h
   const ignorableWatch: typeof import('@vueuse/core').ignorableWatch
   const inject: typeof import('vue').inject
@@ -384,6 +387,7 @@ declare module 'vue' {
     readonly ISO_WEEKDAY: UnwrapRef<typeof import('./store/dayTypes.js')['ISO_WEEKDAY']>
     readonly TEXT_ALIGNMENT: UnwrapRef<typeof import('./store/clubLayout.js')['TEXT_ALIGNMENT']>
     readonly TEXT_DIRECTION: UnwrapRef<typeof import('./store/clubLayout.js')['TEXT_DIRECTION']>
+    readonly UNGROUPED_ID: UnwrapRef<typeof import('./store/devices.js')['UNGROUPED_ID']>
     readonly WALL_KIND: UnwrapRef<typeof import('./store/clubLayout.js')['WALL_KIND']>
     readonly WALL_ROTATIONS: UnwrapRef<typeof import('./store/clubLayout.js')['WALL_ROTATIONS']>
     readonly acceptHMRUpdate: UnwrapRef<typeof import('pinia')['acceptHMRUpdate']>
@@ -414,6 +418,7 @@ declare module 'vue' {
     readonly defineAsyncComponent: UnwrapRef<typeof import('vue')['defineAsyncComponent']>
     readonly defineComponent: UnwrapRef<typeof import('vue')['defineComponent']>
     readonly defineStore: UnwrapRef<typeof import('pinia')['defineStore']>
+    readonly deviceGroupTitle: UnwrapRef<typeof import('./store/devices.js')['deviceGroupTitle']>
     readonly eagerComputed: UnwrapRef<typeof import('@vueuse/core')['eagerComputed']>
     readonly effectScope: UnwrapRef<typeof import('vue')['effectScope']>
     readonly extendRef: UnwrapRef<typeof import('@vueuse/core')['extendRef']>
@@ -421,6 +426,7 @@ declare module 'vue' {
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
     readonly getCurrentWatcher: UnwrapRef<typeof import('vue')['getCurrentWatcher']>
+    readonly groupColors: UnwrapRef<typeof import('./store/devices.js')['groupColors']>
     readonly h: UnwrapRef<typeof import('vue')['h']>
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>
     readonly inject: UnwrapRef<typeof import('vue')['inject']>
@@ -439,7 +445,6 @@ declare module 'vue' {
     readonly mapWritableState: UnwrapRef<typeof import('pinia')['mapWritableState']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
     readonly navigation: UnwrapRef<typeof import('./composables/navigation.js')['navigation']>
-    readonly navigationPages: UnwrapRef<typeof import('./composables/navigation.js')['navigationPages']>
     readonly nextTick: UnwrapRef<typeof import('vue')['nextTick']>
     readonly onActivated: UnwrapRef<typeof import('vue')['onActivated']>
     readonly onBeforeMount: UnwrapRef<typeof import('vue')['onBeforeMount']>
@@ -606,7 +611,6 @@ declare module 'vue' {
     readonly useMouseInElement: UnwrapRef<typeof import('@vueuse/core')['useMouseInElement']>
     readonly useMousePressed: UnwrapRef<typeof import('@vueuse/core')['useMousePressed']>
     readonly useMutationObserver: UnwrapRef<typeof import('@vueuse/core')['useMutationObserver']>
-    readonly useNavigation: UnwrapRef<typeof import('./composables/navigation.js')['useNavigation']>
     readonly useNavigatorLanguage: UnwrapRef<typeof import('@vueuse/core')['useNavigatorLanguage']>
     readonly useNetwork: UnwrapRef<typeof import('@vueuse/core')['useNetwork']>
     readonly useNow: UnwrapRef<typeof import('@vueuse/core')['useNow']>
