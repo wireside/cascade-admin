@@ -58,11 +58,10 @@
 					<div
 						v-else-if="isDeviceElement(element)"
 						:style="deviceContainerStyle(element)"
-						:class="`bg-${devicePresentation(element).tone} bg-opacity-15`"
+						:class="{ 'club-layout-grid__device--booked': !editing && deviceBookingTime(element) }"
 						class="club-layout-grid__device fill-height d-flex flex-column align-center justify-center position-relative"
 					>
 						<span
-							:class="`text-${devicePresentation(element).tone}`"
 							class="club-layout-grid__device-id position-absolute top-0 left-0 font-weight-medium"
 						>
 							{{ element.deviceId }}
@@ -75,7 +74,6 @@
 						/>
 						<div
 							v-if="!editing && deviceHasBooking(element) && !deviceBookingTime(element)"
-							:class="`text-${devicePresentation(element).tone} bg-${devicePresentation(element).tone} bg-opacity-15`"
 							class="club-layout-grid__device-booking-icon position-absolute top-0 right-0 d-flex rounded-circle pa-1"
 						>
 							<v-icon
@@ -85,7 +83,6 @@
 						</div>
 						<div
 							v-if="!editing && deviceBookingTime(element)"
-							:class="`text-${devicePresentation(element).tone}`"
 							class="club-layout-grid__device-booking position-absolute bottom-0 left-0 d-flex align-center ga-1 font-weight-medium"
 						>
 							<v-icon
@@ -134,6 +131,7 @@
 
 <script setup>
 	import { GRID_ELEMENT_TYPE, TEXT_ALIGNMENT, TEXT_DIRECTION } from "@/store/clubLayout.js";
+	import { UNGROUPED_COLOR } from "@/store/devices.js";
 
 	const props = defineProps({
 		gridSize: {
@@ -277,14 +275,13 @@
 	const devicePresentation = (element) =>
 		props.devicePresentations[element.deviceId] || {
 			name: `Устройство ${element.deviceId}`,
-			tone: "blue",
+			tone: UNGROUPED_COLOR,
 		};
 	const deviceBookingTime = (element) => devicePresentation(element).nextBookingTime || "";
 	const deviceHasBooking = (element) => devicePresentation(element).booking?.label === "Есть бронь";
-	const deviceContainerStyle = (element) =>
-		!props.editing && deviceBookingTime(element)
-			? { boxShadow: `inset 0 0 0 1.5px rgb(var(--v-theme-${devicePresentation(element).tone}))` }
-			: undefined;
+	const deviceContainerStyle = (element) => ({
+		"--club-device-color": `var(--v-theme-${devicePresentation(element).tone})`,
+	});
 
 	const elementTitle = (element) => {
 		if (props.editing) return "Нажмите для выбора, зажмите для перемещения, Shift + клик — добавить к выбору";
@@ -534,6 +531,13 @@
 			line-height: 1;
 		}
 
+		&__device {
+			color: rgb(var(--club-device-color));
+			background: rgba(var(--club-device-color), 0.15);
+
+			&--booked { box-shadow: inset 0 0 0 1.5px rgb(var(--club-device-color)); }
+		}
+
 		&__device-id {
 			top: 8px !important;
 			left: 6px !important;
@@ -552,6 +556,7 @@
 		&__device-booking-icon {
 			top: 8px !important;
 			right: 6px !important;
+			background: rgba(var(--club-device-color), 0.15);
 		}
 
 		&__toilet {
