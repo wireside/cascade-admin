@@ -1,72 +1,75 @@
 <template>
-	<div class="s-page-toolbar d-flex align-center justify-space-between ga-3 flex-wrap">
-		<v-sheet
-			color="filter"
-			class="devices-toolbar__filters d-flex pa-1 overflow-x-auto"
-			role="tablist"
-			aria-label="Фильтр устройств"
-		>
-			<v-btn
-				v-for="item in filters"
-				:key="item.value"
-				:color="filter === item.value ? 'primary' : 'transparent'"
-				:aria-selected="filter === item.value"
-				height="36"
-				rounded="md"
-				class="devices-toolbar__filter"
-				role="tab"
-				@click="filter = item.value"
-			>
-				<span :class="filter === item.value ? 'text-on-primary font-weight-semibold' : 'text-filter-label'">
-					{{ item.label }}
-				</span>
-				<span
-					:class="filter === item.value ? 'text-on-primary opacity-70' : 'text-white'"
-					class="devices-toolbar__count font-weight-semibold"
-				>
-					{{ item.count }}
-				</span>
-			</v-btn>
-		</v-sheet>
+	<div class="devices-toolbar d-flex flex-column ga-4">
 		<div class="d-flex align-center ga-3 flex-wrap">
-			<v-btn
-				prepend-icon="move"
-				append-icon="down"
-				height="44"
-				class="px-4"
-			>
-				Переместить
-			</v-btn>
-			<v-btn
-				prepend-icon="folder"
-				height="44"
-				class="px-4"
-			>
-				Новая группа
-			</v-btn>
-			<v-btn
-				prepend-icon="folder"
-				color="primary"
-				height="44"
-				class="px-4 text-on-primary"
-			>
-				Добавить устройство
-			</v-btn>
+			<h1 class="devices-toolbar__title ma-0">Устройства</h1>
+			<v-btn v-if="!editing" color="device-button" class="text-white" prepend-icon="pencil" height="36" @click="editing = true">Редактировать</v-btn>
+			<template v-else>
+				<v-spacer />
+				<v-btn color="device-button" class="text-white" prepend-icon="folder" height="36" @click="emit('create-group')">Создать группу</v-btn>
+				<v-btn color="device-button" class="text-white" prepend-icon="plus" height="36" @click="emit('create-device')">Добавить устройство</v-btn>
+				<v-btn prepend-icon="check" color="primary" class="text-on-primary" height="36" @click="editing = false">Готово</v-btn>
+			</template>
+		</div>
+		<div class="d-flex align-center justify-space-between ga-2 flex-wrap">
+			<div class="devices-toolbar__filters d-flex flex-wrap" role="group" aria-label="Фильтр устройств">
+				<v-btn
+					v-for="item in filters"
+					:key="item.value"
+					:aria-pressed="filter === item.value"
+					:class="filter === item.value ? 'devices-toolbar__filter--selected text-white' : 'text-content-secondary'"
+					class="devices-toolbar__filter"
+					color="device-button"
+					height="28"
+					@click="filter = item.value"
+				>
+					<v-icon :icon="item.icon || 'status-dot'" :color="item.tone" :size="item.icon ? 16 : 8" />
+					{{ item.label }}
+					<span class="text-secondary">{{ item.count }}</span>
+				</v-btn>
+			</div>
+			<div v-if="selection.length" class="d-flex align-center ga-2 flex-wrap">
+				<v-menu>
+					<template #activator="{ props }">
+						<v-btn v-bind="props" prepend-icon="move" append-icon="down" height="28">Переместить</v-btn>
+					</template>
+					<v-list density="compact">
+						<v-list-item title="Без группы" @click="emit('move', UNGROUPED_ID)" />
+						<v-list-item v-for="group in groups" :key="group.id" :title="deviceGroupTitle(group)" @click="emit('move', group.id)" />
+					</v-list>
+				</v-menu>
+				<v-menu>
+					<template #activator="{ props }">
+						<v-btn v-bind="props" prepend-icon="power" append-icon="down" height="28">Питание</v-btn>
+					</template>
+					<v-list density="compact">
+						<v-list-item title="Включить" prepend-icon="lightning" @click="emit('power', 'power-on')" />
+						<v-list-item title="Перезагрузить" prepend-icon="arrow-clockwise" @click="emit('power', 'reboot')" />
+						<v-list-item title="Выключить" prepend-icon="stop" class="text-red" @click="emit('power', 'power-off')" />
+					</v-list>
+				</v-menu>
+				<v-btn height="28" color="primary" variant="tonal" title="Снять выделение" @click="emit('clear-selection')">{{ selection.length }} выбрано</v-btn>
+			</div>
 		</div>
 	</div>
 </template>
 
 <script setup>
 	import { matchesDeviceFilter } from "@/utils/device";
+	import { deviceGroupTitle, UNGROUPED_ID } from "@/store/devices";
+
+	defineProps({ selection: { type: Array, default: () => [] } });
+	const emit = defineEmits(["create-group", "create-device", "move", "power", "clear-selection"]);
 	const filter = defineModel("filter", { type: String, default: "all" });
+	const editing = defineModel("editing", { type: Boolean, default: false });
 	const devicesStore = useDevicesStore();
+	const groups = $computed(() => devicesStore.bootcamps.filter((group) => group.id !== UNGROUPED_ID));
 	const filterOptions = [
-		{ value: "all", label: "Все" },
-		{ value: "powered", label: "Включены" },
-		{ value: "session", label: "Сеансы" },
-		{ value: "service", label: "Обслуживание" },
-		{ value: "admin", label: "Высокий доступ" },
-		{ value: "shell", label: "Без оболочки" },
+		{ value: "all", label: "Все устройства", icon: "mdi:mdi-monitor" },
+		{ value: "powered", label: "Включены", tone: "success" },
+		{ value: "session", label: "Активные сеансы", tone: "device-info" },
+		{ value: "service", label: "Обслуживание", tone: "warning" },
+		{ value: "admin", label: "Высокий доступ", tone: "red" },
+		{ value: "shell", label: "Без оболочки", tone: "muted" },
 	];
 	const filters = $computed(() =>
 		filterOptions.map((item) => ({
@@ -78,19 +81,18 @@
 
 <style scoped lang="scss">
 	.devices-toolbar {
-		&__filters {
-			max-width: 100%;
-			border-radius: 10px;
-			gap: 2px;
-		}
+		&__title { font-size: 20px; line-height: 28px; }
+
+		&__filters { gap: 6px; }
+
 		&__filter {
-			flex-shrink: 0;
 			min-width: 0;
-			font-weight: 500;
-			padding-inline: 14px;
-		}
-		&__count {
-			margin-inline-start: 6px;
+			padding-inline: 10px;
+			font-size: 12px;
+
+			&--selected { background: rgba(var(--v-theme-primary), 0.1216) !important; }
+
+			:deep(.v-btn__content) { gap: 6px; }
 		}
 	}
 </style>

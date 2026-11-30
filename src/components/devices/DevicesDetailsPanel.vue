@@ -1,26 +1,11 @@
 <template>
-	<v-dialog
-		v-model="modalOpen"
-		:scrim="false"
-		:retain-focus="false"
-		persistent
-		no-click-animation
-		class="devices-details-dialog"
-		content-class="devices-details-dialog__content"
-		width="352"
-		max-width="352"
-		height="566"
-		scroll-strategy="none"
-		transition="fade-transition"
-		@click:outside="emit('click-outside', $event)"
-		@keydown.esc="modalOpen = false"
-	>
+	<component :is="inline ? 'aside' : VDialog" v-bind="dialogProps" @update:model-value="modalOpen = $event" @click:outside="emit('click-outside', $event)">
 		<v-sheet
-			width="352"
-			height="566"
+			:width="inline ? undefined : 352"
+			:height="inline ? undefined : 566"
 			rounded="lg"
 			elevation="0"
-			class="devices-details-panel bg-panel text-white px-5 pb-2 pt-4 overflow-y-auto"
+			class="devices-details-panel bg-device-group-surface text-white px-5 pb-2 pt-4 overflow-y-auto"
 		>
 			<div
 				v-if="loading"
@@ -35,15 +20,15 @@
 			</div>
 
 			<template v-else>
-				<div class="d-flex align-center justify-space-between pb-3">
-					<div class="devices-details-panel__title font-weight-medium text-truncate">
+				<div class="d-flex align-center ga-2 pb-3">
+					<div class="devices-details-panel__title font-weight-medium text-truncate" :title="deviceDetails.name">
 						{{ deviceDetails.name }}
 					</div>
 
-					<div class="d-flex align-center ga-1">
+					<div class="d-flex align-center ga-2 flex-shrink-0">
 						<s-status
 							:label="deviceDetails.status.label"
-							:tone="deviceStatusTone(deviceDetails)"
+							:tone="deviceDetails.status.tone"
 							class="devices-details-panel__status"
 							pill
 						/>
@@ -51,11 +36,12 @@
 						<v-btn
 							icon
 							:density="null"
-							variant="flat"
+							variant="text"
 							color="white"
 							width="28"
 							height="28"
 							rounded="sm"
+							aria-label="Закрыть сведения об устройстве"
 							class="bg-opacity-10 text-white"
 							@click="modalOpen = false"
 						>
@@ -72,63 +58,65 @@
 					<div
 						v-for="item in specItems"
 						:key="item.label"
-						class="py-3"
+						class="py-2"
 					>
-						<div class="devices-details-panel__label text-secondary mb-1">{{ item.label }}</div>
+						<div class="devices-details-panel__label d-flex align-center ga-1 mb-1">
+							<v-icon :icon="item.icon" size="14" />{{ item.label }}
+						</div>
 						<div class="devices-details-panel__value font-weight-medium text-white">{{ item.value }}</div>
 					</div>
 
-					<div class="devices-details-panel__disks d-flex flex-column py-3">
-						<div class="devices-details-panel__label text-secondary">Диски</div>
+					<div class="devices-details-panel__disks d-flex flex-column py-2">
+						<div class="devices-details-panel__label"><v-icon icon="mdi:mdi-harddisk" size="14" /> Диски</div>
 
 						<div
-							v-for="disk in deviceDetails.disks"
-							:key="disk.name"
+							v-for="(disk, index) in deviceDetails.disks"
+							:key="index"
 							class="devices-details-panel__disk"
 						>
-							<div class="d-flex align-center ga-2 mb-1">
-								<div class="devices-details-panel__disk-name font-weight-medium">{{ disk.name }}</div>
-								<div class="devices-details-panel__disk-track flex-1-1 bg-white bg-opacity-6 overflow-hidden">
-									<div
-										class="devices-details-panel__disk-fill rounded-sm"
-										:class="`bg-${disk.tone}`"
-										:style="{ width: `${disk.usedPercent}%` }"
-									/>
-								</div>
+							<div class="d-flex justify-space-between ga-2 text-secondary text-caption">
+								<span>{{ disk.name }} {{ disk.caption }}</span>
+								<span v-if="disk.usedPercent !== null" class="text-no-wrap">занято {{ disk.usedPercent }}%</span>
 							</div>
-							<div class="devices-details-panel__disk-caption text-white opacity-50">
-								{{ disk.caption }}
-							</div>
+							<v-progress-linear v-if="disk.usedPercent !== null" :model-value="disk.usedPercent" :color="disk.tone" height="8" rounded rounded-bar />
+
 						</div>
+						<span v-if="!deviceDetails.disks.length" class="text-secondary">—</span>
 					</div>
 
-					<div class="py-3">
-						<div class="devices-details-panel__label text-secondary mb-1">Активное приложение</div>
+					<div class="py-2">
+						<div class="devices-details-panel__label mb-1"><v-icon icon="sidebar" size="14" /> Активное приложение</div>
 						<div class="devices-details-panel__value font-weight-medium">{{ deviceDetails.app }}</div>
 					</div>
 
-					<div class="py-3">
-						<div class="devices-details-panel__label text-secondary mb-1">Сеть</div>
+					<div class="py-2">
+						<div class="devices-details-panel__label mb-1"><v-icon icon="mdi:mdi-lan" size="14" /> Сеть</div>
 						<div class="devices-details-panel__value font-weight-medium">{{ deviceDetails.network.ip }}</div>
-						<div class="devices-details-panel__mac text-content-secondary font-weight-semibold">
+						<div v-if="deviceDetails.network.mac" class="devices-details-panel__mac text-content-secondary font-weight-semibold">
 							{{ deviceDetails.network.mac }}
 						</div>
 					</div>
 				</div>
+				<div v-if="inline" class="d-flex flex-column ga-2 pt-2 pb-3">
+					<v-btn :disabled="!powered" prepend-icon="arrow-clockwise" color="device-button" class="text-white" height="36" @click="emit('action', 'reboot')">Перезагрузить</v-btn>
+					<v-btn :disabled="powerState === 'unknown'" :prepend-icon="powered ? 'power' : 'lightning'" :color="powered ? 'red' : 'primary'" variant="tonal" height="36" @click="emit('action', powered ? 'power-off' : 'power-on')">{{ powered ? "Выключить" : "Включить" }}</v-btn>
+				</div>
 			</template>
 		</v-sheet>
-	</v-dialog>
+	</component>
 </template>
 
 <script setup>
-	import { deviceStatusTone } from "@/utils/device";
+	import { VDialog } from "vuetify/components";
+	import { deviceDisks, devicePowerState, deviceStatus, deviceText } from "@/utils/device";
 	const modalOpen = defineModel("modalOpen", {
 		type: Boolean,
 		default: false,
 	});
-	const emit = defineEmits(["click-outside"]);
+	const emit = defineEmits(["click-outside", "action"]);
 
 	const props = defineProps({
+		inline: Boolean,
 		device: {
 			type: Object,
 			default: null,
@@ -139,66 +127,52 @@
 		},
 	});
 
-	const defaultDetails = {
-		processor: "AMD Ryzen 5 7500F 6-Core Processor",
-		memory: "32 GB",
-		gpu: "NVIDIA GeForce RTX 5060 Ti",
-		disks: [
-			{
-				name: "C:",
-				caption: "8.1 ГБ свободно из 80.0 ГБ",
-				usedPercent: 45,
-				tone: "primary",
-			},
-			{
-				name: "D:",
-				caption: "1.3 ГБ свободно из 30.0 ГБ",
-				usedPercent: 88,
-				tone: "red",
-			},
-		],
-		network: {
-			ip: "192.168.155.1",
-			mac: "D8:43:AE:C3:65:C9",
+	const dialogProps = $computed(() => props.inline ? {} : {
+		modelValue: modalOpen.value,
+		scrim: false,
+		retainFocus: false,
+		persistent: true,
+		noClickAnimation: true,
+		class: "devices-details-dialog",
+		width: 352,
+		height: 566,
+		scrollStrategy: "none",
+		transition: "fade-transition",
+		onKeydown: (event) => {
+			if (event.key === "Escape") modalOpen.value = false;
 		},
-	};
-
-	const normalizeBadge = (badge) => {
-		if (badge && typeof badge === "object") {
-			return {
-				label: badge.label || "Включен",
-				tone: badge.tone || "primary",
-			};
-		}
-
-		return {
-			label: badge || "Включен",
-			tone: "primary",
-		};
-	};
+	});
+	const powerState = $computed(() => devicePowerState(props.device));
+	const powered = $computed(() => powerState === "on");
 
 	const deviceDetails = $computed(() => ({
-		name: props.device?.name || "Компьютер 1",
-		status: normalizeBadge(props.device?.status),
-		processor: props.device?.processor || defaultDetails.processor,
-		memory: props.device?.memory || defaultDetails.memory,
-		gpu: props.device?.gpu || defaultDetails.gpu,
-		disks: props.device?.disks || defaultDetails.disks,
-		app: props.device?.app || "Cascade [v.1.5.2]",
-		network: props.device?.network || defaultDetails.network,
+		name: deviceText(props.device?.name) || "Без названия",
+		status: deviceStatus(props.device),
+		processor: deviceText(props.device?.processor) || "—",
+		memory: deviceText(props.device?.memory) || "—",
+		gpu: deviceText(props.device?.gpu) || "—",
+		disks: deviceDisks(props.device?.disks),
+		app: deviceText(props.device?.app) || "—",
+		network: {
+			ip: deviceText(props.device?.network?.ip) || "—",
+			mac: deviceText(props.device?.network?.mac),
+		},
 	}));
 
 	const specItems = $computed(() => [
 		{
 			label: "Процессор",
+			icon: "mdi:mdi-cpu-64-bit",
 			value: deviceDetails.processor,
 		},
 		{
 			label: "Оперативная память",
+			icon: "mdi:mdi-memory",
 			value: deviceDetails.memory,
 		},
 		{
 			label: "Видеокарта",
+			icon: "mdi:mdi-monitor",
 			value: deviceDetails.gpu,
 		},
 	]);
@@ -218,15 +192,13 @@
 	}
 
 	.devices-details-panel {
-		border-radius: 14px !important;
-		box-shadow:
-			0 24px 48px -12px rgba(0, 0, 0, 0.5),
-			-24px 0 48px -16px rgba(0, 0, 0, 0.7);
+		border-radius: 12px !important;
+
 
 		&__title {
-			font-size: 20px;
-			font-weight: 700;
-			line-height: 28px;
+			font-size: 16px;
+			font-weight: 600;
+			line-height: 24px;
 		}
 
 		&__content {
@@ -234,45 +206,23 @@
 		}
 
 		&__label {
+			color: rgb(var(--v-theme-caption));
 			line-height: 16px;
 			font-size: 12px;
 			font-weight: 600;
 		}
 
 		&__value {
-			font-size: 16px;
-			line-height: 22px;
+			overflow-wrap: anywhere;
+			font-size: 14px;
+			line-height: 20px;
 			font-weight: 600 !important;
 		}
 
-		&__disk-name {
-			width: 20px;
-			font-size: 16px;
-			line-height: 22px;
-		}
-
-		&__disk-track {
-			height: 20px;
-			border-radius: 6px;
-		}
-
-		&__disk-fill {
-			height: 100%;
-			border-radius: 6px !important;
-		}
-
-		&__disk-caption {
-			margin-inline-start: 30px;
-			font-size: 12px;
-			line-height: 16px;
-		}
 		&__disks {
 			gap: 10px;
 		}
-		&__disk > .d-flex {
-			gap: 10px !important;
-			margin-bottom: 6px !important;
-		}
+		&__disk { display: grid; gap: 4px; }
 		&__mac {
 			font-size: 14px;
 			line-height: 20px;

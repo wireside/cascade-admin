@@ -2,34 +2,27 @@
 	<v-menu
 		:offset="[5, 0]"
 		class="profile-menu"
+		location="bottom end"
 	>
 		<template v-slot:activator="{ props }">
 			<v-btn
 				v-bind="props"
 				height="40"
-				min-width="166"
-				:class="compact ? 'profile-menu__compact px-2' : 'bg-white bg-opacity-5'"
-				class="d-block profile-menu__dropdown"
+				min-width="0"
+				class="d-block profile-menu__dropdown bg-white bg-opacity-5 font-weight-regular"
 				:variant="null"
 				:ripple="null"
 			>
 				<div class="flex-grow-1 d-flex align-center text-white justify-start">
-					<div class="d-flex align-center ga-2 mr-5 w-100 flex-grow-1">
+					<div class="d-flex align-center ga-2 mr-2 w-100 flex-grow-1">
 						<v-avatar size="24">
-							<span
-								v-if="compact"
-								class="font-weight-bold text-on-primary"
-							>
-								{{ initials }}
-							</span>
 							<v-img
-								v-else
 								color="secondary"
-								alt="Default profile picture"
+								alt=""
 								src="../../assets/images/profile-avatar.png"
 							/>
 						</v-avatar>
-						<span>{{ user?.userName || "Киллов Я." }}</span>
+						<span>{{ user?.userName || "Киллов Ян" }}</span>
 					</div>
 					<v-icon
 						icon="down"
@@ -41,119 +34,121 @@
 		</template>
 
 		<v-sheet
-			class="profile-menu__content pa-3 d-flex flex-column ga-1"
-			min-width="300"
+			class="profile-menu__content pa-2 d-flex flex-column"
+			width="288"
+			max-width="calc(100vw - 24px)"
 		>
-			<v-btn
-				v-for="account in accountsList"
-				:key="account.userName"
-				class="profile-menu__account-list-item bg-white bg-opacity-5 text-white justify-start d-block"
-				height="56"
-			>
-				<div class="flex-grow-1 d-flex justify-space-between align-center">
-					<div class="d-flex align-center ga-2 justify-start">
-						<v-avatar
-							color="secondary"
-							size="34"
-						>
-							<v-img
-								alt="Default profile picture"
-								src="../../assets/images/profile-avatar.png"
-							/>
-						</v-avatar>
+			<template v-for="(account, index) in accountsList" :key="account.userName">
+				<v-divider v-if="index === 1" class="my-1" />
+				<div v-if="index === 1" class="profile-menu__shift-title text-muted px-2 py-1">На смене</div>
+				<div
+					class="profile-menu__account-list-item text-white rounded-md"
+					:class="{ 'bg-white bg-opacity-5': index === 0 }"
+				>
+					<div class="flex-grow-1 d-flex justify-space-between align-center">
+						<div class="d-flex align-center profile-menu__account-identity justify-start">
+							<v-avatar
+								color="secondary"
+								size="32"
+							>
+								<v-img
+									alt=""
+									src="../../assets/images/profile-avatar.png"
+								/>
+							</v-avatar>
 
-						<div class="d-flex flex-column justify-space-between align-start">
-							<span>{{ account.name }}</span>
-							<span class="profile-menu__phone opacity-50">{{ account.phone }}</span>
+							<div class="d-flex flex-column justify-space-between align-start">
+								<span :class="{ 'font-weight-semibold': index === 0 }">{{ account.name }}</span>
+								<span class="profile-menu__phone">{{ account.phone }}</span>
+							</div>
 						</div>
+
+						<v-icon v-if="index === 0" icon="check" color="primary" size="16" />
+						<span
+							v-else-if="account.role"
+							color="primary"
+							class="profile-menu__role-badge text-primary bg-primary bg-opacity-12 d-inline-flex align-center"
+						>
+							{{ account.role }}
+						</span>
 					</div>
-
-					<span
-						v-if="account.role"
-						color="primary"
-						class="profile-menu__role-badge text-primary bg-primary bg-opacity-20 d-inline-flex align-center"
-					>
-						{{ account.role }}
-					</span>
 				</div>
-			</v-btn>
+			</template>
+			<v-divider class="my-1" />
 
-			<div class="d-flex flex-column ga-1">
+			<div class="profile-menu__actions d-flex flex-column">
 				<v-btn
-					class="profile-menu__menu-btn w-100 px-4 rounded-md text-white justify-start text-none"
+					class="profile-menu__menu-btn font-weight-regular w-100 px-2 rounded-md text-white justify-start text-none"
 					color="white"
-					height="48"
+					height="32"
 					variant="text"
 					:ripple="false"
 				>
 					<div class="w-100 d-flex align-center ga-2">
 						<v-icon
 							icon="megaphone"
-							size="24"
+							size="16"
 						/>
 						<span>Блог</span>
 					</div>
 				</v-btn>
 
 				<v-btn
-					class="profile-menu__menu-btn w-100 px-4 rounded-md text-white justify-start text-none"
+					class="profile-menu__menu-btn font-weight-regular w-100 px-2 rounded-md text-white justify-start text-none"
 					color="white"
-					height="48"
+					height="32"
 					variant="text"
 					:ripple="false"
 				>
 					<div class="w-100 d-flex align-center ga-2">
 						<v-icon
 							icon="book-bookmark"
-							size="24"
+							size="16"
 						/>
 						<span>База знаний</span>
 					</div>
 				</v-btn>
 
 				<v-btn
-					class="profile-menu__menu-btn w-100 px-4 rounded-md text-white justify-start opacity-100"
+					class="profile-menu__menu-btn font-weight-regular w-100 px-2 rounded-md text-white justify-start opacity-100"
 					color="white"
-					height="48"
+					height="32"
 					variant="plain"
 					:ripple="false"
 				>
 					<div class="w-100 d-flex align-center ga-2">
 						<v-icon
-							icon="globe"
-							size="24"
+							icon="mdi:mdi-translate"
+							size="16"
 						/>
 						<span>Язык</span>
 						<div class="ml-auto d-flex align-center ga-1">
-							<img
-								class="profile-menu__language-flag"
-								src="../../assets/images/russian-flag.png"
-								alt="Русский"
-							/>
 							<span class="opacity-50">Русский</span>
+							<v-icon icon="right" size="14" color="muted" />
 						</div>
 					</div>
 				</v-btn>
 
 				<v-btn
-					class="profile-menu__menu-btn w-100 px-4 rounded-md text-white justify-start text-none"
+					class="profile-menu__menu-btn font-weight-regular w-100 px-2 rounded-md text-white justify-start text-none"
 					color="white"
-					height="48"
+					height="32"
 					variant="text"
 					:ripple="false"
 				>
 					<div class="w-100 d-flex align-center ga-2">
 						<v-icon
 							icon="gear"
-							size="24"
+							size="16"
 						/>
 						<span>Настройки</span>
 					</div>
 				</v-btn>
 
+				<v-divider class="my-1" />
 				<v-btn
-					class="profile-menu__menu-btn profile-menu__logout bg-transparent w-100 px-4 rounded-md text-red justify-start bg-opacity-20"
-					height="48"
+					class="profile-menu__menu-btn font-weight-regular profile-menu__logout bg-transparent w-100 px-2 rounded-md text-red justify-start bg-opacity-20"
+					height="32"
 					:variant="null"
 					:ripple="false"
 					@click="logout"
@@ -161,7 +156,7 @@
 					<div class="w-100 d-flex align-center ga-2">
 						<v-icon
 							icon="sign-out"
-							size="24"
+							size="16"
 						/>
 						<span>Выйти из аккаунта</span>
 					</div>
@@ -172,25 +167,16 @@
 </template>
 
 <script setup>
-	const props = defineProps({ compact: { type: Boolean, default: false } });
 	const authStore = useAuthStore();
 
 	const user = $computed(() => authStore?.user);
-	const initials = $computed(() =>
-		(user?.userName || "Киллов Ян")
-			.split(/\s+/)
-			.map((part) => part[0])
-			.slice(0, 2)
-			.join("")
-			.toUpperCase()
-	);
 
 	const accountsList = $computed(() => {
 		if (user) {
 			return [
 				{ name: user?.userName, userName: user?.userName, phone: user?.phone },
 				{
-					name: "Алексей Топоров",
+					name: "Алексей Федоренко",
 					userName: "alexeykillov",
 					phone: "+7 (999) 999-67-67",
 					role: "Кассир",
@@ -220,24 +206,6 @@
 
 <style lang="scss" scoped>
 	.profile-menu {
-		&__compact.profile-menu__dropdown {
-			padding: 0 8px;
-			font-weight: 500;
-			width: 100%;
-			min-width: 0 !important;
-			height: 36px !important;
-			background: transparent !important;
-			:deep(.v-avatar) {
-				background: rgb(var(--v-theme-primary));
-				font-size: 10px;
-			}
-			:deep(.v-btn__content) {
-				width: 100%;
-			}
-			:deep(.v-icon) {
-				display: none;
-			}
-		}
 		&__dropdown {
 			padding: 7px 15px 9px 15px;
 
@@ -247,39 +215,41 @@
 		}
 
 		&__content {
-			border-radius: 12px;
-			background-color: #151515;
-			font-family: "SF Pro Display", sans-serif;
-			line-height: 100%;
-
-			:deep(.v-btn) {
-				font-weight: 500;
-			}
+			border-radius: 16px;
+			background: rgba(var(--v-theme-menu), 0.94);
+			gap: 2px;
+			backdrop-filter: blur(20px);
+			box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.6);
 		}
 
 		&__account-list-item {
-			padding: 11px 15px;
-			line-height: 125% !important;
+			padding: 8px;
+			line-height: 20px;
 		}
 
-		&__phone {
+		&__account-identity { gap: 10px; }
+
+		&__actions { gap: 2px; }
+
+		&__shift-title, &__phone {
 			font-size: 12px;
-			line-height: 125%;
+			line-height: 16px;
 		}
+
+		&__phone { color: rgb(var(--v-theme-caption)); }
 
 		&__role-badge {
-			height: 16px;
-			border-radius: 10px !important;
-			font-size: 10px;
-			padding: 1.5px 8px;
+			height: 20px;
+			border-radius: 4px;
+			font-size: 12px;
+			padding: 2px 6px;
 		}
 
 		&__menu-btn {
 			letter-spacing: 0;
 
 			&:not(.profile-menu__logout):hover {
-				background-color: rgba(var(--v-theme-primary), 20%) !important;
-				color: rgb(var(--v-theme-primary)) !important;
+				background-color: rgba(var(--v-theme-white), 0.08) !important;
 			}
 
 			&::v-deep(.v-btn__content) {
@@ -302,11 +272,5 @@
 			}
 		}
 
-		&__language-flag {
-			width: 18px;
-			height: 12px;
-			object-fit: cover;
-			border-radius: 1px;
-		}
 	}
 </style>

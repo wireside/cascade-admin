@@ -24,6 +24,7 @@
 				background: rgba(var(--v-theme-white), 0.08);
 			}
 		}
+		.v-list-item__append .v-icon { font-size: 14px; opacity: 0.5; }
 		.v-list-item__prepend .v-icon {
 			font-size: 16px;
 			width: 16px;
@@ -43,9 +44,12 @@
 		}
 	}
 
+	&__content--nested { width: 208px; }
+
 	&__label {
 		line-height: 20px;
 		min-height: 24px;
+		padding-inline: 8px;
 		font-size: 12px;
 		color: rgb(var(--v-theme-muted));
 	}
