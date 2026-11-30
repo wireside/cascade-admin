@@ -26,6 +26,7 @@ declare global {
   const ISO_WEEKDAY: typeof import('./store/dayTypes.js').ISO_WEEKDAY
   const TEXT_ALIGNMENT: typeof import('./store/clubLayout.js').TEXT_ALIGNMENT
   const TEXT_DIRECTION: typeof import('./store/clubLayout.js').TEXT_DIRECTION
+  const UNGROUPED_COLOR: typeof import('./store/devices.js').UNGROUPED_COLOR
   const UNGROUPED_ID: typeof import('./store/devices.js').UNGROUPED_ID
   const WALL_KIND: typeof import('./store/clubLayout.js').WALL_KIND
   const WALL_ROTATIONS: typeof import('./store/clubLayout.js').WALL_ROTATIONS
@@ -387,6 +388,7 @@ declare module 'vue' {
     readonly ISO_WEEKDAY: UnwrapRef<typeof import('./store/dayTypes.js')['ISO_WEEKDAY']>
     readonly TEXT_ALIGNMENT: UnwrapRef<typeof import('./store/clubLayout.js')['TEXT_ALIGNMENT']>
     readonly TEXT_DIRECTION: UnwrapRef<typeof import('./store/clubLayout.js')['TEXT_DIRECTION']>
+    readonly UNGROUPED_COLOR: UnwrapRef<typeof import('./store/devices.js')['UNGROUPED_COLOR']>
     readonly UNGROUPED_ID: UnwrapRef<typeof import('./store/devices.js')['UNGROUPED_ID']>
     readonly WALL_KIND: UnwrapRef<typeof import('./store/clubLayout.js')['WALL_KIND']>
     readonly WALL_ROTATIONS: UnwrapRef<typeof import('./store/clubLayout.js')['WALL_ROTATIONS']>

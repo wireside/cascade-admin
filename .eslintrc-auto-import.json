@@ -34,6 +34,7 @@
     "Slots": true,
     "TEXT_ALIGNMENT": true,
     "TEXT_DIRECTION": true,
+    "UNGROUPED_COLOR": true,
     "UNGROUPED_ID": true,
     "VNode": true,
     "WALL_KIND": true,

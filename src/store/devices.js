@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 
 export const UNGROUPED_ID = "ungrouped";
+export const UNGROUPED_COLOR = "group-12";
 export const groupColors = [
 	"Синий", "Голубой", "Бирюзовый", "Зелёный", "Лаймовый", "Жёлтый",
 	"Оранжевый", "Красный", "Розовый", "Пурпурный", "Фиолетовый", "Серый",
@@ -51,7 +52,6 @@ function createComputerRange(from, to, overridesById = {}) {
 const MOCK_BOOTCAMPS = [
 	{
 		id: "1",
-		tone: "blue",
 		color: "group-01",
 		devices: createComputerRange(1, 16, {
 			4: {
@@ -62,7 +62,6 @@ const MOCK_BOOTCAMPS = [
 	},
 	{
 		id: "2",
-		tone: "purple",
 		color: "group-07",
 		devices: createComputerRange(17, 21, {
 			17: {
@@ -105,7 +104,6 @@ const MOCK_BOOTCAMPS = [
 	},
 	{
 		id: "3",
-		tone: "green",
 		color: "group-09",
 		devices: createComputerRange(22, 26, {
 			22: {
@@ -116,7 +114,6 @@ const MOCK_BOOTCAMPS = [
 	},
 	{
 		id: "4",
-		tone: "deep-purple",
 		color: "group-11",
 		devices: [
 			createMockDevice(27, {
@@ -190,7 +187,7 @@ export const useDevicesStore = defineStore("devices", {
 		getUngrouped() {
 			let group = this.getBootcampById(UNGROUPED_ID);
 			if (!group) {
-				group = { id: UNGROUPED_ID, title: "Без группы", color: "group-12", devices: [] };
+				group = { id: UNGROUPED_ID, title: "Без группы", color: UNGROUPED_COLOR, devices: [] };
 				this.bootcamps.push(group);
 				group = this.getBootcampById(UNGROUPED_ID);
 			}

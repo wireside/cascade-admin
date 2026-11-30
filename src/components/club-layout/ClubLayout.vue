@@ -139,7 +139,7 @@
 
 <script setup>
 	import { GRID_ELEMENT_TYPE, TEXT_DIRECTION, WALL_ROTATIONS } from "@/store/clubLayout.js";
-	import { DEVICE_TYPE } from "@/store/devices.js";
+	import { DEVICE_TYPE, UNGROUPED_COLOR } from "@/store/devices.js";
 
 	const editing = defineModel("editing", {
 		type: Boolean,
@@ -173,7 +173,7 @@
 			bootcamp.devices.map((device) => ({
 				...device,
 				type: device.type || DEVICE_TYPE.COMPUTER,
-				tone: bootcamp.tone || "blue",
+				tone: bootcamp.color || UNGROUPED_COLOR,
 			}))
 		)
 	);

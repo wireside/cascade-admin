@@ -1,7 +1,7 @@
 <template>
 	<div :class="{ 'device-group-header--renaming': renaming }" class="device-group-header align-center ga-2">
 		<div class="device-group-header__left d-flex align-center ga-2">
-			<span :class="`bg-${group.color || 'group-12'}`" class="device-group-header__marker" />
+			<span :class="`bg-${group.color || UNGROUPED_COLOR}`" class="device-group-header__marker" />
 			<div v-if="renaming" class="device-group-header__editor" @focusout="onEditorFocusout">
 				<input
 					ref="nameInput"
@@ -81,7 +81,7 @@
 
 <script setup>
 	import { formatDeviceCount, formatSessionCount, hasDeviceSession } from "@/utils/device";
-	import { groupColors, UNGROUPED_ID } from "@/store/devices";
+	import { groupColors, UNGROUPED_COLOR, UNGROUPED_ID } from "@/store/devices";
 
 	const props = defineProps({
 		group: { type: Object, required: true },
