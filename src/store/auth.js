@@ -3,13 +3,12 @@ import { useMutation } from "@pinia/colada";
 import {
 	postAuthConfirmPhoneMutation,
 	postAuthLoginMutation,
-	postAuthLogoutMutation,
 	postAuthRegisterMutation,
 	postAuthResendPhoneCodeMutation,
 } from "@/client/@pinia/colada.gen";
 import { getAuthMe, postAuthLogout } from "@/client/sdk.gen";
+import { authTokenKey } from "@/api/centralAuth";
 
-const authTokenKey = "auth-token";
 const authUserKey = "auth-user";
 const pendingPhoneKey = "pending-phone";
 
@@ -59,13 +58,13 @@ export const useAuthStore = defineStore("auth", () => {
 	const pendingDevConfirmationCode = ref("");
 	const initialized = ref(false);
 
-	const isAuthenticated = computed(() => Boolean(token.value && user.value));
+	const isAuthenticated = computed(() => Boolean(initialized.value && token.value && user.value));
+	let bootstrapRequest;
 
 	const loginMutation = useMutation(postAuthLoginMutation());
 	const registerMutation = useMutation(postAuthRegisterMutation());
 	const confirmPhoneMutation = useMutation(postAuthConfirmPhoneMutation());
 	const resendPhoneCodeMutation = useMutation(postAuthResendPhoneCodeMutation());
-	const logoutMutation = useMutation(postAuthLogoutMutation());
 
 	function setSession(tokenValue, userValue) {
 		token.value = tokenValue;
@@ -73,6 +72,7 @@ export const useAuthStore = defineStore("auth", () => {
 
 		localStorage.setItem(authTokenKey, tokenValue);
 		localStorage.setItem(authUserKey, JSON.stringify(userValue));
+		initialized.value = true;
 	}
 
 	function clearSession() {
@@ -81,6 +81,7 @@ export const useAuthStore = defineStore("auth", () => {
 
 		localStorage.removeItem(authTokenKey);
 		localStorage.removeItem(authUserKey);
+		initialized.value = true;
 	}
 
 	function setPendingConfirmation(phone, devConfirmationCode = "") {
@@ -101,31 +102,26 @@ export const useAuthStore = defineStore("auth", () => {
 		localStorage.removeItem(pendingPhoneKey);
 	}
 
-	async function bootstrap() {
+	function bootstrap() {
 		if (initialized.value) {
 			return;
 		}
 
-		initialized.value = true;
-
 		if (!token.value) {
+			clearSession();
 			return;
 		}
 
-		if (user.value) {
-			return;
-		}
+		bootstrapRequest ??= restoreSession(token.value).finally(() => { bootstrapRequest = undefined; });
+		return bootstrapRequest;
+	}
 
-		try {
-			const response = await getAuthMe({
-				headers: {
-					Authorization: `Bearer ${token.value}`,
-				},
-			});
-
-			user.value = response.data;
-			localStorage.setItem(authUserKey, JSON.stringify(user.value));
-		} catch {
+	async function restoreSession(savedToken) {
+		const { data, response } = await getAuthMe({ throwOnError: false, signal: AbortSignal.timeout(5000) });
+		if (token.value !== savedToken) return;
+		if (response?.ok && data) {
+			setSession(savedToken, data);
+		} else if (response?.status === 401) {
 			clearSession();
 		}
 	}
@@ -198,19 +194,7 @@ export const useAuthStore = defineStore("auth", () => {
 	async function logout() {
 		try {
 			if (token.value) {
-				await logoutMutation.mutateAsync({
-					headers: {
-						Authorization: `Bearer ${token.value}`,
-					},
-				});
-			}
-		} catch {
-			if (token.value) {
-				await postAuthLogout({
-					headers: {
-						Authorization: `Bearer ${token.value}`,
-					},
-				});
+				await postAuthLogout({ throwOnError: false, signal: AbortSignal.timeout(5000) });
 			}
 		} finally {
 			clearSession();

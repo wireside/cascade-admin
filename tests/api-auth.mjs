@@ -1,0 +1,191 @@
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { rolldown } from "rolldown";
+import { compileScript, parse } from "@vue/compiler-sfc";
+import { transformVueSFC } from "@vue-macros/reactivity-transform/api";
+import { disposePinia } from "pinia";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const scenario = process.argv[2];
+const scenarios = ["saved-token", "login-switch", "confirm-switch", "logout", "logout-error", "clear-session", "public-auth", "anonymous", "restore-cached", "expired-cached", "retry-restore", "profile-logout", "profile-logout-error", "auth-home-login", "auth-home-confirmation", "auth-home-restored"];
+assert.ok(scenarios.includes(scenario), `Unknown scenario: ${scenario}`);
+
+const authHomeScenario = scenario.startsWith("auth-home-");
+const values = new Map(scenario === "anonymous" ? [] : [["auth-token", "previous-user-token"]]);
+if (scenario.endsWith("-cached")) values.set("auth-user", JSON.stringify({ id: "cached-user" }));
+globalThis.localStorage = {
+	getItem: (key) => values.get(key) ?? null,
+	setItem: (key, value) => values.set(key, String(value)),
+	removeItem: (key) => values.delete(key),
+};
+const requests = [];
+const navigation = [];
+globalThis.testProfileRouter = { replace: async (target) => navigation.push({ target, token: values.get("auth-token") }) };
+const user = { id: "next-user", userName: "Test User" };
+globalThis.fetch = async (input, init) => {
+	const request = new Request(input, init);
+	const url = new URL(request.url);
+	assert.equal(url.origin, "http://central.test");
+	requests.push({ path: url.pathname, authorization: request.headers.get("Authorization"), headers: request.headers });
+	if (url.pathname === "/Auth/Logout") {
+		if (scenario.endsWith("logout-error")) throw new TypeError("Simulated network failure");
+		return new Response(null, { status: 204 });
+	}
+	if (["/Auth/Login", "/Auth/ConfirmPhone"].includes(url.pathname)) {
+		return Response.json({ isAuthenticated: true, authToken: "next-user-token", user });
+	}
+	if (url.pathname === "/Auth/Register") return Response.json({ requiresPhoneConfirmation: true, phone: "9000000000" });
+	if (url.pathname === "/Auth/ResendPhoneCode") return Response.json({ phone: "9000000000" });
+	if (url.pathname === "/Auth/Me") {
+		if (scenario === "expired-cached") return new Response(null, { status: 401 });
+		if (scenario === "retry-restore" && requests.length === 1) return new Response(null, { status: 503 });
+		return Response.json(user);
+	}
+	if (url.pathname === "/Admin/Index") return Response.json([]);
+	throw new Error(`Unexpected autonomous request: ${request.method} ${url.pathname}`);
+};
+
+const bundle = await rolldown({
+	input: "auth-test-entry",
+	platform: "node",
+	external: ["vue", "vue-i18n", "pinia", "@pinia/colada"],
+	resolve: { alias: { "@": path.join(root, "src") } },
+	plugins: [{
+		name: "auth-test-entry",
+		resolveId(id) {
+			if (id === "auth-test-entry") return id;
+			if (id === "vue-router") return "test-profile-router";
+			if (id === "@/plugins") return "test-app-plugins";
+			if (id === "./App.vue") return "test-app";
+			if (id.startsWith("@/assets/") && authHomeScenario) return "test-auth-asset";
+			if (id === "@/helpers/formatter") return "test-formatter";
+			if (id === "@/helpers/utils") return "test-utils";
+		},
+		load(id) {
+			if (id === "auth-test-entry") return `
+				import "@/main.js";
+				export * as sdk from "@/client/sdk.gen";
+				export { client } from "@/client/client.gen";
+				export { useAuthStore } from "@/store/auth.js";
+				export { appContext, startupRequest } from "@/plugins";
+				${authHomeScenario ? 'export { default as AuthPage } from "@/pages/auth.vue";' : ""}
+				${scenario.startsWith("profile-logout") ? 'export { default as ProfileMenu } from "@/components/menus/ProfileMenu.vue";' : ""}
+			`;
+			if (id === "test-profile-router") return "export const useRouter = () => globalThis.testProfileRouter;";
+			if (id === "test-auth-asset") return 'export default "";';
+			if (id === "test-app") return "export default {};";
+			if (id === "test-formatter") return "export const $formatter = {};";
+			if (id === "test-utils") return "export const $utils = {};";
+			if (id === "test-app-plugins") return `
+				import { createPinia } from "pinia";
+				import { PiniaColada } from "@pinia/colada";
+				import { getAdminIndex } from "@/client/sdk.gen";
+				export let appContext, startupRequest;
+				export function registerPlugins(app) {
+					appContext = app;
+					app.use(createPinia()).use(PiniaColada, { queryOptions: { gcTime: 0 }, mutationOptions: { gcTime: 0 } });
+					app.mount = () => {};
+					if (${JSON.stringify(scenario)} === "saved-token") startupRequest = getAdminIndex();
+				}
+			`;
+		},
+		transform(code, id) {
+			if (/[/\\](ProfileMenu|auth)\.vue$/.test(id)) {
+				const source = transformVueSFC(code, id)?.code ?? code;
+				const { descriptor } = parse(source, { filename: id });
+				return 'import { watch } from "vue"; import { useAuthStore } from "@/store/auth.js";\n' + compileScript(descriptor, { id: "profile-menu-test" }).content;
+			}
+			if (id.replaceAll("\\", "/").endsWith("/src/main.js")) {
+				return code.replace("import.meta.env.VITE_CENTRAL_API_BASE_URL", JSON.stringify("http://central.test"));
+			}
+			if (id.replaceAll("\\", "/").endsWith("/store/auth.js")) return `import { defineStore } from "pinia";\n${code}`;
+		},
+	}],
+});
+const { output } = await bundle.generate({ format: "esm", paths: (id) => import.meta.resolve(id) });
+await bundle.close();
+const { sdk, appContext, startupRequest, useAuthStore, ProfileMenu, AuthPage } = await import(`data:text/javascript;base64,${Buffer.from(output[0].code).toString("base64")}`);
+const store = appContext.runWithContext(() => useAuthStore());
+const expectLastAuthorization = (expected) => assert.equal(requests.at(-1)?.authorization, expected, "The request must use the current session token");
+
+try {
+	if (scenario === "saved-token") {
+		await startupRequest;
+		expectLastAuthorization("Bearer previous-user-token");
+	} else if (authHomeScenario) {
+		if (scenario === "auth-home-restored") await store.bootstrap();
+		appContext.runWithContext(() => AuthPage.setup({}, { expose() {} }));
+		if (scenario === "auth-home-confirmation") {
+			store.setPendingConfirmation("9000000000");
+			assert.deepEqual(navigation, []);
+			await store.confirmPhone("1234");
+		} else if (scenario === "auth-home-login") {
+			assert.deepEqual(navigation, []);
+			await store.login({ phone: "9000000000", password: "test-password" });
+		}
+		assert.deepEqual(navigation, [{
+			target: "/",
+			token: scenario === "auth-home-restored" ? "previous-user-token" : "next-user-token",
+		}]);
+	} else if (scenario === "login-switch" || scenario === "confirm-switch") {
+		if (scenario === "login-switch") await store.login({ phone: "9000000000", password: "test-password" });
+		else {
+			store.setPendingConfirmation("9000000000");
+			await store.confirmPhone("1234");
+		}
+		expectLastAuthorization(null);
+		assert.equal(store.token, "next-user-token");
+		await sdk.getAdminIndex({ headers: { Authorization: "Bearer previous-user-token", "X-Test": "preserved" } });
+		expectLastAuthorization("Bearer next-user-token");
+		assert.equal(requests.at(-1).headers.get("X-Test"), "preserved");
+		await sdk.getAuthMe();
+		expectLastAuthorization("Bearer next-user-token");
+	} else if (["logout", "logout-error", "profile-logout", "profile-logout-error"].includes(scenario)) {
+		if (ProfileMenu) {
+			const menu = appContext.runWithContext(() => ProfileMenu.setup({}, { expose() {} }));
+			await menu.logout();
+			assert.deepEqual(navigation, [{ target: "/auth", token: undefined }], "Logout opens the sign-in page after clearing the session");
+		} else {
+			await store.logout();
+		}
+		assert.ok(requests.filter((item) => item.path === "/Auth/Logout").every((item) => item.authorization === "Bearer previous-user-token"));
+		assert.ok(requests.some((item) => item.path === "/Auth/Logout"));
+		assert.equal(store.token, null);
+		assert.equal(localStorage.getItem("auth-token"), null);
+		await sdk.getAdminIndex({ headers: { Authorization: "Bearer previous-user-token" } });
+		expectLastAuthorization(null);
+	} else if (["restore-cached", "expired-cached", "retry-restore"].includes(scenario)) {
+		assert.equal(store.isAuthenticated, false);
+		await Promise.all([store.bootstrap(), store.bootstrap()]);
+		assert.equal(requests.length, 1, "Concurrent restoration shares one request");
+		expectLastAuthorization("Bearer previous-user-token");
+		if (scenario === "retry-restore") {
+			assert.equal(values.get("auth-token"), "previous-user-token");
+			assert.equal(store.isAuthenticated, false);
+			await store.bootstrap();
+			assert.equal(requests.length, 2);
+		}
+		assert.equal(store.isAuthenticated, scenario !== "expired-cached");
+		assert.equal(store.user?.id, scenario === "expired-cached" ? undefined : user.id);
+		assert.equal(values.has("auth-token"), scenario !== "expired-cached");
+	} else if (scenario === "clear-session") {
+		store.setSession("next-user-token", user);
+		await sdk.getAdminIndex();
+		expectLastAuthorization("Bearer next-user-token");
+		store.clearSession();
+		await sdk.getAdminIndex();
+		expectLastAuthorization(null);
+	} else if (scenario === "public-auth") {
+		for (const endpoint of [sdk.postAuthLogin, sdk.postAuthRegister, sdk.postAuthConfirmPhone, sdk.postAuthResendPhoneCode]) {
+			await endpoint({ body: { phone: "9000000000" }, headers: { Authorization: "Bearer previous-user-token" } });
+			expectLastAuthorization(null);
+		}
+	} else {
+		await sdk.getAuthMe({ headers: { Authorization: "Bearer previous-user-token" } });
+		expectLastAuthorization(null);
+	}
+} finally {
+	disposePinia(appContext.config.globalProperties.$pinia);
+}
+console.log(`PASS api_auth_${scenario}`);

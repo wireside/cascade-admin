@@ -58,7 +58,6 @@
 						<v-window-item value="auth">
 							<auth-form
 								@confirmation="openConfirmation()"
-								@done="handleAuthorized()"
 							/>
 						</v-window-item>
 						<v-window-item value="registration">
@@ -67,31 +66,10 @@
 						<v-window-item value="confirmation">
 							<phone-confirmation-form
 								@back="goBackToRegistration()"
-								@done="handleAuthorized()"
 							/>
 						</v-window-item>
 					</v-window>
 				</template>
-				<div
-					v-else
-					class="mt-6"
-				>
-					<div class="text-h5 text-center">Вы авторизованы</div>
-					<div class="mt-2 text-center">{{ authStore.user?.userName }}</div>
-					<div class="text-disabled text-center">{{ authStore.user?.phone }}</div>
-					<div
-						v-if="authStore.user?.email"
-						class="text-disabled text-center"
-					>
-						{{ authStore.user.email }}
-					</div>
-					<s-btn
-						class="w-100 mt-4"
-						@click="logout"
-					>
-						Выйти
-					</s-btn>
-				</div>
 			</div>
 		</div>
 	</div>
@@ -103,30 +81,28 @@ meta:
 </route>
 
 <script setup>
+	import { useRouter } from "vue-router";
 	import background from "@/assets/images/auth-background.png";
 	import backgroundVideo from "@/assets/videos/auth-background.webm";
 
 	const authStore = useAuthStore();
+	const router = useRouter();
 	let currentStep = $ref(0);
 	let currentTab = $ref("auth");
 
-	onMounted(async () => {
-		await authStore.bootstrap();
-		syncStep();
-	});
-
 	watch(
 		() => [authStore.isAuthenticated, authStore.pendingPhone],
-		() => syncStep()
+		async ([authenticated]) => {
+			if (authenticated) {
+				await router.replace("/");
+				return;
+			}
+			syncStep();
+		},
+		{ immediate: true }
 	);
 
 	function syncStep() {
-		if (authStore.isAuthenticated) {
-			currentStep = 0;
-			currentTab = "auth";
-			return;
-		}
-
 		if (authStore.pendingPhone) {
 			currentStep = 1;
 			currentTab = "confirmation";
@@ -148,16 +124,6 @@ meta:
 	function goBackToRegistration() {
 		currentStep = 0;
 		currentTab = "registration";
-	}
-
-	function handleAuthorized() {
-		syncStep();
-	}
-
-	async function logout() {
-		await authStore.logout();
-		currentStep = 0;
-		currentTab = "auth";
 	}
 </script>
 

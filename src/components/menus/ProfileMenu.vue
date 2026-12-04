@@ -167,7 +167,10 @@
 </template>
 
 <script setup>
+	import { useRouter } from "vue-router";
+
 	const authStore = useAuthStore();
+	const router = useRouter();
 
 	const user = $computed(() => authStore?.user);
 
@@ -199,9 +202,10 @@
 		];
 	});
 
-	const logout = () => {
-		authStore.logout();
-	};
+	async function logout() {
+		await authStore.logout();
+		await router.replace("/auth");
+	}
 </script>
 
 <style lang="scss" scoped>

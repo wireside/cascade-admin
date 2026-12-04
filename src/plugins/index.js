@@ -7,6 +7,7 @@
 // Plugins
 import vuetify from "./vuetify";
 import pinia from "./pinia";
+import { PiniaColada } from "@pinia/colada";
 import router from "@/router";
 import { createRulesPlugin } from "vuetify/labs/rules";
 
@@ -25,6 +26,7 @@ export function registerPlugins(app) {
 				vuetify.locale
 			)
 		)
-		.use(router)
-		.use(pinia);
+		.use(pinia)
+		.use(PiniaColada)
+		.use(router);
 }

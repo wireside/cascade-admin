@@ -1,11 +1,14 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { setupLayouts } from "virtual:generated-layouts";
 import generatedRoutes from "~pages";
+import { useAuthStore } from "@/store/auth";
 
 const router = createRouter({
 	history: createWebHistory(import.meta.env.BASE_URL),
 	routes: setupLayouts(generatedRoutes),
 });
+
+router.beforeEach(() => useAuthStore().bootstrap());
 
 // Workaround for https://github.com/vitejs/vite/issues/11804
 router.onError((err, to) => {
