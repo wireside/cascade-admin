@@ -14,6 +14,12 @@ import App from "./App.vue";
 import { createApp } from "vue";
 import { $formatter } from "@/helpers/formatter";
 import { $utils } from "@/helpers/utils";
+import { client } from "@/client/client.gen";
+
+const centralApiBaseUrl = import.meta.env.VITE_CENTRAL_API_BASE_URL?.trim();
+if (centralApiBaseUrl) {
+	client.setConfig({ baseUrl: centralApiBaseUrl.replace(/\/+$/, "") });
+}
 
 const app = createApp(App);
 

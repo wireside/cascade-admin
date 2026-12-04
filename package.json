@@ -3,6 +3,7 @@
 	"name": "cascade",
 	"version": "0.0.0",
 	"scripts": {
+		"generate:client": "openapi-ts",
 		"serve": "vite --host",
 		"build": "vite build",
 		"build:no-client": "SKIP_CLIENT_GENERATION=true vite build",
