@@ -4,14 +4,16 @@ import path from "node:path";
 import { rolldown } from "rolldown";
 import { compileScript, parse } from "@vue/compiler-sfc";
 import { transformVueSFC } from "@vue-macros/reactivity-transform/api";
+import { proxyRefs } from "vue";
 import { disposePinia } from "pinia";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scenario = process.argv[2];
-const scenarios = ["saved-token", "login-switch", "confirm-switch", "logout", "logout-error", "clear-session", "public-auth", "anonymous", "restore-cached", "expired-cached", "retry-restore", "profile-logout", "profile-logout-error", "auth-home-login", "auth-home-confirmation", "auth-home-restored"];
+const scenarios = ["saved-token", "login-switch", "confirm-switch", "logout", "logout-error", "clear-session", "public-auth", "anonymous", "restore-cached", "expired-cached", "retry-restore", "profile-logout", "profile-logout-error", "auth-home-login", "auth-home-email", "auth-home-confirmation", "auth-home-restored"];
 assert.ok(scenarios.includes(scenario), `Unknown scenario: ${scenario}`);
 
 const authHomeScenario = scenario.startsWith("auth-home-");
+const loginFormScenario = ["auth-home-login", "auth-home-email"].includes(scenario);
 const values = new Map(scenario === "anonymous" ? [] : [["auth-token", "previous-user-token"]]);
 if (scenario.endsWith("-cached")) values.set("auth-user", JSON.stringify({ id: "cached-user" }));
 globalThis.localStorage = {
@@ -31,6 +33,10 @@ globalThis.fetch = async (input, init) => {
 	if (url.pathname === "/Auth/Logout") {
 		if (scenario.endsWith("logout-error")) throw new TypeError("Simulated network failure");
 		return new Response(null, { status: 204 });
+	}
+	if (url.pathname === "/Auth/Login" && loginFormScenario) {
+		const expectedLogin = scenario === "auth-home-email" ? "operator@example.test" : "+7 (900) 000-00-00";
+		assert.deepEqual(await request.json(), { phone: expectedLogin, password: "test-password" });
 	}
 	if (["/Auth/Login", "/Auth/ConfirmPhone"].includes(url.pathname)) {
 		return Response.json({ isAuthenticated: true, authToken: "next-user-token", user });
@@ -56,6 +62,7 @@ const bundle = await rolldown({
 		resolveId(id) {
 			if (id === "auth-test-entry") return id;
 			if (id === "vue-router") return "test-profile-router";
+			if (id === "vuetify/labs/rules") return "test-rules";
 			if (id === "@/plugins") return "test-app-plugins";
 			if (id === "./App.vue") return "test-app";
 			if (id.startsWith("@/assets/") && authHomeScenario) return "test-auth-asset";
@@ -69,10 +76,12 @@ const bundle = await rolldown({
 				export { client } from "@/client/client.gen";
 				export { useAuthStore } from "@/store/auth.js";
 				export { appContext, startupRequest } from "@/plugins";
+				${loginFormScenario ? 'export { default as AuthForm } from "@/components/forms/AuthForm.vue";' : ""}
 				${authHomeScenario ? 'export { default as AuthPage } from "@/pages/auth.vue";' : ""}
 				${scenario.startsWith("profile-logout") ? 'export { default as ProfileMenu } from "@/components/menus/ProfileMenu.vue";' : ""}
 			`;
 			if (id === "test-profile-router") return "export const useRouter = () => globalThis.testProfileRouter;";
+			if (id === "test-rules") return "export const useRules = () => ({});";
 			if (id === "test-auth-asset") return 'export default "";';
 			if (id === "test-app") return "export default {};";
 			if (id === "test-formatter") return "export const $formatter = {};";
@@ -91,7 +100,7 @@ const bundle = await rolldown({
 			`;
 		},
 		transform(code, id) {
-			if (/[/\\](ProfileMenu|auth)\.vue$/.test(id)) {
+			if (/[/\\](ProfileMenu|auth|AuthForm)\.vue$/.test(id)) {
 				const source = transformVueSFC(code, id)?.code ?? code;
 				const { descriptor } = parse(source, { filename: id });
 				return 'import { watch } from "vue"; import { useAuthStore } from "@/store/auth.js";\n' + compileScript(descriptor, { id: "profile-menu-test" }).content;
@@ -105,7 +114,7 @@ const bundle = await rolldown({
 });
 const { output } = await bundle.generate({ format: "esm", paths: (id) => import.meta.resolve(id) });
 await bundle.close();
-const { sdk, appContext, startupRequest, useAuthStore, ProfileMenu, AuthPage } = await import(`data:text/javascript;base64,${Buffer.from(output[0].code).toString("base64")}`);
+const { sdk, appContext, startupRequest, useAuthStore, ProfileMenu, AuthPage, AuthForm } = await import(`data:text/javascript;base64,${Buffer.from(output[0].code).toString("base64")}`);
 const store = appContext.runWithContext(() => useAuthStore());
 const expectLastAuthorization = (expected) => assert.equal(requests.at(-1)?.authorization, expected, "The request must use the current session token");
 
@@ -120,9 +129,15 @@ try {
 			store.setPendingConfirmation("9000000000");
 			assert.deepEqual(navigation, []);
 			await store.confirmPhone("1234");
-		} else if (scenario === "auth-home-login") {
+		} else if (loginFormScenario) {
 			assert.deepEqual(navigation, []);
-			await store.login({ phone: "9000000000", password: "test-password" });
+			const form = proxyRefs(appContext.runWithContext(() => AuthForm.setup({}, { expose() {}, emit() {} })));
+			form.phone = scenario === "auth-home-email" ? " operator@example.test " : "+7 (900) 000-00-00";
+			form.password = "test-password";
+			await form.submit({ valid: true });
+			assert.equal(form.errorMessage, "");
+			assert.equal(requests.at(-1)?.path, "/Auth/Login");
+			expectLastAuthorization(null);
 		}
 		assert.deepEqual(navigation, [{
 			target: "/",

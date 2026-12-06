@@ -5,7 +5,8 @@
 	>
 		<phone-field
 			v-model="phone"
-			:rules="[rules.required(), rules.phone()]"
+			allow-email
+			:rules="[rules.required(), validateLogin]"
 		/>
 		<password-field
 			v-model="password"
@@ -54,6 +55,13 @@
 	let successMessage = $ref("");
 	let isSubmitting = $ref(false);
 
+	function validateLogin(value) {
+		const login = value?.trim() || "";
+		if (login.includes("@")) return rules.email()(login);
+		const digits = login.replace(/[\s()+-]/g, "").replace(/^[78](?=\d{10}$)/, "");
+		return rules.phone()(digits);
+	}
+
 	async function submit(event) {
 		errorMessage = "";
 		successMessage = "";
@@ -67,7 +75,7 @@
 
 		try {
 			const response = await authStore.login({
-				phone,
+				phone: phone.trim(),
 				password,
 			});
 
