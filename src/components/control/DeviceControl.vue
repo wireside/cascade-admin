@@ -51,10 +51,18 @@
 				</v-menu>
 				<v-list-item title="Уведомление" prepend-icon="bell" disabled @click="onNotification" />
 				<v-list-item title="Пересадить" prepend-icon="arrows-down-up" disabled @click="onAction('transfer-session')" />
-				<v-list-item title="Завершить сеанс" prepend-icon="stop" class="text-red" disabled @click="onAction('end-session')" />
+				<v-list-item :title="t('deviceSessions.title')" prepend-icon="play" @click="onAction('session')" />
+				<v-list-item title="Завершить сеанс" prepend-icon="stop" class="text-red" :disabled="!row.session || row.sessionCompleted" @click="onAction('end-session')" />
 				<v-divider class="my-1" />
 				<v-list-subheader class="control-menu__label">Устройство</v-list-subheader>
-				<v-list-item title="Электропитание" prepend-icon="lightning" append-icon="right" disabled />
+				<v-menu location="start top" :offset="4" open-on-hover>
+					<template #activator="{ props }">
+						<v-list-item v-bind="props" :title="t('power.title')" prepend-icon="lightning" append-icon="right" />
+					</template>
+					<v-list class="control-menu__content control-menu__content--nested">
+						<device-power-items single @action="onAction" />
+					</v-list>
+				</v-menu>
 				<v-menu location="start top" :offset="4" open-on-hover>
 					<template #activator="{ props }">
 						<v-list-item v-bind="props" title="Управление" prepend-icon="gear" append-icon="right" />
@@ -87,7 +95,10 @@
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
+	import DevicePowerItems from "@/components/devices/DevicePowerItems.vue";
 	import { deviceBooking, deviceClientName } from "@/utils/device";
+	const { t } = useI18n();
 	const props = defineProps({
 		editing: Boolean,
 		visible: {

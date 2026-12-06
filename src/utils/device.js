@@ -4,6 +4,7 @@ const STATUS = {
 	maintenance: { label: "Обслуживание", tone: "warning" },
 	active: { label: "В игре", tone: "success" },
 	paused: { label: "Сеанс на паузе", tone: "warning" },
+	completed: { label: "Сеанс завершён", tone: "secondary" },
 	error: { label: "Ошибка", tone: "error" },
 	unknown: { label: "Нет данных", tone: "secondary" },
 };
@@ -36,6 +37,7 @@ export function deviceClientName(device) {
 }
 
 export function hasDeviceSession(device) {
+	if (device?.sessionCompleted) return false;
 	const session = device?.session;
 	if (session != null) return session.status === 0 || session.status === 1 || Boolean(session.id);
 	return deviceText(device?.client) !== "" || ["active", "paused"].includes(statusKey(device?.status));
@@ -55,6 +57,7 @@ export function deviceStatus(device) {
 	const power = devicePowerState(device);
 	if (power === "off") return STATUS.offline;
 
+	if (device?.sessionCompleted) return STATUS.completed;
 	const sessionStatus = device?.session?.status;
 	if (sessionStatus === 0) return STATUS.paused;
 	if (sessionStatus === 1) return STATUS.active;

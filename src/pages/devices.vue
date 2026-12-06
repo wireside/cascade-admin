@@ -2,7 +2,7 @@
 	<div class="d-flex flex-column ga-4">
 		<teleport v-if="clubSelectorTarget && store.locations.length" :to="clubSelectorTarget">
 			<v-select :model-value="store.locationId" :items="store.locations" item-title="title" item-value="id"
-				label="Клуб" density="compact" hide-details :disabled="store.loading || store.saving || formOpen || actionOpen"
+				label="Клуб" density="compact" hide-details :disabled="store.loading || store.saving || formOpen || actionOpen || sessionDevice || powerSelection"
 				@update:model-value="selectClub" />
 		</teleport>
 		<v-alert v-if="store.error && !formOpen && !actionOpen" type="error" variant="tonal" density="compact" closable @click:close="store.error = ''">
@@ -17,6 +17,7 @@
 			@create-group="openForm('group')"
 			@create-device="openForm('device')"
 			@move="moveSelected"
+			@power="openPower($event, selected)"
 			@clear-selection="clearSelection()"
 		/>
 
@@ -30,6 +31,7 @@
 					@selection-change="onSelectionChange"
 					@show-details="detailsId = $event.id"
 					@device-action="applyDeviceAction($event.action, $event.row.id)"
+					@group-power="openGroupPower"
 				/>
 			</section>
 			<devices-details-panel
@@ -39,7 +41,8 @@
 				modal-open
 				class="devices-page__details"
 				@update:modal-open="detailsId = null"
-				:allow-power="false"
+				:allow-power="!store.loading && !store.saving"
+				@action="openPower(detailPowerActions[$event], [detailsDevice])"
 			/>
 		</div>
 
@@ -113,6 +116,8 @@
 				</v-form>
 			</v-card>
 		</v-dialog>
+		<device-session-dialog v-if="sessionDevice" :device="sessionDevice" :finish="finishSession" @close="sessionDeviceId = null" />
+		<device-power-dialog v-if="powerSelection" :selection="powerSelection" @close="powerSelection = null" @executed="refreshAfterPower" />
 	</div>
 </template>
 
@@ -125,7 +130,10 @@ meta:
 
 <script setup>
 	import { inject, onMounted, ref, watch } from "vue";
+	import { useTimeoutPoll } from "@vueuse/core";
 	import { devicesApi } from "@/api/devices";
+	import DevicePowerDialog from "@/components/devices/DevicePowerDialog.vue";
+	import DeviceSessionDialog from "@/components/devices/DeviceSessionDialog.vue";
 	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 	import { UNGROUPED_ID, deviceGroupTitle } from "@/store/devices";
 
@@ -138,6 +146,12 @@ meta:
 	let selected = $ref([]);
 	let detailsId = $ref(null);
 	const detailsDevice = $computed(() => detailsId && store.getDeviceById(detailsId));
+	let sessionDeviceId = $ref(null);
+	let finishSession = $ref(false);
+	const sessionDevice = $computed(() => sessionDeviceId && store.getDeviceById(sessionDeviceId));
+	let powerSelection = $ref(null);
+	const detailPowerActions = { reboot: "restart", "power-on": "wake", "power-off": "shutdown" };
+	const powerActions = ["wake", "shutdown", "restart", "logOff", "refreshMac"];
 	let formOpen = $ref(false);
 	let formKind = $ref("group");
 	let name = $ref("");
@@ -169,12 +183,15 @@ meta:
 		: Boolean(targetClub && zonesReady && !loadingZones));
 
 	useEventListener("keydown", event => {
-		if (event.key === "Escape" && !event.defaultPrevented && !formOpen && !actionOpen && !document.querySelector(".v-menu.v-overlay--active")) {
+		if (event.key === "Escape" && !event.defaultPrevented && !formOpen && !actionOpen && !sessionDevice && !powerSelection && !document.querySelector(".v-menu.v-overlay--active")) {
 			editing = false;
 		}
 	});
 
 	onMounted(() => store.initialize());
+	useTimeoutPoll(async () => {
+		if (store.locationId && !store.loading) await store.refreshConnections();
+	}, 5000);
 
 	async function selectClub(id) {
 		clearSelection();
@@ -220,7 +237,17 @@ meta:
 
 	function applyDeviceAction(action, id) {
 		const device = store.getDeviceById(id);
-		if (!device || !Object.hasOwn(deviceActions, action)) return;
+		if (!device || store.loading || store.saving) return;
+		if (action === "session" || action === "end-session") {
+			sessionDeviceId = id;
+			finishSession = action === "end-session";
+			return;
+		}
+		if (powerActions.includes(action)) {
+			openPower(action, [device]);
+			return;
+		}
+		if (!Object.hasOwn(deviceActions, action)) return;
 		store.error = "";
 		actionKind = action;
 		actionDeviceId = id;
@@ -231,6 +258,23 @@ meta:
 		zonesReady = true;
 		targetZone = device.zoneId ?? UNGROUPED_ID;
 		actionOpen = true;
+	}
+
+	function openPower(action, devices, zoneId) {
+		if (!action || !store.locationId || store.saving || store.loading || powerSelection) return;
+		const deviceIds = [...new Set(devices.filter(device => device && store.getDeviceById(device.id)).map(device => device.id))];
+		if (deviceIds.length) powerSelection = { locationId: store.locationId, zoneId, deviceIds, action };
+	}
+
+	function openGroupPower(action, section) {
+		const group = store.bootcamps.find(group => group.id === section.id);
+		if (group) openPower(action, group.devices, group.id === UNGROUPED_ID ? undefined : group.id);
+	}
+
+	async function refreshAfterPower(results) {
+		if (powerSelection?.action === "refreshMac" && Array.isArray(results) && results.some(result => result?.message === "DevicePower.WakeMacSaved")) {
+			await store.loadLocation();
+		} else await store.refreshConnections();
 	}
 
 	watch(() => [actionOpen, targetClub], async ([open, id], [wasOpen], onCleanup) => {

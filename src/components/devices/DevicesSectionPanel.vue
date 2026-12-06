@@ -16,6 +16,7 @@
 			:editing="editing"
 			:collapsed="isCollapsed(section.id)"
 			@toggle="toggleCollapsed(section.id)"
+			@power="emit('group-power', $event, section)"
 		/>
 
 		<s-collapse v-if="section.rows.length" :expanded="!isCollapsed(section.id)">
@@ -111,7 +112,7 @@
 		editing: Boolean,
 	});
 	const selection = defineModel("selection", { type: Array, default: () => [] });
-	const emit = defineEmits(["selection-change", "show-details", "device-action"]);
+	const emit = defineEmits(["selection-change", "show-details", "device-action", "group-power"]);
 
 	const devicesStore = useDeviceCatalogStore();
 

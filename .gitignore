@@ -25,3 +25,9 @@ openapi-ts-error-*.log
 *.njsproj
 *.sln
 *.sw?
+*.vs
+.gitattributes
+
+# Auto-generated imports and component declarations
+/src/auto-imports.d.ts
+/src/auto-components.d.ts

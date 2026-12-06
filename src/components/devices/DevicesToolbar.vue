@@ -37,7 +37,14 @@
 						<v-list-item v-for="group in groups" :key="group.id" :title="deviceGroupTitle(group)" @click="emit('move', group.id)" />
 					</v-list>
 				</v-menu>
-				<v-btn prepend-icon="power" append-icon="down" height="28" disabled>Питание</v-btn>
+				<v-menu>
+					<template #activator="{ props }">
+						<v-btn v-bind="props" prepend-icon="power" append-icon="down" height="28" :disabled="devicesStore.saving || devicesStore.loading">Питание</v-btn>
+					</template>
+					<v-list density="compact">
+						<device-power-items @action="emit('power', $event)" />
+					</v-list>
+				</v-menu>
 				<v-btn height="28" color="primary" variant="tonal" title="Снять выделение" @click="emit('clear-selection')">{{ selection.length }} выбрано</v-btn>
 			</div>
 		</div>
@@ -45,12 +52,13 @@
 </template>
 
 <script setup>
+	import DevicePowerItems from "@/components/devices/DevicePowerItems.vue";
 	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 	import { matchesDeviceFilter } from "@/utils/device";
 	import { deviceGroupTitle, UNGROUPED_ID } from "@/store/devices";
 
 	defineProps({ selection: { type: Array, default: () => [] } });
-	const emit = defineEmits(["create-group", "create-device", "move", "clear-selection"]);
+	const emit = defineEmits(["create-group", "create-device", "move", "clear-selection", "power"]);
 	const filter = defineModel("filter", { type: String, default: "all" });
 	const editing = defineModel("editing", { type: Boolean, default: false });
 	const devicesStore = useDeviceCatalogStore();

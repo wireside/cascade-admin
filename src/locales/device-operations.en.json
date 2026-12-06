@@ -1,0 +1,86 @@
+{
+  "DevicePower": {
+    "AdminUnavailable": "Club admin is offline",
+    "ClientUnavailable": "Client is offline",
+    "DeviceBindingMismatch": "The connection no longer matches this device",
+    "InvalidConfirmations": "The session confirmation is invalid",
+    "InvalidTargets": "The selected devices or action are invalid",
+    "NoInteractiveSession": "No interactive Windows session is available",
+    "SessionConfirmationRequired": "The session changed. Close this dialog and request a new preview",
+    "TargetNotFound": "One or more devices are unavailable in the selected club or group",
+    "Unconfirmed": "Execution was not confirmed",
+    "Unsupported": "This version of the client does not support the command",
+    "WakeAdminUnknown": "The device's last Admin is unknown. Turn on the PC manually and wait for Client.Service to connect",
+    "WakeLastAdminUnavailable": "The device's last Admin is offline or multiple Admin instances share its name",
+    "WakeBroadcastUnknown": "The PC's wired IPv4 subnet is unknown. Turn it on manually and wait for Client.Service to connect",
+    "WakeConnected": "Device connected",
+    "WakeConnectionUnconfirmed": "Wake-on-LAN packet sent. The device has not connected",
+    "WakeMacRequired": "A saved Ethernet MAC address is required",
+    "WakeMacSaved": "MAC saved",
+    "WakePacketSent": "Wake-on-LAN packet sent",
+    "WakeSendFailed": "Could not send the Wake-on-LAN packet",
+    "WindowsAccepted": "Windows accepted the command",
+    "WindowsRejected": "Windows rejected the command"
+  },
+  "power": {
+    "title": "Power",
+    "wake": "Power on",
+    "shutdown": "Power off",
+    "restart": "Reboot",
+    "logOff": "Log out",
+    "refreshMac": "Request MAC",
+    "group": "Group power",
+    "hasSession": "Active gaming session",
+    "acknowledge": "I confirm the action for devices with an active gaming session",
+    "execute": "Execute",
+    "close": "Close",
+    "cancel": "Cancel",
+    "errors": {
+      "request": "Central did not confirm the request. Check the devices before retrying.",
+      "forbidden": "You do not have permission to manage device power",
+      "unauthorized": "Sign in again to manage devices."
+    }
+  },
+  "deviceSessions": {
+    "title": "Device session",
+    "none": "No current session",
+    "minutes": "Duration in minutes",
+    "savedDuration": "Time saved by Central",
+    "completedHint": "Time has expired. Delete the completed session record to start a new session.",
+    "status": "Status",
+    "states": {
+      "active": "Active",
+      "paused": "Paused",
+      "completed": "Completed"
+    },
+    "actions": {
+      "close": "Close",
+      "refresh": "Refresh session",
+      "start": "Start",
+      "pause": "Pause",
+      "resume": "Resume",
+      "finish": "End session",
+      "cancel": "Cancel",
+      "confirmFinish": "Confirm end",
+      "deleteRecord": "Delete session record",
+      "confirmDeleteRecord": "Confirm deletion"
+    },
+    "errors": {
+      "duration": "Enter a positive whole number of minutes within the TimeSpan range.",
+      "unauthorized": "Sign in again to manage sessions.",
+      "forbidden": "You do not have permission to manage sessions.",
+      "notFound": "The device or session no longer exists. Refresh the list.",
+      "conflict": "The session state changed or the client is not connected. Refresh the session.",
+      "request": "Unable to complete the session request. Refresh its state before trying again."
+    },
+    "notices": {
+      "start": "Session started in Central.",
+      "pause": "Session paused in Central.",
+      "resume": "Session resumed in Central.",
+      "finish": "Current session deleted in Central."
+    },
+    "offline": "The client is disconnected. Start and resume are unavailable. If you pause or end the session, the PC will receive the updated state after reconnecting.",
+    "finishWarning": "Ending deletes the current session; it does not create an archive. Central sends timer reset and Waiting status commands if Admin is connected.",
+    "deleteRecordWarning": "The completed session record will be permanently deleted."
+  }
+}

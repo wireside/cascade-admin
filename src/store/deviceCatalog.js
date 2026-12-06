@@ -1,6 +1,7 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
 import { devicesApi } from "@/api/devices";
+import { isSessionCompleted, sessionEndsAt } from "@/api/deviceOperations";
 import { groupColors, UNGROUPED_COLOR, UNGROUPED_ID } from "@/store/devices";
 
 const gib = 1024 ** 3;
@@ -22,13 +23,20 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 		.filter(client => client.locationId === locationId.value && !client.device && client.fingerprint
 			&& !records.value.some(device => device.fingerprint === client.fingerprint)));
 	const devices = computed(() => {
-		const live = new Set((connections.value ?? []).map(item => item.device?.id).filter(Boolean));
-		const fingerprints = new Set((connections.value ?? []).map(item => item.fingerprint).filter(Boolean));
-		return records.value.map(device => ({
-			...device,
-			online: connections.value === null ? null : live.has(device.id) || Boolean(device.fingerprint && fingerprints.has(device.fingerprint)),
-			app: device.activeApplication?.trim() || (device.clientServiceVersion ? "Cascade [v." + device.clientServiceVersion + "]" : ""),
-		}));
+		const clients = connections.value ?? [];
+		const byId = new Map(clients.filter(item => item.device?.id).map(item => [item.device.id, item]));
+		const byFingerprint = new Map(clients.filter(item => item.fingerprint).map(item => [item.fingerprint, item]));
+		return records.value.map(device => {
+			const client = byId.get(device.id) ?? byFingerprint.get(device.fingerprint);
+			const completedTimerEndsAtUtc = client?.completedTimerEndsAtUtc;
+			const end = sessionEndsAt(device.session);
+			const session = device.session && { ...device.session, endAt: Number.isFinite(end) && Math.abs(end) <= 8.64e15 ? new Date(end).toISOString() : null };
+			return {
+				...device, session, completedTimerEndsAtUtc, sessionCompleted: isSessionCompleted(session, completedTimerEndsAtUtc),
+				online: connections.value === null ? null : Boolean(client),
+				app: device.activeApplication?.trim() || (device.clientServiceVersion ? "Cascade [v." + device.clientServiceVersion + "]" : ""),
+			};
+		});
 	});
 	const bootcamps = computed(() => {
 		const groups = zones.value.map((zone, index) => ({
@@ -41,6 +49,10 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 		return groups;
 	});
 	const getDeviceById = id => devices.value.find(device => device.id === id);
+	function setDeviceSession(id, session) {
+		const record = records.value.find(device => device.id === id);
+		if (record) record.session = session;
+	}
 	function validateGroupTitle(title, excludedId) {
 		const name = title.trim();
 		if (!name) return "Введите название группы";
@@ -134,7 +146,7 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 
 	return {
 		locations, locationId, zones, devices, bootcamps, loading, saving, error, unregisteredClients,
-		initialize, loadLocation, refreshConnections, loadDetails, getDeviceById, validateGroupTitle,
+		initialize, loadLocation, refreshConnections, loadDetails, getDeviceById, setDeviceSession, validateGroupTitle,
 		createGroup: name => save(() => devicesApi.createGroup(locationId.value, name.trim())),
 		renameGroup: (id, name) => save(() => devicesApi.renameGroup(id, name.trim())),
 		registerDevice: (fingerprint, name, zoneId) => save(() => devicesApi.registerDevice({

@@ -48,12 +48,23 @@
 			</template>
 		</div>
 		<div class="d-flex align-center ga-2">
+			<v-menu v-if="group.devices.length">
+				<template #activator="{ props }">
+					<v-btn v-bind="props" icon="power" size="28" variant="text" color="caption" class="device-group-header__icon-btn"
+						:title="t('power.group')" :aria-label="t('power.group')" :disabled="store.loading || store.saving" />
+				</template>
+				<v-list density="compact">
+					<device-power-items @action="emit('power', $event)" />
+				</v-list>
+			</v-menu>
 			<v-btn :icon="collapsed ? 'right' : 'down'" :aria-expanded="!collapsed" size="28" class="device-group-header__control device-group-header__icon-btn" aria-label="Свернуть или раскрыть группу" @click="emit('toggle')" />
 		</div>
 	</div>
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
+	import DevicePowerItems from "@/components/devices/DevicePowerItems.vue";
 	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 	import { formatDeviceCount, formatSessionCount, hasDeviceSession } from "@/utils/device";
 	import { UNGROUPED_COLOR, UNGROUPED_ID } from "@/store/devices";
@@ -63,7 +74,8 @@
 		editing: Boolean,
 		collapsed: Boolean,
 	});
-	const emit = defineEmits(["toggle"]);
+	const emit = defineEmits(["toggle", "power"]);
+	const { t } = useI18n();
 	const store = useDeviceCatalogStore();
 	const nameInput = ref(null);
 	const renamingId = defineModel("renamingId", { type: String, default: null });
