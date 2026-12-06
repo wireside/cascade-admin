@@ -22,7 +22,7 @@
 						/>
 					</div>
 				</div>
-				<template v-if="!authStore.isAuthenticated">
+				<template v-if="!authStore.isAuthenticated || centralSignIn">
 					<v-window
 						v-model="currentStep"
 						class="mt-4"
@@ -81,19 +81,21 @@ meta:
 </route>
 
 <script setup>
-	import { useRouter } from "vue-router";
+	import { useRoute, useRouter } from "vue-router";
 	import background from "@/assets/images/auth-background.png";
 	import backgroundVideo from "@/assets/videos/auth-background.webm";
 
 	const authStore = useAuthStore();
 	const router = useRouter();
+	const route = useRoute();
+	const centralSignIn = $computed(() => authStore.offline && route.query.central === "1");
 	let currentStep = $ref(0);
 	let currentTab = $ref("auth");
 
 	watch(
-		() => [authStore.isAuthenticated, authStore.pendingPhone],
-		async ([authenticated]) => {
-			if (authenticated) {
+		() => [authStore.isAuthenticated, authStore.pendingPhone, centralSignIn],
+		async ([authenticated, , signingInToCentral]) => {
+			if (authenticated && !signingInToCentral) {
 				await router.replace("/");
 				return;
 			}

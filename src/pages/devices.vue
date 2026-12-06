@@ -10,6 +10,10 @@
 			<v-btn variant="text" size="small" @click="store.initialize()">Обновить</v-btn>
 		</v-alert>
 		<v-progress-linear v-if="store.loading" indeterminate />
+		<v-alert v-if="store.centralLoginRequired" type="info" variant="tonal" density="compact">
+			{{ t('connection.signIn') }}
+			<v-btn to="/auth?central=1" variant="text" size="small">{{ t('connection.signInAction') }}</v-btn>
+		</v-alert>
 		<devices-toolbar
 			v-model:filter="deviceFilter"
 			v-model:editing="editing"
@@ -41,7 +45,7 @@
 				modal-open
 				class="devices-page__details"
 				@update:modal-open="detailsId = null"
-				:allow-power="!store.loading && !store.saving"
+				:allow-power="store.mode === 'primary' && !store.loading && !store.saving"
 				@action="openPower(detailPowerActions[$event], [detailsDevice])"
 			/>
 		</div>
@@ -97,7 +101,8 @@
 					<v-card-title>{{ deviceActions[actionKind] }}</v-card-title>
 					<v-card-text>
 						<v-alert v-if="store.error" type="error" variant="tonal" density="compact" class="mb-3">{{ store.error }}</v-alert>
-						<template v-if="actionKind === 'rename'">
+						<v-text-field v-if="actionKind === 'booking'" v-model="actionValue" type="time" label="Время бронирования" />
+						<template v-else-if="actionKind === 'rename'">
 							<v-text-field :model-value="actionDevice?.name" label="Старое имя" readonly />
 							<v-text-field v-model="actionValue" label="Новое имя" maxlength="64" autofocus />
 						</template>
@@ -131,6 +136,8 @@ meta:
 <script setup>
 	import { inject, onMounted, ref, watch } from "vue";
 	import { useTimeoutPoll } from "@vueuse/core";
+	import { useI18n } from "vue-i18n";
+	import { useRouter } from "vue-router";
 	import { devicesApi } from "@/api/devices";
 	import DevicePowerDialog from "@/components/devices/DevicePowerDialog.vue";
 	import DeviceSessionDialog from "@/components/devices/DeviceSessionDialog.vue";
@@ -138,6 +145,9 @@ meta:
 	import { UNGROUPED_ID, deviceGroupTitle } from "@/store/devices";
 
 	const store = useDeviceCatalogStore();
+	const authStore = useAuthStore();
+	const router = useRouter();
+	const { t } = useI18n();
 	const clubSelectorTarget = inject("clubSelectorTarget", null);
 	const sections = ref(null);
 	const cancelDeviceRemoval = ref(null);
@@ -173,14 +183,16 @@ meta:
 	let loadingZones = $ref(false);
 	let zonesReady = $ref(false);
 	const actionDevice = $computed(() => store.getDeviceById(actionDeviceId));
-	const deviceActions = { rename: "Переименование", move: "Переместить устройство", "remove-device": "Удалить устройство" };
+	const deviceActions = { booking: "Бронирование", rename: "Переименование", move: "Переместить устройство", "remove-device": "Удалить устройство" };
 	const moveGroups = $computed(() => [
 		{ title: "Без группы", value: UNGROUPED_ID },
 		...targetZones.map(zone => ({ title: zone.name, value: zone.id })),
 	]);
-	const canSaveAction = $computed(() => actionKind === "rename"
-		? Boolean(actionValue.trim() && actionValue.trim() !== actionDevice?.name)
-		: Boolean(targetClub && zonesReady && !loadingZones));
+	const canSaveAction = $computed(() => {
+		if (actionKind === "booking") return Boolean(actionValue);
+		if (actionKind === "rename") return Boolean(actionValue.trim() && actionValue.trim() !== actionDevice?.name);
+		return Boolean(targetClub && zonesReady && !loadingZones);
+	});
 
 	useEventListener("keydown", event => {
 		if (event.key === "Escape" && !event.defaultPrevented && !formOpen && !actionOpen && !sessionDevice && !powerSelection && !document.querySelector(".v-menu.v-overlay--active")) {
@@ -188,10 +200,26 @@ meta:
 		}
 	});
 
-	onMounted(() => store.initialize());
+	onMounted(() => {
+		store.loadLocalBookings(authStore.user?.id);
+		void store.initialize();
+	});
 	useTimeoutPoll(async () => {
-		if (store.locationId && !store.loading) await store.refreshConnections();
+		const offline = authStore.offline;
+		if (offline) await authStore.bootstrap();
+		if (offline && !authStore.offline) {
+			await router.replace("/auth");
+			return;
+		}
+		await store.refreshAvailability();
 	}, 5000);
+	watch(() => authStore.user?.id, userId => {
+		store.reset();
+		store.loadLocalBookings(userId);
+		clearSelection();
+		void store.initialize();
+	});
+	watch(() => store.locationId, () => clearSelection());
 
 	async function selectClub(id) {
 		clearSelection();
@@ -200,6 +228,7 @@ meta:
 	}
 
 	function openForm(kind) {
+		if (store.mode !== "primary") return;
 		store.error = "";
 		formKind = kind;
 		name = "";
@@ -238,6 +267,10 @@ meta:
 	function applyDeviceAction(action, id) {
 		const device = store.getDeviceById(id);
 		if (!device || store.loading || store.saving) return;
+		if (action === "cancel-booking") {
+			store.setLocalBooking(id, "");
+			return;
+		}
 		if (action === "session" || action === "end-session") {
 			sessionDeviceId = id;
 			finishSession = action === "end-session";
@@ -248,10 +281,11 @@ meta:
 			return;
 		}
 		if (!Object.hasOwn(deviceActions, action)) return;
+		if (action !== "booking" && (store.centralLoginRequired || store.usingAdmin && action !== "rename")) return;
 		store.error = "";
 		actionKind = action;
 		actionDeviceId = id;
-		actionValue = device.name;
+		actionValue = action === "booking" ? device.nextBookingTime ?? "" : device.name;
 		targetClub = store.locationId;
 		targetZones = store.zones;
 		loadingZones = false;
@@ -261,7 +295,7 @@ meta:
 	}
 
 	function openPower(action, devices, zoneId) {
-		if (!action || !store.locationId || store.saving || store.loading || powerSelection) return;
+		if (!action || !store.locationId || store.mode !== "primary" || store.saving || store.loading || powerSelection) return;
 		const deviceIds = [...new Set(devices.filter(device => device && store.getDeviceById(device.id)).map(device => device.id))];
 		if (deviceIds.length) powerSelection = { locationId: store.locationId, zoneId, deviceIds, action };
 	}
@@ -302,6 +336,10 @@ meta:
 	async function submitDeviceAction() {
 		if (!actionDevice || actionKind !== "remove-device" && !canSaveAction) return;
 		const id = actionDevice.id;
+		if (actionKind === "booking") {
+			if (store.setLocalBooking(id, actionValue)) actionOpen = false;
+			return;
+		}
 		const saved = actionKind === "remove-device" ? await store.removeDevice(id)
 			: actionKind === "rename" ? await store.renameDevice(id, actionValue)
 			: await store.moveDevice(id, targetClub, targetZone === UNGROUPED_ID ? null : targetZone);

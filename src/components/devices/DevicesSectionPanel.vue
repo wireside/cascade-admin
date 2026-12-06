@@ -98,6 +98,8 @@
 			:row="menuDevice"
 			:editing="editing"
 			@show-details="emit('show-details', menuDevice)"
+			:reserve="devicesStore.mode !== 'primary'"
+			:read-only="devicesStore.centralLoginRequired"
 			@action="emit('device-action', $event)"
 		/>
 	</div>
@@ -179,8 +181,11 @@
 	const onSelectionChange = (bootcampId, rows) => {
 		selectedRowsByBootcamp[bootcampId] = rows;
 		const selectedRows = Object.values(selectedRowsByBootcamp).flat().filter((row) => devicesStore.getDeviceById(row.id));
+		const previousIds = new Set(selection.value.map(row => row.id));
 		selection.value = selectedRows;
-		emit("selection-change", selectedRows);
+		if (selectedRows.length !== previousIds.size || selectedRows.some(row => !previousIds.has(row.id))) {
+			emit("selection-change", selectedRows);
+		}
 	};
 
 	function clearSelection() {

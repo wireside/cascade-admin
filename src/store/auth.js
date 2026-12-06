@@ -2,12 +2,13 @@ import { computed, ref } from "vue";
 import { useMutation } from "@pinia/colada";
 import {
 	postAuthConfirmPhoneMutation,
-	postAuthLoginMutation,
 	postAuthRegisterMutation,
 	postAuthResendPhoneCodeMutation,
 } from "@/client/@pinia/colada.gen";
-import { getAuthMe, postAuthLogout } from "@/client/sdk.gen";
-import { authTokenKey } from "@/api/centralAuth";
+import { getAuthMe, postAuthLogin, postAuthLogout } from "@/client/sdk.gen";
+import { authTokenKey, centralUnavailable } from "@/api/centralAuth";
+import { adminApi } from "@/api/offlineAdmin";
+import { devicesApi } from "@/api/devices";
 
 const authUserKey = "auth-user";
 const pendingPhoneKey = "pending-phone";
@@ -57,27 +58,36 @@ export const useAuthStore = defineStore("auth", () => {
 	const pendingPhone = ref(localStorage.getItem(pendingPhoneKey) || "");
 	const pendingDevConfirmationCode = ref("");
 	const initialized = ref(false);
+	const offline = ref(false);
 
-	const isAuthenticated = computed(() => Boolean(initialized.value && token.value && user.value));
+	const isAuthenticated = computed(() => Boolean(initialized.value && (token.value || offline.value) && user.value));
 	let bootstrapRequest;
 
-	const loginMutation = useMutation(postAuthLoginMutation());
 	const registerMutation = useMutation(postAuthRegisterMutation());
 	const confirmPhoneMutation = useMutation(postAuthConfirmPhoneMutation());
 	const resendPhoneCodeMutation = useMutation(postAuthResendPhoneCodeMutation());
 
 	function setSession(tokenValue, userValue) {
+		if (tokenValue !== token.value || userValue?.id !== user.value?.id) adminApi.clear();
 		token.value = tokenValue;
 		user.value = userValue;
+		offline.value = false;
 
 		localStorage.setItem(authTokenKey, tokenValue);
 		localStorage.setItem(authUserKey, JSON.stringify(userValue));
 		initialized.value = true;
+		if (adminApi.configured && !adminApi.location()) {
+			void devicesApi.connections().then(clients => {
+				if (token.value === tokenValue && user.value?.id === userValue?.id && Array.isArray(clients)) return adminApi.prepare("", clients);
+			}).catch(() => {});
+		}
 	}
 
 	function clearSession() {
+		adminApi.clear();
 		token.value = null;
 		user.value = null;
+		offline.value = false;
 
 		localStorage.removeItem(authTokenKey);
 		localStorage.removeItem(authUserKey);
@@ -103,12 +113,15 @@ export const useAuthStore = defineStore("auth", () => {
 	}
 
 	function bootstrap() {
+		if (offline.value && !adminApi.offlineUser()) clearSession();
 		if (initialized.value) {
 			return;
 		}
 
 		if (!token.value) {
-			clearSession();
+			const localUser = adminApi.offlineUser();
+			if (localUser) setOfflineSession(localUser);
+			else clearSession();
 			return;
 		}
 
@@ -123,7 +136,18 @@ export const useAuthStore = defineStore("auth", () => {
 			setSession(savedToken, data);
 		} else if (response?.status === 401) {
 			clearSession();
+		} else if (centralUnavailable(response) && user.value?.id && adminApi.location()) {
+			initialized.value = true;
 		}
+	}
+
+	function setOfflineSession(localUser) {
+		localStorage.removeItem(authTokenKey);
+		localStorage.removeItem(authUserKey);
+		token.value = null;
+		user.value = localUser;
+		offline.value = true;
+		initialized.value = true;
 	}
 
 	async function register(payload) {
@@ -142,9 +166,21 @@ export const useAuthStore = defineStore("auth", () => {
 	}
 
 	async function login(payload) {
-		const response = await loginMutation.mutateAsync({
-			body: payload,
-		});
+		const result = await postAuthLogin({ body: payload, throwOnError: false, signal: AbortSignal.timeout(4000) });
+		if (adminApi.configured && centralUnavailable(result.response)) {
+			try {
+				const localUser = await adminApi.login(payload);
+				setOfflineSession(localUser);
+				clearPendingConfirmation();
+				return { isAuthenticated: true, user: localUser };
+			} catch (error) {
+				throw new Error(error.message === "Auth.InvalidCredentials"
+					? "Неверный логин или пароль, либо Admin ещё не сохранил доступ для этой учётной записи."
+					: "Не удалось выполнить вход через Admin");
+			}
+		}
+		if (!result.response?.ok || !result.data) throw new Error(result.error?.message || "Не удалось выполнить вход");
+		const response = result.data;
 
 		if (response.requiresPhoneConfirmation) {
 			setPendingConfirmation(response.phone, response.devConfirmationCode);
@@ -193,9 +229,10 @@ export const useAuthStore = defineStore("auth", () => {
 
 	async function logout() {
 		try {
+			const adminLogout = adminApi.logout();
 			if (token.value) {
-				await postAuthLogout({ throwOnError: false, signal: AbortSignal.timeout(5000) });
-			}
+				await Promise.all([adminLogout, postAuthLogout({ throwOnError: false, signal: AbortSignal.timeout(5000) })]);
+			} else await adminLogout;
 		} finally {
 			clearSession();
 			clearPendingConfirmation();
@@ -208,6 +245,7 @@ export const useAuthStore = defineStore("auth", () => {
 		pendingPhone,
 		pendingDevConfirmationCode,
 		initialized,
+		offline,
 		isAuthenticated,
 		setSession,
 		clearSession,

@@ -2,11 +2,19 @@ import {
 	deleteDeviceDelete, getClientIndex, getClusterIndex, getDeviceIndex, getDeviceNetwork, getLocationIndex,
 	getOrganizationIndex, getZoneIndex, postClientRegister, postDeviceMove, postDeviceRename, postZoneCreate, postZoneRename,
 } from "@/client/sdk.gen";
+import { centralUnavailable } from "@/api/centralAuth";
+
+async function read(endpoint, options) {
+	const { data, response } = await endpoint({ ...options, cache: "no-store", throwOnError: false, signal: options.signal ?? AbortSignal.timeout(4000) });
+	if (centralUnavailable(response)) throw new Error("centralUnavailable");
+	if (!response.ok) throw Object.assign(new Error("Central request failed"), { status: response.status });
+	return data;
+}
 
 async function allPages(endpoint, query = {}) {
 	const items = [];
 	for (let page = 1; ; page++) {
-		const { data } = await endpoint({ query: { ...query, page, pageSize: 100 }, cache: "no-store" });
+		const data = await read(endpoint, { query: { ...query, page, pageSize: 100 } });
 		if (!Array.isArray(data?.items) || !Number.isInteger(data.pages)) throw new Error("Central вернул некорректный список");
 		items.push(...data.items);
 		if (page >= data.pages) return items;
@@ -29,8 +37,8 @@ export const devicesApi = {
 	},
 	zones: locationId => allPages(getZoneIndex, { locationId }),
 	devices: locationId => allPages(getDeviceIndex, { locationId }),
-	connections: async () => (await getClientIndex({ cache: "no-store" })).data,
-	details: async (id, signal) => (await getDeviceNetwork({ query: { id }, signal, cache: "no-store" })).data,
+	connections: () => read(getClientIndex, {}),
+	details: (id, signal) => read(getDeviceNetwork, { query: { id }, signal }),
 	createGroup: (locationId, name) => postZoneCreate({ body: { locationId, name } }),
 	renameGroup: (zoneId, name) => postZoneRename({ body: { zoneId, name } }),
 	registerDevice: query => postClientRegister({ query }),

@@ -42,7 +42,7 @@
 				<v-list-item title="Пополнить депозит" prepend-icon="wallet" disabled @click="onDepositUp" />
 				<v-menu location="start top" :offset="4" open-on-hover>
 					<template #activator="{ props }">
-						<v-list-item v-bind="props" title="Бронирование" prepend-icon="calendar" append-icon="right" disabled />
+						<v-list-item v-bind="props" title="Бронирование" prepend-icon="calendar" append-icon="right" />
 					</template>
 					<v-list class="control-menu__content control-menu__content--nested">
 						<v-list-item :title="deviceBooking(row) ? 'Изменить бронь' : 'Добавить бронь'" prepend-icon="calendar" @click="onAction('booking')" />
@@ -57,7 +57,7 @@
 				<v-list-subheader class="control-menu__label">Устройство</v-list-subheader>
 				<v-menu location="start top" :offset="4" open-on-hover>
 					<template #activator="{ props }">
-						<v-list-item v-bind="props" :title="t('power.title')" prepend-icon="lightning" append-icon="right" />
+						<v-list-item v-bind="props" :title="t('power.title')" prepend-icon="lightning" append-icon="right" :disabled="reserve" />
 					</template>
 					<v-list class="control-menu__content control-menu__content--nested">
 						<device-power-items single @action="onAction" />
@@ -70,9 +70,9 @@
 					<v-list class="control-menu__content control-menu__content--nested">
 						<v-list-item :title="row.shellRunning === false ? 'Включить оболочку' : 'Отключить оболочку'" prepend-icon="sidebar" disabled />
 						<v-list-item :title="row.highAccess ? 'Отключить высокий доступ' : 'Включить высокий доступ'" prepend-icon="gear" disabled />
-						<v-list-item title="Переместить устройство" prepend-icon="move" @click="onAction('move')" />
-						<v-list-item title="Переименование" prepend-icon="pencil" @click="onAction('rename')" />
-						<v-list-item v-if="editing" title="Удалить устройство" prepend-icon="trash" class="text-red" @click="onAction('remove-device')" />
+						<v-list-item title="Переместить устройство" prepend-icon="move" :disabled="reserve" @click="onAction('move')" />
+						<v-list-item title="Переименование" prepend-icon="pencil" :disabled="readOnly" @click="onAction('rename')" />
+						<v-list-item v-if="editing" title="Удалить устройство" prepend-icon="trash" class="text-red" :disabled="reserve" @click="onAction('remove-device')" />
 					</v-list>
 				</v-menu>
 			</v-list>
@@ -100,6 +100,8 @@
 	import { deviceBooking, deviceClientName } from "@/utils/device";
 	const { t } = useI18n();
 	const props = defineProps({
+		reserve: Boolean,
+		readOnly: Boolean,
 		editing: Boolean,
 		visible: {
 			type: Boolean,

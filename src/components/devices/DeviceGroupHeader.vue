@@ -51,7 +51,7 @@
 			<v-menu v-if="group.devices.length">
 				<template #activator="{ props }">
 					<v-btn v-bind="props" icon="power" size="28" variant="text" color="caption" class="device-group-header__icon-btn"
-						:title="t('power.group')" :aria-label="t('power.group')" :disabled="store.loading || store.saving" />
+						:title="t('power.group')" :aria-label="t('power.group')" :disabled="store.mode !== 'primary' || store.loading || store.saving" />
 				</template>
 				<v-list density="compact">
 					<device-power-items @action="emit('power', $event)" />
@@ -81,7 +81,7 @@
 	const renamingId = defineModel("renamingId", { type: String, default: null });
 	const renaming = $computed(() => renamingId.value === props.group.id);
 	let draft = $ref("");
-	const editable = $computed(() => props.editing && props.group.id !== UNGROUPED_ID);
+	const editable = $computed(() => store.mode === "primary" && props.editing && props.group.id !== UNGROUPED_ID);
 	const error = $computed(() => store.validateGroupTitle(draft, props.group.id));
 	const sessionCount = $computed(() => props.group.devices.filter(hasDeviceSession).length);
 

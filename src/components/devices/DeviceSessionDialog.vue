@@ -6,11 +6,11 @@
 				<v-alert v-if="error" type="error" variant="tonal" density="compact" role="alert">{{ error }}</v-alert>
 				<v-alert v-if="notice" type="success" variant="tonal" density="compact" role="status">{{ notice }}</v-alert>
 				<template v-if="ready">
-					<v-alert v-if="device.online !== true" type="warning" variant="tonal" density="compact">{{ t('deviceSessions.offline') }}</v-alert>
+					<v-alert v-if="device.online !== true" type="warning" variant="tonal" density="compact">{{ t(store.usingAdmin ? 'deviceSessions.adminDisconnected' : 'deviceSessions.offline') }}</v-alert>
 					<template v-if="session">
 						<p>{{ t('deviceSessions.status') }}: {{ t(`deviceSessions.states.${status}`) }}</p>
 						<p v-if="status === 'completed'">{{ t('deviceSessions.completedHint') }}</p>
-						<p v-else>{{ t('deviceSessions.savedDuration') }}: {{ session.duration }}</p>
+						<p v-else>{{ t(store.usingAdmin ? 'deviceSessions.adminDuration' : 'deviceSessions.savedDuration') }}: {{ session.duration }}</p>
 					</template>
 					<template v-else>
 						<p>{{ t('deviceSessions.none') }}</p>
@@ -18,7 +18,7 @@
 							@keydown.enter.prevent="change('start')" />
 					</template>
 					<v-alert v-if="confirmFinish" type="warning" variant="tonal" density="compact">
-						{{ t(status === 'completed' ? 'deviceSessions.deleteRecordWarning' : 'deviceSessions.finishWarning') }}
+						{{ t(store.usingAdmin ? 'deviceSessions.adminFinishWarning' : status === 'completed' ? 'deviceSessions.deleteRecordWarning' : 'deviceSessions.finishWarning') }}
 					</v-alert>
 				</template>
 			</v-card-text>
@@ -28,13 +28,13 @@
 				<template v-if="ready">
 					<template v-if="confirmFinish">
 						<v-btn variant="text" :disabled="saving" @click="confirmFinish = false">{{ label('cancel') }}</v-btn>
-						<v-btn color="error" :loading="saving" @click="change('finish')">{{ label(status === 'completed' ? 'confirmDeleteRecord' : 'confirmFinish') }}</v-btn>
+						<v-btn color="error" :disabled="reserveBlocked" :loading="saving" @click="change('finish')">{{ label(status === 'completed' ? 'confirmDeleteRecord' : 'confirmFinish') }}</v-btn>
 					</template>
 					<template v-else>
-						<v-btn v-if="!session" color="primary" :disabled="device.online !== true || saving" @click="change('start')">{{ label('start') }}</v-btn>
-						<v-btn v-if="status === 'active'" color="primary" :disabled="saving" @click="change('pause')">{{ label('pause') }}</v-btn>
-						<v-btn v-if="status === 'paused'" color="primary" :disabled="device.online !== true || saving" @click="change('resume')">{{ label('resume') }}</v-btn>
-						<v-btn v-if="session" color="error" :disabled="saving" @click="confirmFinish = true">{{ label(status === 'completed' ? 'deleteRecord' : 'finish') }}</v-btn>
+						<v-btn v-if="!session" color="primary" :disabled="reserveBlocked || device.online !== true || saving" @click="change('start')">{{ label('start') }}</v-btn>
+						<v-btn v-if="status === 'active'" color="primary" :disabled="reserveBlocked || saving" @click="change('pause')">{{ label('pause') }}</v-btn>
+						<v-btn v-if="status === 'paused'" color="primary" :disabled="reserveBlocked || device.online !== true || saving" @click="change('resume')">{{ label('resume') }}</v-btn>
+						<v-btn v-if="session" color="error" :disabled="reserveBlocked || saving" @click="confirmFinish = true">{{ label(status === 'completed' ? 'deleteRecord' : 'finish') }}</v-btn>
 					</template>
 				</template>
 			</v-card-actions>
@@ -43,9 +43,9 @@
 </template>
 
 <script setup>
-	import { computed, onMounted, ref } from "vue";
+	import { computed, onMounted, ref, watch } from "vue";
 	import { useI18n } from "vue-i18n";
-	import { deviceOperations, isSessionCompleted } from "@/api/deviceOperations";
+	import { isSessionCompleted } from "@/api/deviceOperations";
 	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 
 	const props = defineProps({ device: { type: Object, required: true }, finish: Boolean });
@@ -55,28 +55,34 @@
 	const label = action => t(`deviceSessions.actions.${action}`);
 	const session = ref(null), minutes = ref("60"), error = ref(""), notice = ref("");
 	const ready = ref(false), loading = ref(true), saving = ref(false), confirmFinish = ref(false);
+	const reserveBlocked = computed(() => store.centralLoginRequired || store.usingAdmin && props.device.online !== true);
+	let readId = 0;
+	let loadedMode;
 	const status = computed(() => !session.value ? "" : isSessionCompleted(session.value, props.device.completedTimerEndsAtUtc)
 		? "completed" : session.value.status === 1 ? "active" : "paused");
 
 	function showError(cause) {
-		const key = `deviceSessions.errors.${cause.message}`;
+		const key = cause.message?.startsWith("deviceSessions.errors.") ? cause.message : `deviceSessions.errors.${cause.message}`;
 		error.value = t(te(key) ? key : "deviceSessions.errors.request");
 	}
 
 	async function refresh() {
+		const request = ++readId, mode = store.mode;
 		loading.value = true;
 		ready.value = false;
 		confirmFinish.value = false;
 		error.value = "";
 		try {
-			const [value] = await Promise.all([deviceOperations.session(props.device.id), store.refreshConnections()]);
+			const [value] = await Promise.all([store.readSession(props.device), store.refreshConnections()]);
+			if (request !== readId || mode !== store.mode) return;
 			session.value = value;
 			store.setDeviceSession(props.device.id, value);
+			loadedMode = mode;
 			ready.value = true;
 		} catch (cause) {
-			showError(cause);
+			if (request === readId) showError(cause);
 		} finally {
-			loading.value = false;
+			if (request === readId) loading.value = false;
 		}
 	}
 
@@ -84,15 +90,21 @@
 		await refresh();
 		confirmFinish.value = props.finish && ready.value && Boolean(session.value);
 	});
+	watch(() => store.mode, () => {
+		if (!saving.value && store.mode !== "offline") void refresh();
+	});
 
 	async function change(action) {
-		if (!ready.value || saving.value || (action === "start" || action === "resume") && props.device.online !== true) return;
+		if (!ready.value || saving.value || reserveBlocked.value || loadedMode !== store.mode ||
+			(action === "start" || action === "resume") && props.device.online !== true) return;
 		saving.value = true;
 		error.value = "";
 		notice.value = "";
 		try {
-			await deviceOperations.changeSession(action, props.device.id, session.value?.id, minutes.value);
-			notice.value = t(`deviceSessions.notices.${action}`);
+			const reserve = store.usingAdmin;
+			const result = await store.changeSession(props.device, action, session.value?.id, minutes.value);
+			if (reserve) store.setDeviceSession(props.device.id, result);
+			notice.value = t(reserve ? "deviceSessions.adminNotice" : `deviceSessions.notices.${action}`);
 			await refresh();
 		} catch (cause) {
 			showError(cause);

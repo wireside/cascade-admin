@@ -31,6 +31,10 @@
 					<span class="text-muted">/</span>
 					<span class="py-1 text-truncate">{{ route.meta.title }}</span>
 				</div>
+				<span v-if="route.path === '/devices' && catalog.mode" role="status" class="d-inline-flex align-center ga-1 text-caption text-no-wrap">
+					<span class="default-layout__connection-dot" :class="`bg-${modeColors[catalog.mode]}`" aria-hidden="true" />
+					{{ t(`connection.${catalog.mode}`) }}
+				</span>
 				<v-spacer />
 				<div v-if="route.path === '/devices'" ref="clubSelectorTarget" class="default-layout__club-selector" />
 				<s-search-bar
@@ -86,10 +90,15 @@
 
 <script setup>
 	import { provide, useTemplateRef } from "vue";
+	import { useI18n } from "vue-i18n";
+	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 	import { useDisplay } from "vuetify";
 
 	const { lgAndUp } = useDisplay();
 	const route = useRoute();
+	const catalog = useDeviceCatalogStore();
+	const { t } = useI18n();
+	const modeColors = { primary: "primary", fallback: "warning", offline: "error" };
 	provide("clubSelectorTarget", useTemplateRef("clubSelectorTarget"));
 
 	let navOpen = $ref(lgAndUp.value);
@@ -134,6 +143,12 @@
 			flex-shrink: 0;
 			z-index: 10;
 			border-radius: 14px;
+		}
+		&__connection-dot {
+			width: 6px;
+			height: 6px;
+			border-radius: 50%;
+			transform: translate(-1px, 1px);
 		}
 		.text-caption-color { color: rgb(var(--v-theme-caption)); }
 

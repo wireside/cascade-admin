@@ -9,17 +9,25 @@ import { disposePinia } from "pinia";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scenario = process.argv[2];
-const scenarios = ["saved-token", "login-switch", "confirm-switch", "logout", "logout-error", "clear-session", "public-auth", "anonymous", "restore-cached", "expired-cached", "retry-restore", "profile-logout", "profile-logout-error", "auth-home-login", "auth-home-email", "auth-home-confirmation", "auth-home-restored"];
+const scenarios = ["saved-token", "login-switch", "confirm-switch", "logout", "logout-error", "clear-session", "public-auth", "anonymous", "restore-cached", "expired-cached", "retry-restore", "profile-logout", "profile-logout-error", "auth-home-login", "auth-home-email", "auth-home-confirmation", "auth-home-restored", "admin-login", "admin-restore", "admin-no-fallback-on-denial", "admin-prepare-after-login"];
 assert.ok(scenarios.includes(scenario), `Unknown scenario: ${scenario}`);
 
 const authHomeScenario = scenario.startsWith("auth-home-");
 const loginFormScenario = ["auth-home-login", "auth-home-email"].includes(scenario);
-const values = new Map(scenario === "anonymous" ? [] : [["auth-token", "previous-user-token"]]);
+const values = new Map(scenario === "anonymous" || scenario.startsWith("admin-") ? [] : [["auth-token", "previous-user-token"]]);
 if (scenario.endsWith("-cached")) values.set("auth-user", JSON.stringify({ id: "cached-user" }));
 globalThis.localStorage = {
 	getItem: (key) => values.get(key) ?? null,
 	setItem: (key, value) => values.set(key, String(value)),
 	removeItem: (key) => values.delete(key),
+};
+const offlineUser = { id: "local-user", userName: "Local user" };
+const grant = { token: "admin-grant", locationId: "club", expiresAtUtc: new Date(Date.now() + 60_000).toISOString(), user: offlineUser };
+const tabValues = new Map(scenario === "admin-restore" ? [["offline-session-grant", JSON.stringify({ ...grant, userId: offlineUser.id })]] : []);
+globalThis.sessionStorage = {
+	getItem: key => tabValues.get(key) ?? null,
+	setItem: (key, value) => tabValues.set(key, String(value)),
+	removeItem: key => tabValues.delete(key),
 };
 const requests = [];
 const navigation = [];
@@ -28,6 +36,25 @@ const user = { id: "next-user", userName: "Test User" };
 globalThis.fetch = async (input, init) => {
 	const request = new Request(input, init);
 	const url = new URL(request.url);
+	if (url.origin === "http://127.0.0.1:5246") {
+		requests.push({ path: url.pathname, authorization: request.headers.get("Authorization") });
+		if (url.pathname === "/OfflineSessions/Login") {
+			assert.deepEqual(await request.json(), { login: "operator@example.test", password: "test-password" });
+			assert.equal(request.headers.get("Authorization"), null);
+			return Response.json(grant);
+		}
+		if (url.pathname === "/OfflineSessions/Logout") {
+			assert.equal(request.headers.get("Authorization"), "Bearer admin-grant");
+			return new Response(null, { status: 204 });
+		}
+		if (url.pathname === "/OfflineSessions/Authorize") {
+			assert.equal(url.searchParams.get("locationId"), "club");
+			assert.equal(url.searchParams.get("operatorId"), user.id);
+			assert.equal(request.headers.get("Authorization"), "Bearer next-user-token");
+			return Response.json({ ...grant, user });
+		}
+		assert.fail(url.pathname);
+	}
 	assert.equal(url.origin, "http://central.test");
 	requests.push({ path: url.pathname, authorization: request.headers.get("Authorization"), headers: request.headers });
 	if (url.pathname === "/Auth/Logout") {
@@ -37,6 +64,10 @@ globalThis.fetch = async (input, init) => {
 	if (url.pathname === "/Auth/Login" && loginFormScenario) {
 		const expectedLogin = scenario === "auth-home-email" ? "operator@example.test" : "+7 (900) 000-00-00";
 		assert.deepEqual(await request.json(), { phone: expectedLogin, password: "test-password" });
+	}
+	if (url.pathname === "/Auth/Login" && scenario.startsWith("admin-") && scenario !== "admin-prepare-after-login") {
+		if (scenario === "admin-no-fallback-on-denial") return Response.json({ message: "Invalid credentials" }, { status: 401 });
+		throw new TypeError("Central is unavailable");
 	}
 	if (["/Auth/Login", "/Auth/ConfirmPhone"].includes(url.pathname)) {
 		return Response.json({ isAuthenticated: true, authToken: "next-user-token", user });
@@ -49,6 +80,7 @@ globalThis.fetch = async (input, init) => {
 		return Response.json(user);
 	}
 	if (url.pathname === "/Admin/Index") return Response.json([]);
+	if (url.pathname === "/Client/Index") return Response.json([{ locationId: "club", device: { id: "device", locationId: "club" } }]);
 	throw new Error(`Unexpected autonomous request: ${request.method} ${url.pathname}`);
 };
 
@@ -80,7 +112,7 @@ const bundle = await rolldown({
 				${authHomeScenario ? 'export { default as AuthPage } from "@/pages/auth.vue";' : ""}
 				${scenario.startsWith("profile-logout") ? 'export { default as ProfileMenu } from "@/components/menus/ProfileMenu.vue";' : ""}
 			`;
-			if (id === "test-profile-router") return "export const useRouter = () => globalThis.testProfileRouter;";
+			if (id === "test-profile-router") return "export const useRouter = () => globalThis.testProfileRouter; export const useRoute = () => ({ query: {} });";
 			if (id === "test-rules") return "export const useRules = () => ({});";
 			if (id === "test-auth-asset") return 'export default "";';
 			if (id === "test-app") return "export default {};";
@@ -100,6 +132,7 @@ const bundle = await rolldown({
 			`;
 		},
 		transform(code, id) {
+			if (id.endsWith("offlineAdmin.js")) return code.replace("import.meta.env?.VITE_OFFLINE_ADMIN_URL", JSON.stringify(scenario.startsWith("admin-") ? "http://127.0.0.1:5246" : ""));
 			if (/[/\\](ProfileMenu|auth|AuthForm)\.vue$/.test(id)) {
 				const source = transformVueSFC(code, id)?.code ?? code;
 				const { descriptor } = parse(source, { filename: id });
@@ -119,7 +152,34 @@ const store = appContext.runWithContext(() => useAuthStore());
 const expectLastAuthorization = (expected) => assert.equal(requests.at(-1)?.authorization, expected, "The request must use the current session token");
 
 try {
-	if (scenario === "saved-token") {
+	if (scenario === "admin-prepare-after-login") {
+		await store.login({ phone: "operator@example.test", password: "test-password" });
+		await new Promise(setImmediate);
+		assert.ok(tabValues.has("offline-session-grant"));
+		assert.deepEqual(requests.map(item => item.path), ["/Auth/Login", "/Client/Index", "/OfflineSessions/Authorize"]);
+	} else if (scenario.startsWith("admin-")) {
+		const credentials = { phone: "operator@example.test", password: "test-password" };
+		if (scenario === "admin-no-fallback-on-denial") {
+			await assert.rejects(store.login(credentials), /Invalid credentials/);
+			assert.deepEqual(requests.map(item => item.path), ["/Auth/Login"]);
+		} else {
+			if (scenario === "admin-login") {
+				await store.login(credentials);
+				assert.deepEqual(requests.map(item => item.path), ["/Auth/Login", "/OfflineSessions/Login"]);
+			} else {
+				await store.bootstrap();
+				assert.deepEqual(requests, []);
+			}
+			assert.equal(store.isAuthenticated, true);
+			assert.equal(store.offline, true);
+			assert.equal(store.user.id, offlineUser.id);
+			assert.equal(store.token, null);
+			await store.logout();
+			assert.equal(store.isAuthenticated, false);
+			assert.equal(tabValues.has("offline-session-grant"), false);
+			assert.equal(requests.at(-1).path, "/OfflineSessions/Logout");
+		}
+	} else if (scenario === "saved-token") {
 		await startupRequest;
 		expectLastAuthorization("Bearer previous-user-token");
 	} else if (authHomeScenario) {

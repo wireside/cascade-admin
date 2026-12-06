@@ -71,7 +71,9 @@
       "forbidden": "You do not have permission to manage sessions.",
       "notFound": "The device or session no longer exists. Refresh the list.",
       "conflict": "The session state changed or the client is not connected. Refresh the session.",
-      "request": "Unable to complete the session request. Refresh its state before trying again."
+      "request": "Unable to complete the session request. Refresh its state before trying again.",
+      "offlineDuration": "Enter a duration between 1 and 50,339 minutes.",
+      "offlineUnavailable": "Local session management is unavailable."
     },
     "notices": {
       "start": "Session started in Central.",
@@ -81,6 +83,17 @@
     },
     "offline": "The client is disconnected. Start and resume are unavailable. If you pause or end the session, the PC will receive the updated state after reconnecting.",
     "finishWarning": "Ending deletes the current session; it does not create an archive. Central sends timer reset and Waiting status commands if Admin is connected.",
-    "deleteRecordWarning": "The completed session record will be permanently deleted."
+    "deleteRecordWarning": "The completed session record will be permanently deleted.",
+    "adminDuration": "Duration from Admin",
+    "adminDisconnected": "The PC is not connected to Admin.",
+    "adminFinishWarning": "Admin will end the session on the PC. The change will sync to Central when the connection is restored.",
+    "adminNotice": "Admin accepted the session change."
+  },
+  "connection": {
+    "primary": "Primary",
+    "fallback": "Backup",
+    "offline": "Offline",
+    "signIn": "Central is available again.",
+    "signInAction": "Sign in to Central"
   }
 }

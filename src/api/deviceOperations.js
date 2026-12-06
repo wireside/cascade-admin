@@ -11,7 +11,7 @@ async function request(endpoint, options) {
 	return data;
 }
 
-function durationFromMinutes(value) {
+export function durationFromMinutes(value) {
 	const text = String(value).trim(), minutes = Number(text);
 	if (!/^\d+$/.test(text) || !Number.isSafeInteger(minutes) || minutes < 1 || BigInt(minutes) * 600000000n > 9223372036854775807n)
 		throw new Error("duration");

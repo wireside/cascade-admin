@@ -5,8 +5,8 @@
 			<v-btn v-if="!editing" color="device-button" class="text-white" prepend-icon="pencil" height="36" @click="editing = true">Редактировать</v-btn>
 			<template v-else>
 				<v-spacer />
-				<v-btn color="device-button" class="text-white" prepend-icon="folder" height="36" :disabled="!devicesStore.locationId || devicesStore.loading || devicesStore.saving" @click="emit('create-group')">Создать группу</v-btn>
-				<v-btn color="device-button" class="text-white" prepend-icon="plus" height="36" :disabled="!devicesStore.unregisteredClients.length || devicesStore.loading || devicesStore.saving" @click="emit('create-device')">Добавить устройство</v-btn>
+				<v-btn color="device-button" class="text-white" prepend-icon="folder" height="36" :disabled="centralOnlyDisabled || !devicesStore.locationId" @click="emit('create-group')">Создать группу</v-btn>
+				<v-btn color="device-button" class="text-white" prepend-icon="plus" height="36" :disabled="centralOnlyDisabled || !devicesStore.unregisteredClients.length" @click="emit('create-device')">Добавить устройство</v-btn>
 				<v-btn prepend-icon="check" color="primary" class="text-on-primary" height="36" @click="editing = false">Готово</v-btn>
 			</template>
 		</div>
@@ -30,7 +30,7 @@
 			<div v-if="selection.length" class="d-flex align-center ga-2 flex-wrap">
 				<v-menu>
 					<template #activator="{ props }">
-						<v-btn v-bind="props" prepend-icon="move" append-icon="down" height="28" :disabled="selection.length !== 1 || devicesStore.saving || devicesStore.loading">Переместить</v-btn>
+						<v-btn v-bind="props" prepend-icon="move" append-icon="down" height="28" :disabled="centralOnlyDisabled || selection.length !== 1">Переместить</v-btn>
 					</template>
 					<v-list density="compact">
 						<v-list-item title="Без группы" @click="emit('move', UNGROUPED_ID)" />
@@ -39,7 +39,7 @@
 				</v-menu>
 				<v-menu>
 					<template #activator="{ props }">
-						<v-btn v-bind="props" prepend-icon="power" append-icon="down" height="28" :disabled="devicesStore.saving || devicesStore.loading">Питание</v-btn>
+						<v-btn v-bind="props" prepend-icon="power" append-icon="down" height="28" :disabled="centralOnlyDisabled">Питание</v-btn>
 					</template>
 					<v-list density="compact">
 						<device-power-items @action="emit('power', $event)" />
@@ -62,6 +62,7 @@
 	const filter = defineModel("filter", { type: String, default: "all" });
 	const editing = defineModel("editing", { type: Boolean, default: false });
 	const devicesStore = useDeviceCatalogStore();
+	const centralOnlyDisabled = $computed(() => devicesStore.mode !== "primary" || devicesStore.loading || devicesStore.saving);
 	const groups = $computed(() => devicesStore.bootcamps.filter((group) => group.id !== UNGROUPED_ID));
 	const filterOptions = [
 		{ value: "all", label: "Все устройства", icon: "mdi:mdi-monitor" },
