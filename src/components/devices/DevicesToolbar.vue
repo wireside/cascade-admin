@@ -5,8 +5,8 @@
 			<v-btn v-if="!editing" color="device-button" class="text-white" prepend-icon="pencil" height="36" @click="editing = true">Редактировать</v-btn>
 			<template v-else>
 				<v-spacer />
-				<v-btn color="device-button" class="text-white" prepend-icon="folder" height="36" @click="emit('create-group')">Создать группу</v-btn>
-				<v-btn color="device-button" class="text-white" prepend-icon="plus" height="36" @click="emit('create-device')">Добавить устройство</v-btn>
+				<v-btn color="device-button" class="text-white" prepend-icon="folder" height="36" :disabled="!devicesStore.locationId || devicesStore.loading || devicesStore.saving" @click="emit('create-group')">Создать группу</v-btn>
+				<v-btn color="device-button" class="text-white" prepend-icon="plus" height="36" :disabled="!devicesStore.unregisteredClients.length || devicesStore.loading || devicesStore.saving" @click="emit('create-device')">Добавить устройство</v-btn>
 				<v-btn prepend-icon="check" color="primary" class="text-on-primary" height="36" @click="editing = false">Готово</v-btn>
 			</template>
 		</div>
@@ -30,23 +30,14 @@
 			<div v-if="selection.length" class="d-flex align-center ga-2 flex-wrap">
 				<v-menu>
 					<template #activator="{ props }">
-						<v-btn v-bind="props" prepend-icon="move" append-icon="down" height="28">Переместить</v-btn>
+						<v-btn v-bind="props" prepend-icon="move" append-icon="down" height="28" :disabled="selection.length !== 1 || devicesStore.saving || devicesStore.loading">Переместить</v-btn>
 					</template>
 					<v-list density="compact">
 						<v-list-item title="Без группы" @click="emit('move', UNGROUPED_ID)" />
 						<v-list-item v-for="group in groups" :key="group.id" :title="deviceGroupTitle(group)" @click="emit('move', group.id)" />
 					</v-list>
 				</v-menu>
-				<v-menu>
-					<template #activator="{ props }">
-						<v-btn v-bind="props" prepend-icon="power" append-icon="down" height="28">Питание</v-btn>
-					</template>
-					<v-list density="compact">
-						<v-list-item title="Включить" prepend-icon="lightning" @click="emit('power', 'power-on')" />
-						<v-list-item title="Перезагрузить" prepend-icon="arrow-clockwise" @click="emit('power', 'reboot')" />
-						<v-list-item title="Выключить" prepend-icon="stop" class="text-red" @click="emit('power', 'power-off')" />
-					</v-list>
-				</v-menu>
+				<v-btn prepend-icon="power" append-icon="down" height="28" disabled>Питание</v-btn>
 				<v-btn height="28" color="primary" variant="tonal" title="Снять выделение" @click="emit('clear-selection')">{{ selection.length }} выбрано</v-btn>
 			</div>
 		</div>
@@ -54,14 +45,15 @@
 </template>
 
 <script setup>
+	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 	import { matchesDeviceFilter } from "@/utils/device";
 	import { deviceGroupTitle, UNGROUPED_ID } from "@/store/devices";
 
 	defineProps({ selection: { type: Array, default: () => [] } });
-	const emit = defineEmits(["create-group", "create-device", "move", "power", "clear-selection"]);
+	const emit = defineEmits(["create-group", "create-device", "move", "clear-selection"]);
 	const filter = defineModel("filter", { type: String, default: "all" });
 	const editing = defineModel("editing", { type: Boolean, default: false });
-	const devicesStore = useDevicesStore();
+	const devicesStore = useDeviceCatalogStore();
 	const groups = $computed(() => devicesStore.bootcamps.filter((group) => group.id !== UNGROUPED_ID));
 	const filterOptions = [
 		{ value: "all", label: "Все устройства", icon: "mdi:mdi-monitor" },

@@ -98,8 +98,8 @@
 					</div>
 				</div>
 				<div v-if="inline" class="d-flex flex-column ga-2 pt-2 pb-3">
-					<v-btn :disabled="!powered" prepend-icon="arrow-clockwise" color="device-button" class="text-white" height="36" @click="emit('action', 'reboot')">Перезагрузить</v-btn>
-					<v-btn :disabled="powerState === 'unknown'" :prepend-icon="powered ? 'power' : 'lightning'" :color="powered ? 'red' : 'primary'" variant="tonal" height="36" @click="emit('action', powered ? 'power-off' : 'power-on')">{{ powered ? "Выключить" : "Включить" }}</v-btn>
+					<v-btn :disabled="!allowPower || !powered" prepend-icon="arrow-clockwise" color="device-button" class="text-white" height="36" @click="emit('action', 'reboot')">Перезагрузить</v-btn>
+					<v-btn :disabled="!allowPower || powerState === 'unknown'" :prepend-icon="powered ? 'power' : 'lightning'" :color="powered ? 'red' : 'primary'" variant="tonal" height="36" @click="emit('action', powered ? 'power-off' : 'power-on')">{{ powered ? "Выключить" : "Включить" }}</v-btn>
 				</div>
 			</template>
 		</v-sheet>
@@ -117,6 +117,7 @@
 
 	const props = defineProps({
 		inline: Boolean,
+		allowPower: { type: Boolean, default: true },
 		device: {
 			type: Object,
 			default: null,

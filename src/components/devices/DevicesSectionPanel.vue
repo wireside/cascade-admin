@@ -1,6 +1,6 @@
 <template>
 	<div
-		v-if="!sections.length"
+		v-if="!loading && !devicesStore.error && !sections.length"
 		class="pa-8 text-center text-secondary"
 	>
 		Устройств по выбранному фильтру нет
@@ -15,7 +15,6 @@
 			:group="section"
 			:editing="editing"
 			:collapsed="isCollapsed(section.id)"
-			@remove="emit('remove-group', $event)"
 			@toggle="toggleCollapsed(section.id)"
 		/>
 
@@ -104,6 +103,7 @@
 </template>
 
 <script setup>
+	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 	import { deviceBooking, deviceClientName, deviceStatus, deviceText, deviceTime, matchesDeviceFilter } from "@/utils/device";
 	import { deviceGroupTitle, UNGROUPED_ID } from "@/store/devices";
 	const props = defineProps({
@@ -111,10 +111,9 @@
 		editing: Boolean,
 	});
 	const selection = defineModel("selection", { type: Array, default: () => [] });
-	const emit = defineEmits(["selection-change", "show-details", "remove-group", "device-action"]);
+	const emit = defineEmits(["selection-change", "show-details", "device-action"]);
 
-	const devicesStore = useDevicesStore();
-	const testStore = useTestStore();
+	const devicesStore = useDeviceCatalogStore();
 
 	const selectedRowsByBootcamp = $ref({});
 	const collapsedByBootcamp = $ref({});
@@ -139,7 +138,7 @@
 
 
 	const menuDevice = $computed(() => devicesStore.getDeviceById(contextMenu.row?.id));
-	const loading = $computed(() => testStore.loading);
+	const loading = $computed(() => devicesStore.loading);
 	const sections = $computed(() =>
 		devicesStore.bootcamps
 			.map((bootcamp) => ({

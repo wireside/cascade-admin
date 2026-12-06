@@ -32,6 +32,7 @@
 					<span class="py-1 text-truncate">{{ route.meta.title }}</span>
 				</div>
 				<v-spacer />
+				<div v-if="route.path === '/devices'" ref="clubSelectorTarget" class="default-layout__club-selector" />
 				<s-search-bar
 					ref="headerSearch"
 					v-model="searchQuery"
@@ -84,10 +85,12 @@
 </template>
 
 <script setup>
+	import { provide, useTemplateRef } from "vue";
 	import { useDisplay } from "vuetify";
 
 	const { lgAndUp } = useDisplay();
 	const route = useRoute();
+	provide("clubSelectorTarget", useTemplateRef("clubSelectorTarget"));
 
 	let navOpen = $ref(lgAndUp.value);
 
@@ -150,6 +153,8 @@
 			line-height: 100%;
 			scrollbar-gutter: stable;
 		}
+		&__club-selector { width: min(220px, 30vw); min-width: 0; }
+		&__club-selector:empty { display: none; }
 		&__search {
 			flex: 0 1 320px !important;
 			min-width: 140px;

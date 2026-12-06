@@ -208,6 +208,7 @@
     "useDebounce": true,
     "useDebounceFn": true,
     "useDebouncedRefHistory": true,
+    "useDeviceCatalogStore": true,
     "useDeviceMotion": true,
     "useDeviceOrientation": true,
     "useDevicePixelRatio": true,
