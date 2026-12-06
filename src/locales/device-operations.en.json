@@ -95,5 +95,12 @@
     "offline": "Offline",
     "signIn": "Central is available again.",
     "signInAction": "Sign in to Central"
+  },
+  "clubMap": {
+    "reset": "Reset the club map",
+    "planLoad": "Could not load the club map.",
+    "planSave": "Could not save the club map.",
+    "planCapacity": "The map does not have room for all devices.",
+    "deviceDetails": "Could not load PC information."
   }
 }

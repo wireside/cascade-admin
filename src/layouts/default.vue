@@ -31,12 +31,12 @@
 					<span class="text-muted">/</span>
 					<span class="py-1 text-truncate">{{ route.meta.title }}</span>
 				</div>
-				<span v-if="route.path === '/devices' && catalog.mode" role="status" class="d-inline-flex align-center ga-1 text-caption text-no-wrap">
+				<span v-if="showClubContext && catalog.mode" role="status" class="d-inline-flex align-center ga-1 text-caption text-no-wrap">
 					<span class="default-layout__connection-dot" :class="`bg-${modeColors[catalog.mode]}`" aria-hidden="true" />
 					{{ t(`connection.${catalog.mode}`) }}
 				</span>
 				<v-spacer />
-				<div v-if="route.path === '/devices'" ref="clubSelectorTarget" class="default-layout__club-selector" />
+				<div v-if="showClubContext" ref="clubSelectorTarget" class="default-layout__club-selector" />
 				<s-search-bar
 					ref="headerSearch"
 					v-model="searchQuery"
@@ -96,6 +96,7 @@
 
 	const { lgAndUp } = useDisplay();
 	const route = useRoute();
+	const showClubContext = $computed(() => ["/devices", "/club-map"].includes(route.path));
 	const catalog = useDeviceCatalogStore();
 	const { t } = useI18n();
 	const modeColors = { primary: "primary", fallback: "warning", offline: "error" };

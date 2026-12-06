@@ -64,7 +64,7 @@
 						<span
 							class="club-layout-grid__device-id position-absolute top-0 left-0 font-weight-medium"
 						>
-							{{ element.deviceId }}
+							{{ devicePresentation(element).name }}
 						</span>
 						<v-icon
 							v-if="editing"

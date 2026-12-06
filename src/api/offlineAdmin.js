@@ -129,6 +129,9 @@ export const adminApi = {
 		return data;
 	},
 	connections: locationId => authorized("Connections", locationId),
+	mapState: (locationId, signal) => authorized("Catalog", locationId, { signal }),
+	saveMap: (locationId, plan) => authorized("SaveClubMap", locationId,
+		{ method: "POST", query: { locationId }, body: plan, timeout: 8000 }),
 	details: (locationId, id, signal) => authorized("DeviceNetwork", locationId, { query: { id }, signal }),
 	rename: (locationId, id, name) => authorized("RenameDevice", locationId, { method: "POST", query: { id }, body: { name } }),
 	async session(device, body) {
