@@ -4,7 +4,7 @@
 			<v-progress-linear v-if="state.loading || loadingGroups" indeterminate />
 			<v-alert v-if="state.error || groupsError" type="error" variant="tonal" density="compact">{{ t(state.error || groupsError) }}</v-alert>
 			<game-edit-form v-if="state.ready" v-model:name="state.form.name" v-model:description="description"
-				v-model:group-ids="state.form.groupIds" :groups="groups"
+				v-model:group-ids="gameGroupIds" :groups="groups"
 				v-model:cover="state.form.imageUrl" v-model:icon="state.form.logoUrl" v-model:paths="paths"
 				v-model:arguments="state.form.launchArguments" catalog :disabled="state.saving || loadingGroups || Boolean(groupsError)" :steam-available="Boolean(steamResult)"
 				:steam-loading="steamLoading" :steam-message="steamMessage" class="w-100"
@@ -41,6 +41,10 @@
 	const deviceCatalog = useDeviceCatalogStore();
 	const description = ref("");
 	const groups = ref([]), loadingGroups = ref(true), groupsError = ref("");
+	const gameGroupIds = computed({
+		get: () => state.form.groupIds.filter(id => groups.value.some(group => group.id === id)),
+		set: ids => { state.form.groupIds = ids; },
+	});
 	const chooseOrganization = ref(false);
 	const steamResult = ref(null), steamLoading = ref(false), steamMessage = ref("");
 	const paths = computed({
@@ -61,7 +65,7 @@
 	onBeforeUnmount(model.dispose);
 
 	async function loadGroups() {
-		try { groups.value = await softwareApi.getGroups(); }
+		try { groups.value = await softwareApi.getGroups(1); }
 		catch (error) { groupsError.value = softwareError(error); }
 		finally { loadingGroups.value = false; }
 	}
@@ -97,7 +101,7 @@
 	}
 
 	async function save() {
-		if (!loadingGroups.value && !groupsError.value && await model.save(state.form.groupIds)) await router.push("/games");
+		if (!loadingGroups.value && !groupsError.value && await model.save(gameGroupIds.value, 1)) await router.push("/games");
 	}
 </script>
 

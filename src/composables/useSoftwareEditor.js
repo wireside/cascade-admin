@@ -71,10 +71,13 @@ export function createSoftwareEditorModel(api = softwareApi, defaultCategory = 0
 		if (body.steamAppId && !/^\d+$/.test(body.steamAppId)) return "software.validation.steam";
 		return "";
 	}
-	async function save(groupIds) {
+	async function save(groupIds, groupCategory) {
 		if (disposed || !canSave.value) return null;
 		const body = bodyOf(state.form);
-		if (Array.isArray(groupIds)) body.groupIds = groupIds;
+		if (Array.isArray(groupIds)) {
+			body.groupIds = groupIds;
+			if (groupCategory) body.groupCategory = groupCategory;
+		}
 		state.error = validate(body);
 		if (state.error) return null;
 		state.saving = true;

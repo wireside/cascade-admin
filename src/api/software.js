@@ -50,10 +50,10 @@ export const softwareApi = {
 		throw new Error("software.errors.notFound");
 	},
 	getOrganizations: () => allPages(getOrganizationIndex),
-	getGroups: () => readResponse(getSoftwareGroupIndex({ cache: "no-store", throwOnError: false })),
-	saveGroup: (name, id) => readResponse(id
-		? postSoftwareGroupUpdate({ query: { id }, body: { name }, throwOnError: false })
-		: postSoftwareGroupCreate({ body: { name }, throwOnError: false })),
+	getGroups: category => readResponse(getSoftwareGroupIndex({ query: { category }, cache: "no-store", throwOnError: false })),
+	saveGroup: (name, id, category) => readResponse(id
+		? postSoftwareGroupUpdate({ query: { id }, body: { name, category }, throwOnError: false })
+		: postSoftwareGroupCreate({ body: { name, category }, throwOnError: false })),
 	moveGames: (softwareIds, groupId) => readResponse(postSoftwareGroupMoveGames({ body: { softwareIds, groupId }, throwOnError: false })),
 	movePrograms: (softwareIds, groupId) => readResponse(postSoftwareGroupMovePrograms({ body: { softwareIds, groupId }, throwOnError: false })),
 	async getScope(organizationId) {

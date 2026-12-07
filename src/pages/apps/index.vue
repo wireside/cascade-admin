@@ -97,7 +97,7 @@
 	async function loadGroups() {
 		loadingGroups.value = true;
 		groupsLoadError.value = "";
-		try { savedGroups.value = await softwareApi.getGroups(); }
+		try { savedGroups.value = await softwareApi.getGroups(2); }
 		catch (error) { groupsLoadError.value = softwareError(error); }
 		finally { loadingGroups.value = false; }
 	}

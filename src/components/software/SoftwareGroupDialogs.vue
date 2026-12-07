@@ -67,7 +67,7 @@
 		}
 		savingGroup.value = true;
 		try {
-			const group = await softwareApi.saveGroup(name, editingGroupId.value);
+			const group = await softwareApi.saveGroup(name, editingGroupId.value, props.programs ? 2 : 1);
 			groups.value = editingGroupId.value
 				? groups.value.map(previous => previous.id === group.id ? group : previous)
 				: [...groups.value, group];

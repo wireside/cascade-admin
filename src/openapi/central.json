@@ -2096,6 +2096,19 @@
         "tags": [
           "SoftwareGroup"
         ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SoftwareCategory"
+                }
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -4354,6 +4367,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SoftwareCategory"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -4363,6 +4383,14 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SoftwareCategory"
+              }
+            ],
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4454,6 +4482,14 @@
               "type": "string",
               "format": "uuid"
             },
+            "nullable": true
+          },
+          "groupCategory": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SoftwareCategory"
+              }
+            ],
             "nullable": true
           }
         },

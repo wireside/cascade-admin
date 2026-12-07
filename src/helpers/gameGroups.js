@@ -9,7 +9,7 @@ export function groupPrograms(items, definitions, defaultName) {
 }
 
 function groupSoftware(items, definitions, defaultName, key, getImage) {
-	const ungrouped = { id: defaultGameGroup, name: defaultName, isDefault: true, [key]: [] };
+	const ungrouped = { id: defaultGameGroup, name: defaultName, category: 3, isDefault: true, [key]: [] };
 	const groups = new Map(definitions.map(group => [group.id, { ...group, [key]: [] }]));
 	for (const item of items) {
 		const software = { ...item, img: getImage(item) };

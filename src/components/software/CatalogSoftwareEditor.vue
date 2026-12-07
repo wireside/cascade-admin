@@ -17,9 +17,9 @@
 								@click="model.lookupSteam()">{{ t('software.gameEditor.importSteam') }}</v-btn>
 						</div>
 						<v-alert v-if="state.steamError" type="error" variant="tonal" density="compact">{{ t(state.steamError) }}</v-alert>
-						<v-select v-model="state.form.groupIds" :items="groups" item-title="name" item-value="id" menu-icon="down"
+						<v-select v-model="groupIds" :items="groups" item-title="name" item-value="id" menu-icon="down"
 							:label="t('software.programGroups.title')" :placeholder="t('software.gameGroups.other')"
-							:disabled="state.saving || loadingGroups || Boolean(groupsError)" multiple hide-details />
+							:disabled="state.saving || loadingGroups || Boolean(groupsError) || !canAssignGroups" multiple hide-details />
 					</s-editor-section>
 					<software-scope-fields :model="model" :disabled="state.saving" />
 					<v-select v-model="state.form.category" :items="categories" :label="t('software.fields.category')" />
@@ -59,6 +59,12 @@
 	const model = createSoftwareEditorModel(undefined, props.game ? 1 : 2);
 	const { state } = model;
 	const groups = ref([]), loadingGroups = ref(true), groupsError = ref("");
+	const groupCategory = computed(() => props.game ? 1 : 2);
+	const canAssignGroups = computed(() => (state.form.category & groupCategory.value) !== 0);
+	const groupIds = computed({
+		get: () => canAssignGroups.value ? state.form.groupIds.filter(id => groups.value.some(group => group.id === id)) : [],
+		set: ids => { state.form.groupIds = ids; },
+	});
 	const paths = computed({
 		get: () => [state.form.relativePath],
 		set: ([path]) => { state.form.relativePath = path; },
@@ -70,13 +76,13 @@
 	async function loadGroups() {
 		loadingGroups.value = true;
 		groupsError.value = "";
-		try { groups.value = await softwareApi.getGroups(); }
+		try { groups.value = await softwareApi.getGroups(groupCategory.value); }
 		catch (error) { groupsError.value = softwareError(error); }
 		finally { loadingGroups.value = false; }
 	}
 	void loadGroups();
 
 	async function save() {
-		if (!loadingGroups.value && !groupsError.value && await model.save(state.form.groupIds)) await router.push(basePath.value);
+		if (!loadingGroups.value && !groupsError.value && await model.save(groupIds.value, groupCategory.value)) await router.push(basePath.value);
 	}
 </script>
