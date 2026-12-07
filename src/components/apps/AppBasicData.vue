@@ -25,6 +25,7 @@
 			<div class="app-basic-data__description-wrap position-relative rounded-md bg-white bg-opacity-2">
 				<v-textarea
 					v-model="description"
+					:readonly="catalog"
 					maxlength="1000"
 					placeholder="Введите описание"
 					no-resize
@@ -38,11 +39,12 @@
 		</div>
 
 		<div class="app-basic-data__block rounded-md bg-white bg-opacity-2 pa-4 pt-3 mt-2">
-			<div class="app-basic-data__label text-white mb-3">Группа приложений</div>
-			<s-editor-group-select v-model="group" />
+			<div class="app-basic-data__label text-white mb-3">{{ t('software.programGroups.editorLabel') }}</div>
+			<s-editor-group-select v-model="selectedGroups" :items="groupOptions" item-title="name" item-value="id" multiple
+				:disabled="groupsDisabled" :aria-label="t('software.programGroups.editorLabel')" />
 		</div>
 
-		<div class="app-basic-data__error d-flex align-center ga-2 rounded-md bg-red bg-opacity-20 pa-4 mt-2 text-red">
+		<div v-if="showEmptyGroups" class="app-basic-data__error d-flex align-center ga-2 rounded-md bg-red bg-opacity-20 pa-4 mt-2 text-red">
 			<v-icon
 				icon="warning"
 				size="18"
@@ -53,9 +55,23 @@
 </template>
 
 <script setup>
+	import { computed } from "vue";
+	import { useI18n } from "vue-i18n";
+	import { defaultGameGroup } from "@/helpers/gameGroups";
+
+	const { t } = useI18n();
+	const props = defineProps({ catalog: Boolean, groups: { type: Array, default: () => [] }, groupsDisabled: Boolean, showEmptyGroups: Boolean });
 	const name = defineModel("name", { type: String, default: "" });
 	const description = defineModel("description", { type: String, default: "" });
-	const group = defineModel("group", { type: String, default: "Без группы" });
+	const groupIds = defineModel("groupIds", { type: Array, required: true });
+
+	const groupOptions = computed(() => [{ id: defaultGameGroup, name: t("software.gameGroups.other") }, ...props.groups]);
+	const selectedGroups = computed({
+		get: () => groupIds.value.length ? groupIds.value : [defaultGameGroup],
+		set: ids => {
+			groupIds.value = groupIds.value.length && ids.includes(defaultGameGroup) ? [] : ids.filter(id => id !== defaultGameGroup);
+		},
+	});
 </script>
 
 <style scoped lang="scss">

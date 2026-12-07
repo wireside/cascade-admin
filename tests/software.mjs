@@ -9,6 +9,8 @@ import { createRenderer, h } from "vue";
 const scenario = process.argv[2];
 const programsUi = scenario === "delete-programs-ui";
 const catalogueUi = programsUi || scenario === "delete-many-ui";
+const appIconUi = scenario === "app-icon-ui";
+const appGroupsUi = scenario === "app-groups-ui";
 const section = programsUi ? "apps" : "games";
 const groupComponent = programsUi ? "AppsGroup" : "GamesGroup";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -18,6 +20,7 @@ const requests = [];
 const base = { category: 3, organizationId: "org", clusterId: null, locationId: null, zoneId: null, deviceId: null,
 	name: "Real software", relativePath: "Games/real.exe", launchArguments: "-windowed", imageUrl: null, logoUrl: null, steamAppId: null };
 let records = [{ id: "first", ...base }, { id: "second", ...base, name: "Second program" }];
+if (appGroupsUi) records[1].groupIds = ["program-group", "game-group"];
 if (catalogueUi) {
 	records[1].groupIds = ["group"];
 	records.push({ id: "keep", ...base, name: "Keep me", groupIds: ["group"] });
@@ -47,6 +50,10 @@ globalThis.fetch = async (input, init) => {
 			page, pages: scenario === "empty" ? 0 : filtered.length, pageSize: 1 });
 	}
 	if (catalogueUi && url.pathname === "/SoftwareGroup/Index") return Response.json([{ id: "group", name: "Group" }]);
+	if (appGroupsUi && url.pathname === "/SoftwareGroup/Index") {
+		assert.equal(url.searchParams.get("category"), "2");
+		return Response.json([{ id: "program-group", name: "Program group" }, { id: "another-group", name: "Another group" }]);
+	}
 	if (programsUi && url.pathname === "/Software/DeletePrograms") {
 		assert.equal(request.method, "POST");
 		assert.deepEqual(body.softwareIds, ["first", "second"]);
@@ -56,6 +63,12 @@ globalThis.fetch = async (input, init) => {
 	if (url.pathname === "/Software/Create" || url.pathname === "/Software/Update") {
 		if (scenario === "duplicate") await pending;
 		assert.equal(request.method, "POST");
+		if (appGroupsUi) {
+			assert.deepEqual(body.groupIds, []);
+			assert.equal(body.groupCategory, 2);
+			records[1].groupIds = ["game-group"];
+			return Response.json(records[1]);
+		}
 		assert.deepEqual(Object.keys(body).sort(), Object.keys(base).sort());
 		const id = url.searchParams.get("id");
 		if (id) records = records.map(item => item.id === id ? { id, ...body } : item);
@@ -98,12 +111,20 @@ const bundle = await rolldown({
 		name: "software-test",
 		resolveId: id => id === "software-test" ? id : undefined,
 		load(id) {
+			if (appIconUi && id.endsWith("app-preview.png")) return "export default 'preview-background';";
 			if (id === "software-test") return `
 				export { softwareApi } from '@/api/software';
 				export { createSoftwareCatalogModel } from '@/composables/useSoftwareCatalog';
 				export { createSoftwareEditorModel } from '@/composables/useSoftwareEditor';
 				${catalogueUi ? `export { default as CataloguePage } from '@/pages/${section}/index.vue';
 					export { default as CatalogueGroup } from '@/components/${section}/${groupComponent}.vue';
+					export { deviceOperationsI18n as i18n } from '@/plugins/deviceOperationsI18n';` : ""}
+				${appIconUi ? `export { default as AppMediaSettings } from '@/components/apps/AppMediaSettings.vue';
+					export { deviceOperationsI18n as i18n } from '@/plugins/deviceOperationsI18n';` : ""}
+				${appGroupsUi ? `export { default as Editor } from '@/components/software/CatalogSoftwareEditor.vue';
+					export { default as AppEditForm } from '@/components/forms/AppEditForm.vue';
+					export { default as AppBasicData } from '@/components/apps/AppBasicData.vue';
+					export { default as SEditorGroupSelect } from '@/components/_s/editor/SEditorGroupSelect.vue';
 					export { deviceOperationsI18n as i18n } from '@/plugins/deviceOperationsI18n';` : ""}
 				export { configureCentralClient } from '@/../tests/central-client-test';`;
 		},
@@ -123,7 +144,7 @@ c.configureCentralClient("http://central.test");
 const editor = c.createSoftwareEditorModel();
 const catalog = c.createSoftwareCatalogModel();
 const writes = () => requests.filter(item => item.method !== "GET");
-if (catalogueUi) {
+if (catalogueUi || appIconUi || appGroupsUi) {
 	const node = (type, text = "") => ({ type, text, props: {}, style: {}, children: [], parent: null });
 	const detach = target => {
 		if (target.parent) target.parent.children.splice(target.parent.children.indexOf(target), 1);
@@ -142,12 +163,26 @@ if (catalogueUi) {
 		},
 		remove: detach,
 	});
-	const app = renderer.createApp(c.CataloguePage);
+	const app = renderer.createApp(appGroupsUi ? c.Editor : appIconUi ? c.AppMediaSettings : c.CataloguePage, appIconUi
+		? { catalog: true, icon: "https://cdn.test/logo.png", fallbackImage: "https://cdn.test/cover.png" }
+		: undefined);
 	app.use(c.i18n);
-	app.provide((await import("vue-router")).routerKey, { push: () => assert.fail("Selecting an item should stay in the catalogue") });
-	app.component(groupComponent, c.CatalogueGroup);
+	const { routerKey, routeLocationKey } = await import("vue-router");
+	const navigations = [];
+	app.provide(routerKey, { push: path => appGroupsUi ? navigations.push(path) : assert.fail("Selecting an item should stay in the catalogue") });
+	if (appGroupsUi) {
+		app.provide(routeLocationKey, { params: { id: "second" } });
+		for (const name of ["AppEditForm", "AppBasicData", "SEditorGroupSelect"]) app.component(name, c[name]);
+		app.component("SEditorLayout", { setup: (_, { slots }) => () => h("main", slots.form?.()) });
+	}
+	if (catalogueUi) app.component(groupComponent, c.CatalogueGroup);
 	for (const name of ["GamesToolbar", "AppsToolbar", "VBtn", "VIcon", "VImg", "SBadge", "SCollapse", "SDragHandle", "VRow", "VCol", "VCard",
-		"VCardText", "VCardActions", "VSpacer", "VAlert", "VProgressLinear", "VTextField", "VSelect", "VSkeletonLoader", "VSheet"]) {
+		"VCardText", "VCardActions", "VSpacer", "VAlert", "VProgressLinear", "VTextField", "VSelect", "VSkeletonLoader", "VSheet", "SEditorSection",
+		"VForm", "VTextarea", "AppMediaSettings", "SEditorLaunchSettings", "VExpansionPanels", "VExpansionPanel", "VExpansionPanelText"]) {
+		if (appGroupsUi && name === "VExpansionPanelText") {
+			app.component(name, { render: () => null });
+			continue;
+		}
 		app.component(name, { inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(name, attrs, slots.default?.()) });
 	}
 	app.component("VDialog", { props: ["modelValue"], setup: (props, { slots }) => () => props.modelValue ? h("dialog", slots.default?.()) : null });
@@ -159,28 +194,63 @@ if (catalogueUi) {
 	const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(setImmediate); };
 	app.mount(rootNode);
 	try {
-		await settle();
-		assert.equal(cards().length, 3);
-		cards().find(item => text(item).includes("Real software")).props.onClick({});
-		cards().find(item => text(item).includes("Second program")).props.onClick({ ctrlKey: true });
-		await settle();
-		assert.equal(cards().filter(item => item.props.class.includes(`${section}-group__card--selected`)).length, 2);
-		const trashLabel = c.i18n.global.t(programsUi ? "software.actions.deleteSelectedPrograms" : "software.actions.deleteSelectedGames");
-		const trash = find(item => item.type === "VBtn" && item.props["aria-label"] === trashLabel)[0];
-		assert.equal(trash.props.disabled, false);
-		trash.props.onClick();
-		await settle();
-		assert.equal(writes().length, 0);
-		const dialog = find(item => item.type === "dialog")[0];
-		const description = programsUi ? "software.deleteProgramsDescription" : "software.deleteManyDescription";
-		assert.ok(text(dialog).includes(c.i18n.global.t(description, { count: 2 })));
-		await descendants(dialog).find(item => item.type === "VBtn" && item.props.color === "error").props.onClick();
-		await settle();
-		if (programsUi) assert.deepEqual(writes().map(write => write.url.pathname), ["/Software/DeletePrograms"]);
-		else assert.deepEqual(writes().map(write => write.url.searchParams.get("id")), ["first", "second"]);
-		assert.deepEqual(records.map(item => item.id), ["keep"]);
-		assert.equal(cards().length, 1);
-		assert.ok(text(cards()[0]).includes("Keep me"));
+		if (appIconUi) {
+			const picker = find(item => item.type === "input" && item.props.type === "file")[0];
+			assert.ok(picker, "The catalogue editor must provide a file picker");
+			let clicks = 0;
+			picker.click = () => { clicks++; };
+			find(item => item.type === "VBtn")[0].props.onClick();
+			assert.equal(clicks, 1);
+			const preview = () => find(item => item.type === "VImg" && item.props.width === "77")[0].props.src;
+			assert.equal(preview(), "https://cdn.test/logo.png");
+			const file = new File(["image"], "icon.png", { type: "image/png" });
+			picker.props.onChange({ target: { files: [file], value: "icon.png" } });
+			await settle();
+			assert.match(preview(), /^blob:/);
+			assert.equal(find(item => item.type === "VTextField")[0].props.modelValue, "https://cdn.test/logo.png");
+		} else if (appGroupsUi) {
+			await settle();
+			const select = () => find(item => item.type === "VSelect")[0].props;
+			assert.deepEqual(select().modelValue, ["program-group"]);
+			const ungrouped = select().items.find(item => item.name === c.i18n.global.t("software.gameGroups.other"));
+			assert.ok(ungrouped, "Ungrouped must be a selectable destination");
+			select()["onUpdate:modelValue"](["program-group", ungrouped.id]);
+			await settle();
+			assert.deepEqual(select().modelValue, [ungrouped.id]);
+			select()["onUpdate:modelValue"]([ungrouped.id, "another-group"]);
+			await settle();
+			assert.deepEqual(select().modelValue, ["another-group"]);
+			select()["onUpdate:modelValue"](["another-group", ungrouped.id]);
+			await settle();
+			const form = find(item => item.type === "VForm")[0];
+			await form.props.onSubmit({ valid: true, preventDefault() {} });
+			await settle();
+			assert.deepEqual(writes().map(write => write.url.pathname), ["/Software/Update"]);
+			assert.deepEqual(navigations, ["/apps"]);
+		} else {
+			await settle();
+			assert.equal(cards().length, 3);
+			cards().find(item => text(item).includes("Real software")).props.onClick({});
+			cards().find(item => text(item).includes("Second program")).props.onClick({ ctrlKey: true });
+			await settle();
+			assert.equal(cards().filter(item => item.props.class.includes(`${section}-group__card--selected`)).length, 2);
+			const trashLabel = c.i18n.global.t(programsUi ? "software.actions.deleteSelectedPrograms" : "software.actions.deleteSelectedGames");
+			const trash = find(item => item.type === "VBtn" && item.props["aria-label"] === trashLabel)[0];
+			assert.equal(trash.props.disabled, false);
+			trash.props.onClick();
+			await settle();
+			assert.equal(writes().length, 0);
+			const dialog = find(item => item.type === "dialog")[0];
+			const description = programsUi ? "software.deleteProgramsDescription" : "software.deleteManyDescription";
+			assert.ok(text(dialog).includes(c.i18n.global.t(description, { count: 2 })));
+			await descendants(dialog).find(item => item.type === "VBtn" && item.props.color === "error").props.onClick();
+			await settle();
+			if (programsUi) assert.deepEqual(writes().map(write => write.url.pathname), ["/Software/DeletePrograms"]);
+			else assert.deepEqual(writes().map(write => write.url.searchParams.get("id")), ["first", "second"]);
+			assert.deepEqual(records.map(item => item.id), ["keep"]);
+			assert.equal(cards().length, 1);
+			assert.ok(text(cards()[0]).includes("Keep me"));
+		}
 	} finally { app.unmount(); }
 } else if (["delete-many", "delete-many-partial"].includes(scenario)) {
 	const selected = [...records];

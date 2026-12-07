@@ -70,6 +70,9 @@
     },
     "programGroups": {
       "title": "Program groups",
+      "editorLabel": "Application group",
+      "iconPreviewOnly": "The file is used for preview. Enter a URL to save the icon.",
+      "additionalSettings": "Additional catalogue settings",
       "moveHint": "Moving replaces the selected programs’ current groups."
     },
     "gameGroups": {

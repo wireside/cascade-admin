@@ -8,6 +8,8 @@
 
 			<div class="d-flex align-start ga-2">
 				<v-btn
+					type="button"
+					:disabled="disabled"
 					:ripple="false"
 					variant="flat"
 					width="266"
@@ -64,15 +66,19 @@
 				hidden
 				@change="selectFile"
 			/>
+			<div v-if="catalog && filePreview" class="text-caption mt-2">
+				{{ t('software.programGroups.iconPreviewOnly') }}
+			</div>
 		</div>
 
 		<div class="rounded-md bg-white bg-opacity-2 pa-4 pt-0 pb-5">
-			<div class="app-media-settings__label text-white mb-3">Или укажите путь к файлу иконки</div>
+			<div class="app-media-settings__label text-white mb-3">{{ catalog ? 'Ссылка на иконку' : 'Или укажите путь к файлу иконки' }}</div>
 
 			<v-text-field
-				v-model="iconPath"
+				v-model="iconSource"
+				:disabled="disabled"
 				prepend-inner-icon="folder"
-				placeholder="Укажите путь до файла"
+				:placeholder="catalog ? 'https://…' : 'Укажите путь до файла'"
 				variant="outlined"
 				hide-details
 				class="s-editor-control rounded-md overflow-hidden bg-white bg-opacity-2 text-white"
@@ -82,12 +88,16 @@
 </template>
 
 <script setup>
+	import { computed, onBeforeUnmount, ref, watch } from "vue";
+	import { useI18n } from "vue-i18n";
 	import appPreviewImage from "@/assets/images/apps/app-preview.png";
 
 	const icon = defineModel("icon", { type: String, default: "" });
 	const iconPath = defineModel("iconPath", { type: String, default: "" });
 
 	const props = defineProps({
+		catalog: Boolean,
+		disabled: Boolean,
 		appName: {
 			type: String,
 			default: "",
@@ -98,23 +108,36 @@
 		},
 	});
 
-	let fileInput = $ref(null);
-	let objectUrl = "";
+	const { t } = useI18n();
+	const fileInput = ref(null);
+	const filePreview = ref("");
 
-	const previewImage = $computed(() => icon.value || props.fallbackImage);
+	const previewImage = computed(() => filePreview.value || icon.value || props.fallbackImage);
+	const iconSource = computed({
+		get: () => props.catalog ? icon.value : iconPath.value,
+		set: value => { if (props.catalog) icon.value = value; else iconPath.value = value; },
+	});
 
 	const selectFile = (event) => {
 		const [file] = event.target.files || [];
+		event.target.value = "";
 		if (!file) return;
 
-		if (objectUrl) URL.revokeObjectURL(objectUrl);
-		objectUrl = URL.createObjectURL(file);
-		icon.value = objectUrl;
+		clearFilePreview();
+		filePreview.value = URL.createObjectURL(file);
+		if (!props.catalog) icon.value = filePreview.value;
 	};
 
-	onBeforeUnmount(() => {
-		if (objectUrl) URL.revokeObjectURL(objectUrl);
+	function clearFilePreview() {
+		if (!filePreview.value) return;
+		URL.revokeObjectURL(filePreview.value);
+		filePreview.value = "";
+	}
+
+	watch(icon, () => {
+		if (props.catalog) clearFilePreview();
 	});
+	onBeforeUnmount(clearFilePreview);
 </script>
 
 <style scoped lang="scss">
