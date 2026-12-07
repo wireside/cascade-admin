@@ -1,5 +1,5 @@
 import {
-	getSoftwareIndex, postSoftwareCreate, postSoftwareUpdate, deleteSoftwareDelete, getSoftwareLookupSteam,
+	getSoftwareIndex, postSoftwareCreate, postSoftwareUpdate, deleteSoftwareDelete, postSoftwareDeletePrograms, getSoftwareLookupSteam,
 	getSoftwareGroupIndex, postSoftwareGroupCreate, postSoftwareGroupUpdate, postSoftwareGroupMoveGames, postSoftwareGroupMovePrograms,
 	getOrganizationIndex, getClusterIndex, getLocationIndex, getZoneIndex, getDeviceIndex,
 } from "@/client/sdk.gen";
@@ -68,6 +68,7 @@ export const softwareApi = {
 	create: body => readResponse(postSoftwareCreate({ body, throwOnError: false })),
 	update: (id, body) => readResponse(postSoftwareUpdate({ query: { id }, body, throwOnError: false })),
 	remove: id => readResponse(deleteSoftwareDelete({ query: { id }, throwOnError: false })),
+	removePrograms: softwareIds => readResponse(postSoftwareDeletePrograms({ body: { softwareIds }, throwOnError: false })),
 	lookupSteam: (value, signal) => readResponse(getSoftwareLookupSteam({ query: { value }, signal, throwOnError: false })),
 };
 

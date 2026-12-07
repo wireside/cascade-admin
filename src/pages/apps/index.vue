@@ -28,7 +28,7 @@
 					:selected-apps="selectedApps"
 					:loading="catalog.state.loading"
 					@select-app="selectApp"
-					@delete-selected="removeSelected(group)"
+					@delete-selected="removeSelected"
 					@reorder-apps="reorderApps"
 					@group-drag-start="startGroupDrag"
 					@group-drag-end="endGroupDrag"
@@ -52,7 +52,9 @@
 			@update:model-value="!$event && catalog.cancelDelete()">
 			<v-card color="menu" :title="t('software.actions.delete')">
 				<v-card-text>
-					{{ t('software.deleteDescription', { name: catalog.state.deleteTarget?.name }) }}
+					{{ catalog.state.deleteTargets.length > 1
+						? t('software.deleteProgramsDescription', { count: catalog.state.deleteTargets.length })
+						: t('software.deleteDescription', { name: catalog.state.deleteTarget?.name }) }}
 					<v-alert v-if="catalog.state.deleteError" type="error" variant="tonal">{{ t(catalog.state.deleteError) }}</v-alert>
 				</v-card-text>
 				<v-card-actions>
@@ -113,12 +115,11 @@
 		selectedApps.value = !event?.ctrlKey && !event?.metaKey ? [item]
 			: selected.some(other => other.id === item.id) ? selected.filter(other => other.id !== item.id) : [...selected, item];
 	}
-	function removeSelected(group) {
-		const selected = selectedApps.value.filter(item => group.apps.some(other => other.id === item.id));
-		if (selected.length === 1) catalog.askDelete(selected[0]);
+	function removeSelected() {
+		if (selectedApps.value.length) catalog.askDelete(selectedApps.value);
 	}
 	async function removeConfirmed() {
-		await catalog.remove();
+		await catalog.remove(softwareApi.removePrograms);
 		if (!catalog.state.deleteTarget) selectedApps.value = [];
 	}
 	const reorderApps = ({ groupId, appId, targetAppId, position }) =>

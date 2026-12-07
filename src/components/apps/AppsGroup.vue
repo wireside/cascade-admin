@@ -35,7 +35,8 @@
 					rounded="md"
 					class="bg-red bg-opacity-20 text-red"
 					@click="emit('delete-selected')"
-					:disabled="selectedInGroup !== 1"
+					:disabled="selectedInGroup === 0"
+					:aria-label="$t('software.actions.deleteSelectedPrograms')"
 				>
 					<v-icon
 						icon="trash"

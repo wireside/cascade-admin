@@ -7,7 +7,10 @@ import { transformVueSFC } from "@vue-macros/reactivity-transform/api";
 import { createRenderer, h } from "vue";
 
 const scenario = process.argv[2];
-const gamesUi = scenario === "delete-many-ui";
+const programsUi = scenario === "delete-programs-ui";
+const catalogueUi = programsUi || scenario === "delete-many-ui";
+const section = programsUi ? "apps" : "games";
+const groupComponent = programsUi ? "AppsGroup" : "GamesGroup";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const savedStorage = new Map([["app-language", "en"], ["auth-token", "software-token"]]);
 globalThis.localStorage = { getItem: key => savedStorage.get(key) ?? null, setItem: (key, value) => savedStorage.set(key, value), removeItem: key => savedStorage.delete(key) };
@@ -15,7 +18,7 @@ const requests = [];
 const base = { category: 3, organizationId: "org", clusterId: null, locationId: null, zoneId: null, deviceId: null,
 	name: "Real software", relativePath: "Games/real.exe", launchArguments: "-windowed", imageUrl: null, logoUrl: null, steamAppId: null };
 let records = [{ id: "first", ...base }, { id: "second", ...base, name: "Second program" }];
-if (gamesUi) {
+if (catalogueUi) {
 	records[1].groupIds = ["group"];
 	records.push({ id: "keep", ...base, name: "Keep me", groupIds: ["group"] });
 }
@@ -39,11 +42,17 @@ globalThis.fetch = async (input, init) => {
 		const category = url.searchParams.get("category");
 		const filtered = records.filter(item => (!org || item.organizationId === org)
 			&& (category === null || (Number(category) === 0 ? item.category === 0 : (item.category & Number(category)) === Number(category))));
-		if (gamesUi) return Response.json({ items: filtered, total: filtered.length, page: 1, pageSize: 25, pages: Number(!!filtered.length) });
+		if (catalogueUi) return Response.json({ items: filtered, total: filtered.length, page: 1, pageSize: 25, pages: Number(!!filtered.length) });
 		return Response.json({ items: scenario === "empty" ? [] : filtered.slice(page - 1, page), total: scenario === "empty" ? 0 : filtered.length,
 			page, pages: scenario === "empty" ? 0 : filtered.length, pageSize: 1 });
 	}
-	if (gamesUi && url.pathname === "/SoftwareGroup/Index") return Response.json([{ id: "group", name: "Group" }]);
+	if (catalogueUi && url.pathname === "/SoftwareGroup/Index") return Response.json([{ id: "group", name: "Group" }]);
+	if (programsUi && url.pathname === "/Software/DeletePrograms") {
+		assert.equal(request.method, "POST");
+		assert.deepEqual(body.softwareIds, ["first", "second"]);
+		records = records.filter(item => !body.softwareIds.includes(item.id));
+		return new Response(null, { status: 204 });
+	}
 	if (url.pathname === "/Software/Create" || url.pathname === "/Software/Update") {
 		if (scenario === "duplicate") await pending;
 		assert.equal(request.method, "POST");
@@ -93,8 +102,8 @@ const bundle = await rolldown({
 				export { softwareApi } from '@/api/software';
 				export { createSoftwareCatalogModel } from '@/composables/useSoftwareCatalog';
 				export { createSoftwareEditorModel } from '@/composables/useSoftwareEditor';
-				${gamesUi ? `export { default as GamesPage } from '@/pages/games/index.vue';
-					export { default as GamesGroup } from '@/components/games/GamesGroup.vue';
+				${catalogueUi ? `export { default as CataloguePage } from '@/pages/${section}/index.vue';
+					export { default as CatalogueGroup } from '@/components/${section}/${groupComponent}.vue';
 					export { deviceOperationsI18n as i18n } from '@/plugins/deviceOperationsI18n';` : ""}
 				export { configureCentralClient } from '@/../tests/central-client-test';`;
 		},
@@ -102,6 +111,7 @@ const bundle = await rolldown({
 			if (!id.endsWith(".vue")) return;
 			const source = transformVueSFC(code, id)?.code ?? code;
 			const compiled = compileScript(parse(source, { filename: id }).descriptor, { id: "software-test", inlineTemplate: true }).content;
+			if (id.endsWith("AppsGroup.vue")) return `import { computed, ref, watch } from "vue"; import { useRouter } from "vue-router";\n${compiled}`;
 			return id.endsWith("GamesGroup.vue") ? `import { watch } from "vue"; import { useRouter } from "vue-router";\n${compiled}` : compiled;
 		},
 	}],
@@ -113,7 +123,7 @@ c.configureCentralClient("http://central.test");
 const editor = c.createSoftwareEditorModel();
 const catalog = c.createSoftwareCatalogModel();
 const writes = () => requests.filter(item => item.method !== "GET");
-if (gamesUi) {
+if (catalogueUi) {
 	const node = (type, text = "") => ({ type, text, props: {}, style: {}, children: [], parent: null });
 	const detach = target => {
 		if (target.parent) target.parent.children.splice(target.parent.children.indexOf(target), 1);
@@ -132,12 +142,12 @@ if (gamesUi) {
 		},
 		remove: detach,
 	});
-	const app = renderer.createApp(c.GamesPage);
+	const app = renderer.createApp(c.CataloguePage);
 	app.use(c.i18n);
-	app.provide((await import("vue-router")).routerKey, { push: () => assert.fail("Selecting a game should stay in the catalogue") });
-	app.component("GamesGroup", c.GamesGroup);
-	for (const name of ["GamesToolbar", "VBtn", "VIcon", "SBadge", "SCollapse", "SDragHandle", "VRow", "VCol", "VCard",
-		"VCardText", "VCardActions", "VSpacer", "VAlert", "VProgressLinear", "VTextField", "VSelect", "VSkeletonLoader"]) {
+	app.provide((await import("vue-router")).routerKey, { push: () => assert.fail("Selecting an item should stay in the catalogue") });
+	app.component(groupComponent, c.CatalogueGroup);
+	for (const name of ["GamesToolbar", "AppsToolbar", "VBtn", "VIcon", "VImg", "SBadge", "SCollapse", "SDragHandle", "VRow", "VCol", "VCard",
+		"VCardText", "VCardActions", "VSpacer", "VAlert", "VProgressLinear", "VTextField", "VSelect", "VSkeletonLoader", "VSheet"]) {
 		app.component(name, { inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(name, attrs, slots.default?.()) });
 	}
 	app.component("VDialog", { props: ["modelValue"], setup: (props, { slots }) => () => props.modelValue ? h("dialog", slots.default?.()) : null });
@@ -154,17 +164,20 @@ if (gamesUi) {
 		cards().find(item => text(item).includes("Real software")).props.onClick({});
 		cards().find(item => text(item).includes("Second program")).props.onClick({ ctrlKey: true });
 		await settle();
-		assert.equal(cards().filter(item => item.props.class.includes("games-group__card--selected")).length, 2);
-		const trash = find(item => item.type === "VBtn" && item.props["aria-label"] === c.i18n.global.t("software.actions.deleteSelectedGames"))[0];
+		assert.equal(cards().filter(item => item.props.class.includes(`${section}-group__card--selected`)).length, 2);
+		const trashLabel = c.i18n.global.t(programsUi ? "software.actions.deleteSelectedPrograms" : "software.actions.deleteSelectedGames");
+		const trash = find(item => item.type === "VBtn" && item.props["aria-label"] === trashLabel)[0];
 		assert.equal(trash.props.disabled, false);
 		trash.props.onClick();
 		await settle();
 		assert.equal(writes().length, 0);
 		const dialog = find(item => item.type === "dialog")[0];
-		assert.ok(text(dialog).includes(c.i18n.global.t("software.deleteManyDescription", { count: 2 })));
+		const description = programsUi ? "software.deleteProgramsDescription" : "software.deleteManyDescription";
+		assert.ok(text(dialog).includes(c.i18n.global.t(description, { count: 2 })));
 		await descendants(dialog).find(item => item.type === "VBtn" && item.props.color === "error").props.onClick();
 		await settle();
-		assert.deepEqual(writes().map(write => write.url.searchParams.get("id")), ["first", "second"]);
+		if (programsUi) assert.deepEqual(writes().map(write => write.url.pathname), ["/Software/DeletePrograms"]);
+		else assert.deepEqual(writes().map(write => write.url.searchParams.get("id")), ["first", "second"]);
 		assert.deepEqual(records.map(item => item.id), ["keep"]);
 		assert.equal(cards().length, 1);
 		assert.ok(text(cards()[0]).includes("Keep me"));

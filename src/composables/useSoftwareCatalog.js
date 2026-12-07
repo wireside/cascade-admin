@@ -59,19 +59,30 @@ export function createSoftwareCatalogModel(api = softwareApi, category = null) {
 	function cancelDelete() {
 		if (!state.deleting) state.deleteTargets = [];
 	}
-	async function remove() {
+	async function remove(removeBatch) {
 		if (disposed || state.deleting || !state.deleteTarget) return [];
 		state.deleting = true;
 		state.deleteError = "";
 		const removed = [], failed = [];
 		try {
-			for (const item of state.deleteTargets) {
+			if (removeBatch) {
+				const ids = state.deleteTargets.map(item => item.id);
 				try {
-					await api.remove(item.id);
-					removed.push(item.id);
+					await removeBatch(ids);
+					removed.push(...ids);
 				} catch (error) {
-					failed.push(item);
-					if (!disposed) state.deleteError ||= softwareError(error);
+					failed.push(...state.deleteTargets);
+					if (!disposed) state.deleteError = softwareError(error);
+				}
+			} else {
+				for (const item of state.deleteTargets) {
+					try {
+						await api.remove(item.id);
+						removed.push(item.id);
+					} catch (error) {
+						failed.push(item);
+						if (!disposed) state.deleteError ||= softwareError(error);
+					}
 				}
 			}
 			if (!disposed) {
