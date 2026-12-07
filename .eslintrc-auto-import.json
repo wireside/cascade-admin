@@ -84,6 +84,7 @@
     "getCurrentWatcher": true,
     "groupColors": true,
     "groupGames": true,
+    "groupPrograms": true,
     "h": true,
     "ignorableWatch": true,
     "inject": true,

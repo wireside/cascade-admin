@@ -68,6 +68,10 @@
       "pathPlaceholder": "Enter the file path",
       "untitled": "New application"
     },
+    "programGroups": {
+      "title": "Program groups",
+      "moveHint": "Moving replaces the selected programs’ current groups."
+    },
     "gameGroups": {
       "title": "Game groups",
       "create": "Create group",

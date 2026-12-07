@@ -5,6 +5,8 @@
 			:groups="displayedGroups"
 			:selected-apps="selectedApps"
 			@create-app="addApp"
+			@create-group="groupDialogs?.openGroup()"
+			@move-apps="groupDialogs?.openMove()"
 		/>
 
 		<div class="apps-page__groups d-flex flex-column ga-2">
@@ -30,6 +32,7 @@
 					@reorder-apps="reorderApps"
 					@group-drag-start="startGroupDrag"
 					@group-drag-end="endGroupDrag"
+					@edit-group="groupDialogs?.openGroup($event)"
 				/>
 			</div>
 		</div>
@@ -37,8 +40,14 @@
 			{{ t(catalog.state.error || catalog.state.loadMoreError) }}
 		</v-alert>
 		<v-progress-linear v-if="catalog.state.loading" indeterminate />
+		<v-alert v-if="groupsLoadError" type="error" variant="tonal" density="compact">
+			{{ t(groupsLoadError) }}
+			<v-btn variant="text" :loading="loadingGroups" @click="loadGroups">{{ t('software.actions.retry') }}</v-btn>
+		</v-alert>
 		<v-btn v-if="catalog.state.page < catalog.state.pages" variant="text"
 			:loading="catalog.state.loadingMore" :disabled="catalog.state.loading || catalog.state.deleting" @click="catalog.loadMore()">{{ t('software.loadMore') }}</v-btn>
+		<software-group-dialogs ref="groupDialogs" v-model="savedGroups" :selected="selectedApps" programs
+			@saved="reloadGroupsIfNeeded" @moved="applyMove" />
 		<v-dialog :model-value="Boolean(catalog.state.deleteTarget)" :persistent="catalog.state.deleting" max-width="440"
 			@update:model-value="!$event && catalog.cancelDelete()">
 			<v-card color="menu" :title="t('software.actions.delete')">
@@ -60,33 +69,45 @@
 	import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue";
 	import { useI18n } from "vue-i18n";
 	import { useRouter } from "vue-router";
+	import SoftwareGroupDialogs from "@/components/software/SoftwareGroupDialogs.vue";
+	import { softwareApi, softwareError } from "@/api/software";
 	import { createSoftwareCatalogModel } from "@/composables/useSoftwareCatalog";
 	import { useGroupedOrder } from "@/composables/useGroupedOrder";
+	import { groupPrograms } from "@/helpers/gameGroups";
 
 	const router = useRouter();
 	const { t } = useI18n();
 	const catalog = createSoftwareCatalogModel(undefined, 2);
 	const groupsExpanded = ref(true);
 	const selectedApps = ref([]);
+	const savedGroups = ref([]), loadingGroups = ref(true), groupsLoadError = ref("");
+	const groupDialogs = ref(null);
 	const { displayedGroups, replaceGroups, dragOverGroupId, groupDropPosition, reorderItems, startGroupDrag,
 		onGroupDragOver, onGroupDragLeave, dropGroup, endGroupDrag } = useGroupedOrder({
 		storageKey: "cascade-apps-order", initialGroups: [], itemsKey: "apps", groupHeaderSelector: ".apps-group__header",
 	});
-	const groups = computed(() => {
-		const grouped = new Map();
-		for (const item of catalog.state.items) {
-			const id = item.organizationId || "ungrouped";
-			if (!grouped.has(id)) grouped.set(id, { id, isDefault: true,
-				name: catalog.state.organizations.find(org => org.id === id)?.name || "Без группы", apps: [] });
-			grouped.get(id).apps.push({ ...item, img: item.logoUrl || item.imageUrl });
-		}
-		return [...grouped.values()];
+	const groups = computed(() => groupPrograms(catalog.state.items, savedGroups.value, t("software.gameGroups.other")));
+	watch([groups, () => catalog.state.loading, loadingGroups, groupsLoadError], ([value, loading, loadingGroupList, groupListError]) => {
+		if (!loading && !loadingGroupList && !groupListError) replaceGroups(value);
 	});
-	watch(groups, value => { if (!catalog.state.loading) replaceGroups(value); });
-	onMounted(() => { void catalog.loadOrganizations(); void catalog.load(); });
+	onMounted(() => { void loadGroups(); void catalog.load(); });
 	onBeforeUnmount(catalog.dispose);
 
 	const addApp = () => router.push("/apps/new");
+	async function loadGroups() {
+		loadingGroups.value = true;
+		groupsLoadError.value = "";
+		try { savedGroups.value = await softwareApi.getGroups(); }
+		catch (error) { groupsLoadError.value = softwareError(error); }
+		finally { loadingGroups.value = false; }
+	}
+	function reloadGroupsIfNeeded() {
+		if (loadingGroups.value || groupsLoadError.value) void loadGroups();
+	}
+	function applyMove(ids, groupId) {
+		catalog.state.items = catalog.state.items.map(app => ids.includes(app.id) ? { ...app, groupIds: groupId ? [groupId] : [] } : app);
+		selectedApps.value = [];
+	}
 	function selectApp(item, event) {
 		const selected = selectedApps.value;
 		selectedApps.value = !event?.ctrlKey && !event?.metaKey ? [item]

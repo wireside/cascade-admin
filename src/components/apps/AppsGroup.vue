@@ -18,12 +18,12 @@
 					{{ group.name }}
 				</div>
 
-				<v-icon
+				<v-btn
 					v-if="!group.isDefault"
-					icon="pencil"
-					size="18"
-					class="text-white opacity-50 flex-shrink-0"
-				/>
+					icon variant="text" size="26" class="text-white opacity-50 flex-shrink-0"
+					:aria-label="$t('software.gameGroups.edit')" :title="$t('software.gameGroups.edit')"
+					@click="emit('edit-group', group)"
+				><v-icon icon="pencil" size="18" /></v-btn>
 			</div>
 
 			<div class="d-flex align-center ga-2 flex-shrink-0">
@@ -166,7 +166,7 @@
 		},
 	});
 
-	const emit = defineEmits(["select-app", "reorder-apps", "group-drag-start", "group-drag-end", "delete-selected"]);
+	const emit = defineEmits(["select-app", "reorder-apps", "group-drag-start", "group-drag-end", "delete-selected", "edit-group"]);
 	const router = useRouter();
 
 	const isExpanded = ref(props.expanded);

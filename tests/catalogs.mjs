@@ -26,10 +26,12 @@ const bundle = await rolldown({
 const { output } = await bundle.generate({ format: "esm", paths: id => import.meta.resolve(id) });
 await bundle.close();
 const { client, getSessionIndex, allPages, devicesApi, useClientsCatalog, useClientDeposit, createSoftwareCatalogModel, createSoftwareEditorModel,
-	createTariffEditorModel, softwareApi, groupGames } =
+	createTariffEditorModel, softwareApi, groupGames, groupPrograms } =
 	await import(`data:text/javascript;base64,${Buffer.from(output[0].code).toString("base64")}`);
 const operator = { id: "operator", userName: "Operator", phone: "9000000000", balance: 12, isPhoneConfirmed: true };
 const savedGame = { id: "game", name: "Example", relativePath: "Games/game.exe", organizationId: "org", locationId: "club", category: 1 };
+const savedProgram = { id: "program", name: "Example program", relativePath: "Apps/program.exe", organizationId: "org",
+	category: 2, logoUrl: "https://cdn.test/logo.png", imageUrl: "https://cdn.test/cover.png" };
 const softwareGroups = [{ id: "lan", name: "LAN" }];
 const tariff = { id: "tariff", name: "Night", duration: "01:00:00", price: 180, organizationId: "org" };
 const page = (items, number, size) => ({ items, page: number, pageSize: size, total: items.length, pages: Math.ceil(items.length / size) });
@@ -52,7 +54,10 @@ client.setConfig({ baseUrl: "http://central.test", fetch: async request => {
 		case "/Zone/Index": return data([]);
 		case "/Device/Index": return data([{ id: "pc", locationId: url.searchParams.get("locationId") }]);
 		case "/Session/Index": return Response.json({ items: [{ id: `session-${number}` }], pages: 2 });
-		case "/Software/Index": return data(url.searchParams.get("category") === "2" ? [] : [savedGame]);
+		case "/Software/Index": {
+			const category = url.searchParams.get("category");
+			return data(category === "2" ? [savedProgram] : category === "1" ? [savedGame] : [savedGame, savedProgram]);
+		}
 		case "/Software/LookupSteam": return Response.json({ name: "Steam title", steamAppId: "123", imageUrl: "https://cdn.test/game.jpg" });
 		case "/Software/Create": return Response.json({ id: "new", ...body });
 		case "/Software/Update": return Response.json({ id: url.searchParams.get("id"), ...body });
@@ -71,6 +76,11 @@ client.setConfig({ baseUrl: "http://central.test", fetch: async request => {
 		case "/SoftwareGroup/MoveGames": {
 			assert.deepEqual(body.softwareIds, [savedGame.id]);
 			savedGame.groupIds = body.groupId ? [body.groupId] : [];
+			return new Response(null, { status: 204 });
+		}
+		case "/SoftwareGroup/MovePrograms": {
+			assert.deepEqual(body.softwareIds, [savedProgram.id]);
+			savedProgram.groupIds = body.groupId ? [body.groupId] : [];
 			return new Response(null, { status: 204 });
 		}
 		case "/Tariff/Index": return data([tariff]);
@@ -108,7 +118,7 @@ assert.equal(games.state.items[0].id, "game");
 const apps = createSoftwareCatalogModel(undefined, 2);
 await apps.load();
 assert.equal(calls.at(-1).url.searchParams.get("category"), "2");
-assert.equal(apps.state.items.length, 0);
+assert.deepEqual(apps.state.items.map(app => app.id), [savedProgram.id]);
 const software = createSoftwareEditorModel(undefined, 1);
 await software.open("new", { fixedScope: true });
 assert.equal(software.state.form.organizationId, "org");
@@ -148,6 +158,20 @@ assert.equal(calls.at(-1).body.locationId, "club");
 assert.deepEqual(calls.at(-1).body.groupIds, ["lan", "shooter"]);
 await softwareApi.moveGames([savedGame.id], null);
 assert.deepEqual(groupGames([savedGame], definitions, "Без группы")[0].games.map(game => game.id), [savedGame.id]);
+await softwareApi.movePrograms([savedProgram.id], "lan");
+await apps.load();
+const groupedPrograms = groupPrograms(apps.state.items, definitions, "Без группы");
+assert.deepEqual(groupedPrograms.map(group => [group.id, group.apps.map(app => app.id)]), [
+	["other", []], ["lan", [savedProgram.id]], ["shooter", []],
+]);
+assert.equal(groupedPrograms[1].apps[0].img, savedProgram.logoUrl);
+const programEditor = createSoftwareEditorModel(undefined, 2);
+await programEditor.open(savedProgram.id);
+assert.deepEqual(programEditor.state.form.groupIds, ["lan"]);
+assert.ok(await programEditor.save(["lan", "shooter"]));
+assert.deepEqual(calls.at(-1).body.groupIds, ["lan", "shooter"]);
+await softwareApi.movePrograms([savedProgram.id], null);
+assert.deepEqual(groupPrograms([savedProgram], definitions, "Без группы")[0].apps.map(app => app.id), [savedProgram.id]);
 const organizations = [{ id: "org" }, { id: "second-org" }];
 const gameEditor = createSoftwareEditorModel({ getOrganizations: async () => organizations }, 1);
 await gameEditor.open("new", { fixedScope: true, organizationId: "second-org" });

@@ -1,6 +1,6 @@
 import {
 	getSoftwareIndex, postSoftwareCreate, postSoftwareUpdate, deleteSoftwareDelete, getSoftwareLookupSteam,
-	getSoftwareGroupIndex, postSoftwareGroupCreate, postSoftwareGroupUpdate, postSoftwareGroupMoveGames,
+	getSoftwareGroupIndex, postSoftwareGroupCreate, postSoftwareGroupUpdate, postSoftwareGroupMoveGames, postSoftwareGroupMovePrograms,
 	getOrganizationIndex, getClusterIndex, getLocationIndex, getZoneIndex, getDeviceIndex,
 } from "@/client/sdk.gen";
 
@@ -55,6 +55,7 @@ export const softwareApi = {
 		? postSoftwareGroupUpdate({ query: { id }, body: { name }, throwOnError: false })
 		: postSoftwareGroupCreate({ body: { name }, throwOnError: false })),
 	moveGames: (softwareIds, groupId) => readResponse(postSoftwareGroupMoveGames({ body: { softwareIds, groupId }, throwOnError: false })),
+	movePrograms: (softwareIds, groupId) => readResponse(postSoftwareGroupMovePrograms({ body: { softwareIds, groupId }, throwOnError: false })),
 	async getScope(organizationId) {
 		const clusters = await allPages(getClusterIndex, { organizationId });
 		const locations = (await Promise.all(clusters.map(cluster => allPages(getLocationIndex, { clusterId: cluster.id })))).flat();

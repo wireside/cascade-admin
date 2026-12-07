@@ -81,6 +81,7 @@ declare global {
   const getGameGroup: typeof import('./helpers/gameGroups.js').getGameGroup
   const groupColors: typeof import('./store/devices.js').groupColors
   const groupGames: typeof import('./helpers/gameGroups.js').groupGames
+  const groupPrograms: typeof import('./helpers/gameGroups.js').groupPrograms
   const h: typeof import('vue').h
   const ignorableWatch: typeof import('@vueuse/core').ignorableWatch
   const inject: typeof import('vue').inject
@@ -458,6 +459,7 @@ declare module 'vue' {
     readonly getCurrentWatcher: UnwrapRef<typeof import('vue')['getCurrentWatcher']>
     readonly groupColors: UnwrapRef<typeof import('./store/devices.js')['groupColors']>
     readonly groupGames: UnwrapRef<typeof import('./helpers/gameGroups.js')['groupGames']>
+    readonly groupPrograms: UnwrapRef<typeof import('./helpers/gameGroups.js')['groupPrograms']>
     readonly h: UnwrapRef<typeof import('vue')['h']>
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>
     readonly inject: UnwrapRef<typeof import('vue')['inject']>

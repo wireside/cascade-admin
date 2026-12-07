@@ -104,6 +104,7 @@ declare module 'vue' {
     SIcon: typeof import('./components/_s/icons/SIcon.vue')['default']
     SMaskInput: typeof import('./components/_s/inputs/SMaskInput.vue')['default']
     SMessageField: typeof import('./components/_s/inputs/SMessageField.vue')['default']
+    SoftwareGroupDialogs: typeof import('./components/software/SoftwareGroupDialogs.vue')['default']
     SoftwareScopeFields: typeof import('./components/software/SoftwareScopeFields.vue')['default']
     SplitPaymentField: typeof import('./components/inputs/SplitPaymentField.vue')['default']
     SPngIcon: typeof import('./components/_s/icons/SPngIcon.vue')['default']
