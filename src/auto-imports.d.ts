@@ -33,6 +33,7 @@ declare global {
   const acceptHMRUpdate: typeof import('pinia').acceptHMRUpdate
   const asyncComputed: typeof import('@vueuse/core').asyncComputed
   const autoResetRef: typeof import('@vueuse/core').autoResetRef
+  const builtinGameGroups: typeof import('./helpers/gameGroups.js').builtinGameGroups
   const computed: typeof import('vue').computed
   const computedAsync: typeof import('@vueuse/core').computedAsync
   const computedEager: typeof import('@vueuse/core').computedEager
@@ -43,6 +44,7 @@ declare global {
   const createApp: typeof import('vue').createApp
   const createDisposableDirective: typeof import('@vueuse/core').createDisposableDirective
   const createEventHook: typeof import('@vueuse/core').createEventHook
+  const createGameGroup: typeof import('./helpers/gameGroups.js').createGameGroup
   const createGlobalState: typeof import('@vueuse/core').createGlobalState
   const createInjectionState: typeof import('@vueuse/core').createInjectionState
   const createPinia: typeof import('pinia').createPinia
@@ -50,11 +52,17 @@ declare global {
   const createRef: typeof import('@vueuse/core').createRef
   const createReusableTemplate: typeof import('@vueuse/core').createReusableTemplate
   const createSharedComposable: typeof import('@vueuse/core').createSharedComposable
+  const createSoftwareCatalogModel: typeof import('./composables/useSoftwareCatalog.js').createSoftwareCatalogModel
+  const createSoftwareEditorModel: typeof import('./composables/useSoftwareEditor.js').createSoftwareEditorModel
+  const createTariffCatalogModel: typeof import('./composables/useTariffCatalog.js').createTariffCatalogModel
+  const createTariffEditorModel: typeof import('./composables/useTariffEditor.js').createTariffEditorModel
   const createTemplatePromise: typeof import('@vueuse/core').createTemplatePromise
   const createUnrefFn: typeof import('@vueuse/core').createUnrefFn
   const customRef: typeof import('vue').customRef
   const debouncedRef: typeof import('@vueuse/core').debouncedRef
   const debouncedWatch: typeof import('@vueuse/core').debouncedWatch
+  const defaultGameGenre: typeof import('./helpers/gameGenres.js').defaultGameGenre
+  const defaultGameGroup: typeof import('./helpers/gameGroups.js').defaultGameGroup
   const defineAsyncComponent: typeof import('vue').defineAsyncComponent
   const defineComponent: typeof import('vue').defineComponent
   const defineStore: typeof import('pinia').defineStore
@@ -62,11 +70,17 @@ declare global {
   const eagerComputed: typeof import('@vueuse/core').eagerComputed
   const effectScope: typeof import('vue').effectScope
   const extendRef: typeof import('@vueuse/core').extendRef
+  const formatTariffDuration: typeof import('./helpers/tariffDuration.js').formatTariffDuration
+  const gameGenres: typeof import('./helpers/gameGenres.js').gameGenres
   const getActivePinia: typeof import('pinia').getActivePinia
   const getCurrentInstance: typeof import('vue').getCurrentInstance
   const getCurrentScope: typeof import('vue').getCurrentScope
   const getCurrentWatcher: typeof import('vue').getCurrentWatcher
+  const getCustomGameGroups: typeof import('./helpers/gameGroups.js').getCustomGameGroups
+  const getGameGenre: typeof import('./helpers/gameGenres.js').getGameGenre
+  const getGameGroup: typeof import('./helpers/gameGroups.js').getGameGroup
   const groupColors: typeof import('./store/devices.js').groupColors
+  const groupGames: typeof import('./helpers/gameGroups.js').groupGames
   const h: typeof import('vue').h
   const ignorableWatch: typeof import('@vueuse/core').ignorableWatch
   const inject: typeof import('vue').inject
@@ -129,6 +143,8 @@ declare global {
   const resolveRef: typeof import("@vueuse/core").resolveRef
   const resolveUnref: (typeof import("@vueuse/core"))["resolveUnref"]
   const setActivePinia: typeof import('pinia').setActivePinia
+  const setGameGenre: typeof import('./helpers/gameGenres.js').setGameGenre
+  const setGameGroup: typeof import('./helpers/gameGroups.js').setGameGroup
   const setMapStoreSuffix: typeof import('pinia').setMapStoreSuffix
   const shallowReactive: typeof import('vue').shallowReactive
   const shallowReadonly: typeof import('vue').shallowReadonly
@@ -136,6 +152,8 @@ declare global {
   const storeToRefs: typeof import('pinia').storeToRefs
   const syncRef: typeof import('@vueuse/core').syncRef
   const syncRefs: typeof import('@vueuse/core').syncRefs
+  const tariffError: typeof import('./helpers/tariffMessage.js').tariffError
+  const tariffMessage: typeof import('./helpers/tariffMessage.js').tariffMessage
   const templateRef: typeof import('@vueuse/core').templateRef
   const testApi: typeof import("./helpers/testApi.js").testApi
   const testDev: typeof import("./store/testDev.js").default
@@ -146,6 +164,7 @@ declare global {
   const toRef: typeof import('vue').toRef
   const toRefs: typeof import('vue').toRefs
   const toValue: typeof import('vue').toValue
+  const translateServiceMessage: typeof import('./helpers/serviceMessage.js').translateServiceMessage
   const triggerRef: typeof import('vue').triggerRef
   const tryOnBeforeMount: typeof import('@vueuse/core').tryOnBeforeMount
   const tryOnBeforeUnmount: typeof import('@vueuse/core').tryOnBeforeUnmount
@@ -183,6 +202,8 @@ declare global {
   const useBroadcastChannel: typeof import('@vueuse/core').useBroadcastChannel
   const useBrowserLocation: typeof import('@vueuse/core').useBrowserLocation
   const useCached: typeof import('@vueuse/core').useCached
+  const useClientDeposit: typeof import('./composables/useClientDeposit.js').useClientDeposit
+  const useClientsCatalog: typeof import('./composables/useClientsCatalog.js').useClientsCatalog
   const useClipboard: typeof import('@vueuse/core').useClipboard
   const useClipboardItems: typeof import('@vueuse/core').useClipboardItems
   const useCloned: typeof import('@vueuse/core').useCloned
@@ -413,11 +434,16 @@ declare module 'vue' {
     readonly createRef: UnwrapRef<typeof import('@vueuse/core')['createRef']>
     readonly createReusableTemplate: UnwrapRef<typeof import('@vueuse/core')['createReusableTemplate']>
     readonly createSharedComposable: UnwrapRef<typeof import('@vueuse/core')['createSharedComposable']>
+    readonly createSoftwareCatalogModel: UnwrapRef<typeof import('./composables/useSoftwareCatalog.js')['createSoftwareCatalogModel']>
+    readonly createSoftwareEditorModel: UnwrapRef<typeof import('./composables/useSoftwareEditor.js')['createSoftwareEditorModel']>
+    readonly createTariffCatalogModel: UnwrapRef<typeof import('./composables/useTariffCatalog.js')['createTariffCatalogModel']>
+    readonly createTariffEditorModel: UnwrapRef<typeof import('./composables/useTariffEditor.js')['createTariffEditorModel']>
     readonly createTemplatePromise: UnwrapRef<typeof import('@vueuse/core')['createTemplatePromise']>
     readonly createUnrefFn: UnwrapRef<typeof import('@vueuse/core')['createUnrefFn']>
     readonly customRef: UnwrapRef<typeof import('vue')['customRef']>
     readonly debouncedRef: UnwrapRef<typeof import('@vueuse/core')['debouncedRef']>
     readonly debouncedWatch: UnwrapRef<typeof import('@vueuse/core')['debouncedWatch']>
+    readonly defaultGameGroup: UnwrapRef<typeof import('./helpers/gameGroups.js')['defaultGameGroup']>
     readonly defineAsyncComponent: UnwrapRef<typeof import('vue')['defineAsyncComponent']>
     readonly defineComponent: UnwrapRef<typeof import('vue')['defineComponent']>
     readonly defineStore: UnwrapRef<typeof import('pinia')['defineStore']>
@@ -425,11 +451,13 @@ declare module 'vue' {
     readonly eagerComputed: UnwrapRef<typeof import('@vueuse/core')['eagerComputed']>
     readonly effectScope: UnwrapRef<typeof import('vue')['effectScope']>
     readonly extendRef: UnwrapRef<typeof import('@vueuse/core')['extendRef']>
+    readonly formatTariffDuration: UnwrapRef<typeof import('./helpers/tariffDuration.js')['formatTariffDuration']>
     readonly getActivePinia: UnwrapRef<typeof import('pinia')['getActivePinia']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
     readonly getCurrentWatcher: UnwrapRef<typeof import('vue')['getCurrentWatcher']>
     readonly groupColors: UnwrapRef<typeof import('./store/devices.js')['groupColors']>
+    readonly groupGames: UnwrapRef<typeof import('./helpers/gameGroups.js')['groupGames']>
     readonly h: UnwrapRef<typeof import('vue')['h']>
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>
     readonly inject: UnwrapRef<typeof import('vue')['inject']>
@@ -496,6 +524,8 @@ declare module 'vue' {
     readonly storeToRefs: UnwrapRef<typeof import('pinia')['storeToRefs']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
     readonly syncRefs: UnwrapRef<typeof import('@vueuse/core')['syncRefs']>
+    readonly tariffError: UnwrapRef<typeof import('./helpers/tariffMessage.js')['tariffError']>
+    readonly tariffMessage: UnwrapRef<typeof import('./helpers/tariffMessage.js')['tariffMessage']>
     readonly templateRef: UnwrapRef<typeof import('@vueuse/core')['templateRef']>
     readonly throttledRef: UnwrapRef<typeof import('@vueuse/core')['throttledRef']>
     readonly throttledWatch: UnwrapRef<typeof import('@vueuse/core')['throttledWatch']>
@@ -504,6 +534,7 @@ declare module 'vue' {
     readonly toRef: UnwrapRef<typeof import('vue')['toRef']>
     readonly toRefs: UnwrapRef<typeof import('vue')['toRefs']>
     readonly toValue: UnwrapRef<typeof import('vue')['toValue']>
+    readonly translateServiceMessage: UnwrapRef<typeof import('./helpers/serviceMessage.js')['translateServiceMessage']>
     readonly triggerRef: UnwrapRef<typeof import('vue')['triggerRef']>
     readonly tryOnBeforeMount: UnwrapRef<typeof import('@vueuse/core')['tryOnBeforeMount']>
     readonly tryOnBeforeUnmount: UnwrapRef<typeof import('@vueuse/core')['tryOnBeforeUnmount']>
@@ -540,6 +571,8 @@ declare module 'vue' {
     readonly useBroadcastChannel: UnwrapRef<typeof import('@vueuse/core')['useBroadcastChannel']>
     readonly useBrowserLocation: UnwrapRef<typeof import('@vueuse/core')['useBrowserLocation']>
     readonly useCached: UnwrapRef<typeof import('@vueuse/core')['useCached']>
+    readonly useClientDeposit: UnwrapRef<typeof import('./composables/useClientDeposit.js')['useClientDeposit']>
+    readonly useClientsCatalog: UnwrapRef<typeof import('./composables/useClientsCatalog.js')['useClientsCatalog']>
     readonly useClipboard: UnwrapRef<typeof import('@vueuse/core')['useClipboard']>
     readonly useClipboardItems: UnwrapRef<typeof import('@vueuse/core')['useClipboardItems']>
     readonly useCloned: UnwrapRef<typeof import('@vueuse/core')['useCloned']>

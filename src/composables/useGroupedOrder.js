@@ -33,13 +33,12 @@ export const useGroupedOrder = ({ storageKey, initialGroups, itemsKey, groupHead
 		return nextItems;
 	};
 
-	const orderedGroups = applySavedOrder(initialGroups, savedOrder.value?.groups, (group) => group.id);
-	const groups = ref(
-		orderedGroups.map((group) => ({
+	const orderGroups = (source) => applySavedOrder(source, savedOrder.value?.groups, (group) => group.id)
+		.map((group) => ({
 			...group,
 			[itemsKey]: applySavedOrder(group[itemsKey], savedOrder.value?.[itemsKey]?.[group.id], (item) => item.id),
-		}))
-	);
+		}));
+	const groups = ref(orderGroups(initialGroups));
 	const displayedGroups = computed(() => {
 		return groups.value.filter((group) => !group.isDefault || group[itemsKey]?.length);
 	});
@@ -144,16 +143,18 @@ export const useGroupedOrder = ({ storageKey, initialGroups, itemsKey, groupHead
 				[itemsKey]: Object.fromEntries(value.map((group) => [group.id, group[itemsKey].map((item) => item.id)])),
 			};
 		},
-		{ deep: true, immediate: true }
+		{ deep: true }
 	);
 
 	return {
 		groups,
 		displayedGroups,
+		replaceGroups: source => { groups.value = orderGroups(source); },
 		draggedGroupId,
 		dragOverGroupId,
 		groupDropPosition,
 		reorderItems,
+		moveGroupToStart,
 		addGroup,
 		addItemToDefaultGroup,
 		startGroupDrag,

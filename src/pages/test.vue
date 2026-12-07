@@ -24,6 +24,7 @@
 				</div>
 			</div>
 
+			<v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4">{{ errorMessage }}</v-alert>
 			<div class="test-page__sections">
 				<section class="test-section">
 					<div class="test-section__header">
@@ -118,7 +119,7 @@
 											color="primary"
 											variant="flat"
 											prepend-icon="clock"
-											:disabled="!machine.device"
+											:disabled="!machine.device || !sessionsAvailable"
 											@click="openSessionDialog(machine)"
 										>
 											Новая сессия
@@ -351,7 +352,9 @@ meta:
 </route>
 
 <script setup>
-	import { getDeviceIndex } from "@/client";
+	import { getSessionIndex } from "@/client/sdk.gen";
+	import { allPages, devicesApi } from "@/api/devices";
+	import { durationFromMinutes, durationToMilliseconds } from "@/api/deviceOperations";
 	import {
 		deleteDeviceDeleteMutation,
 		deleteSessionDeleteMutation,
@@ -371,11 +374,20 @@ meta:
 
 	const { data: clientsData, refetch: clientsRefetch } = useQuery(getClientIndexQuery());
 
-	const { data: sessionsData, refetch: sessionsRefetch } = useQuery(getSessionIndexQuery());
+	const { data: sessionsData, refetch: sessionsRefetch } = useQuery({
+		...getSessionIndexQuery(), query: async () => ({ items: await allPages(getSessionIndex) }),
+	});
 
 	const queryCache = useQueryCache();
+	const { mutateAsync: registerClient } = useMutation(postClientRegisterMutation());
+	const { mutateAsync: startSession } = useMutation(postSessionStartMutation());
+	const { mutateAsync: deleteDevice } = useMutation(deleteDeviceDeleteMutation());
+	const { mutateAsync: pause } = useMutation(postSessionPauseMutation());
+	const { mutateAsync: resume } = useMutation(postSessionResumeMutation());
+	const { mutateAsync: finish } = useMutation(deleteSessionDeleteMutation());
 
 	const loading = ref(false);
+	const sessionsAvailable = ref(false);
 	const errorMessage = ref("");
 	const actionKey = ref("");
 	const devices = ref([]);
@@ -440,7 +452,7 @@ meta:
 	});
 
 	onMounted(() => {
-		loadDevices();
+		reloadData();
 
 		refreshTimerId = window.setInterval(() => {
 			now.value = Date.now();
@@ -457,38 +469,29 @@ meta:
 	});
 
 	async function loadDevices() {
-		try {
-			const locationIds = [...new Set(admins.value.map((admin) => admin.locationId).filter(Boolean))];
-			const deviceResponses = await Promise.all(
-				locationIds.map((locationId) =>
-					getDeviceIndex({
-						query: { locationId, pageSize: 200 },
-					})
-				)
-			);
-			devices.value = deviceResponses.flatMap((response) => ensureArray(response?.items));
-		} catch (error) {
-			errorMessage.value = error?.message || "Не удалось загрузить тестовые данные";
-		}
+		const clubs = await devicesApi.locations();
+		const results = await Promise.all(clubs.map(club => devicesApi.devices(club.id)));
+		devices.value = results.flat();
 	}
 
 	async function reloadData({ silent = false } = {}) {
+		if (loading.value) return;
+		loading.value = true;
 		if (!silent) {
-			loading.value = true;
+			errorMessage.value = "";
 		}
 
-		errorMessage.value = "";
-
 		try {
-			await Promise.all([adminsRefetch(), clientsRefetch(), sessionsRefetch()]);
+			await Promise.all([adminsRefetch(true), clientsRefetch(true), sessionsRefetch(true)]);
+			sessionsAvailable.value = true;
 
-			await loadDevices();
-		} catch (error) {
-			errorMessage.value = error?.message || "Не удалось загрузить тестовые данные";
+			if (!silent) await loadDevices();
+			errorMessage.value = "";
+		} catch {
+			sessionsAvailable.value = false;
+			errorMessage.value = "Не удалось загрузить тестовые данные";
 		} finally {
-			if (!silent) {
-				loading.value = false;
-			}
+			loading.value = false;
 		}
 	}
 
@@ -551,7 +554,8 @@ meta:
 			return "—";
 		}
 
-		let remainingMilliseconds = parseDurationToMilliseconds(session.duration);
+		let remainingMilliseconds = durationToMilliseconds(session.duration);
+		if (!Number.isFinite(remainingMilliseconds)) return "—";
 
 		if (session.status === 1) {
 			remainingMilliseconds -= now.value - Date.parse(session.statusChangedAt);
@@ -559,24 +563,13 @@ meta:
 
 		const clamped = Math.max(0, remainingMilliseconds);
 		const totalSeconds = Math.floor(clamped / 1000);
-		const hours = Math.floor(totalSeconds / 3600);
+		const days = Math.floor(totalSeconds / 86400);
+		const hours = Math.floor(totalSeconds / 3600) % 24;
 		const minutes = Math.floor((totalSeconds % 3600) / 60);
 		const seconds = totalSeconds % 60;
 
-		return [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
-	}
-
-	function parseDurationToMilliseconds(value) {
-		if (typeof value === "number") {
-			return value;
-		}
-
-		if (!value || typeof value !== "string") {
-			return 0;
-		}
-
-		const [hours, minutes, seconds] = value.split(":").map((part) => Number(part) || 0);
-		return ((hours * 60 + minutes) * 60 + seconds) * 1000;
+		const time = [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
+		return days ? `${days}.${time}` : time;
 	}
 
 	function openBindDialog(machine) {
@@ -593,12 +586,10 @@ meta:
 	}
 
 	async function submitBind() {
-		const { mutateAsync } = useMutation(postClientRegisterMutation());
-
 		const fingerprint = bindDialog.fingerprint;
 
 		await runAction(`bind:${fingerprint}`, async () => {
-			await mutateAsync({
+			await registerClient({
 				query: {
 					fingerprint,
 					name: bindDialog.name,
@@ -612,18 +603,22 @@ meta:
 	}
 
 	async function submitSession() {
-		const { mutateAsync } = useMutation(postSessionStartMutation()); // TODO
-
 		const deviceId = sessionDialog.deviceId;
-
+		let duration;
+		try {
+			duration = durationFromMinutes(sessionDialog.durationMinutes);
+		} catch {
+			errorMessage.value = "Укажите допустимую длительность сессии в целых минутах.";
+			return;
+		}
 		await runAction(`start:${deviceId}`, async () => {
-			await mutateAsync({
+			await startSession({
 				query: {
 					deviceId,
-					duration: sessionDialog.durationMinutes,
+					duration,
 				},
 			});
-			await queryCache.invalidateQueries({ key: getSessionIndexQueryKey() });
+			await refreshSessions();
 
 			sessionDialog.open = false;
 			showSnackbar("Сессия запущена");
@@ -631,74 +626,75 @@ meta:
 	}
 
 	async function unbindDevice(deviceId) {
-		const { mutateAsync } = useMutation(deleteDeviceDeleteMutation());
-
 		await runAction(`unbind:${deviceId}`, async () => {
-			await mutateAsync({
+			await deleteDevice({
 				query: {
 					id: deviceId,
 				},
 			});
 			await queryCache.invalidateQueries({ key: getClientIndexQueryKey() });
-			await queryCache.invalidateQueries({ key: getSessionIndexQueryKey() });
+			await refreshSessions();
+			await loadDevices();
 
 			showSnackbar("Устройство отвязано");
 		});
 	}
 
 	async function pauseSession(sessionId) {
-		const { mutateAsync } = useMutation(postSessionPauseMutation());
-
 		await runAction(`pause:${sessionId}`, async () => {
-			await mutateAsync({
+			await pause({
 				query: {
 					id: sessionId,
 				},
 			});
-			await queryCache.invalidateQueries({ key: getSessionIndexQueryKey() });
+			await refreshSessions();
 
 			showSnackbar("Сессия поставлена на паузу");
 		});
 	}
 
 	async function resumeSession(sessionId) {
-		const { mutateAsync } = useMutation(postSessionResumeMutation());
-
 		await runAction(`resume:${sessionId}`, async () => {
-			await mutateAsync({
+			await resume({
 				query: {
 					id: sessionId,
 				},
 			});
-			await queryCache.invalidateQueries({ key: getSessionIndexQueryKey() });
+			await refreshSessions();
 
 			showSnackbar("Сессия продолжена");
 		});
 	}
 
 	async function deleteSession(sessionId) {
-		const { mutateAsync } = useMutation(deleteSessionDeleteMutation());
-
 		await runAction(`session-delete:${sessionId}`, async () => {
-			await mutateAsync({
+			await finish({
 				query: {
 					id: sessionId,
 				},
 			});
-			await queryCache.invalidateQueries({ key: getSessionIndexQueryKey() });
+			await refreshSessions();
 
 			showSnackbar("Сессия удалена");
 		});
 	}
 
+	async function refreshSessions() {
+		await queryCache.invalidateQueries({ key: getSessionIndexQueryKey() }, false);
+		sessionsAvailable.value = false;
+		await sessionsRefetch(true);
+		sessionsAvailable.value = true;
+	}
+
 	async function runAction(key, action) {
+		if (actionKey.value) return;
 		actionKey.value = key;
 		errorMessage.value = "";
 
 		try {
 			await action();
-		} catch (error) {
-			errorMessage.value = error?.message || "Операция завершилась с ошибкой";
+		} catch {
+			errorMessage.value = "Операция завершилась с ошибкой. Обновите данные.";
 		} finally {
 			actionKey.value = "";
 		}

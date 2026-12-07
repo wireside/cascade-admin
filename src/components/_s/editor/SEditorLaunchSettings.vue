@@ -8,12 +8,13 @@
 
 			<div class="d-flex flex-column ga-1">
 				<div
-					v-for="(_, index) in paths"
+					v-for="(path, index) in paths"
 					:key="index"
 					class="d-flex align-center ga-1"
 				>
 					<v-text-field
-						v-model="paths[index]"
+						:model-value="path"
+						@update:model-value="updatePath(index, $event)"
 						prepend-inner-icon="folder"
 						placeholder="Укажите путь до файла"
 						variant="outlined"
@@ -22,6 +23,7 @@
 					/>
 
 					<v-btn
+						v-if="!catalog"
 						:color="index === 0 ? 'primary' : 'red'"
 						:disabled="index === 0 && paths.length >= maxPaths"
 						:aria-label="index === 0 ? 'Добавить путь' : 'Удалить путь'"
@@ -51,7 +53,7 @@
 					class="flex-shrink-0"
 				/>
 				<p>
-					Вы можете добавить до 3 путей и использовать переменные среды окружения Windows.
+					{{ catalog ? "Укажите путь относительно каталога программ." : "Вы можете добавить до 3 путей и использовать переменные среды окружения Windows." }}
 					<br />
 					Путь должен вести к исполняемому файлу в форматах
 					<span class="text-primary">.exe .lnk .bat .cmd .url</span>
@@ -84,12 +86,14 @@
 				v-model="runAsAdministrator"
 				:color="runAsAdministrator ? 'primary' : 'white'"
 				:contrast="runAsAdministrator"
+				:disabled="catalog"
 			/>
 		</div>
 	</s-editor-section>
 </template>
 
 <script setup>
+	defineProps({ catalog: Boolean });
 	const paths = defineModel("paths", { type: Array, required: true });
 	const launchArguments = defineModel("arguments", { type: String, default: "" });
 	const runAsAdministrator = defineModel("runAsAdministrator", { type: Boolean, default: false });
@@ -97,6 +101,10 @@
 	const maxPaths = 3;
 
 	if (!paths.value.length) paths.value = [""];
+
+	function updatePath(index, value) {
+		paths.value = paths.value.map((path, position) => position === index ? value : path);
+	}
 
 	const addPath = () => {
 		if (paths.value.length >= maxPaths) return;

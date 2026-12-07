@@ -18,23 +18,25 @@
 					{{ group.name }}
 				</div>
 
-				<v-icon
+				<v-btn
 					v-if="!group.isDefault"
-					icon="pencil"
-					size="18"
-					class="text-white opacity-50 flex-shrink-0"
-				/>
+					icon variant="text" size="26" class="text-white opacity-50 flex-shrink-0"
+					:aria-label="$t('software.gameGroups.edit')" :title="$t('software.gameGroups.edit')"
+					@click="emit('edit-group', group)"
+				><v-icon icon="pencil" size="18" /></v-btn>
 			</div>
 
 			<div class="d-flex align-center ga-2 flex-shrink-0">
 				<v-btn
-					:class="{ 'pointer-events-none': !selectedInGroup }"
+					:disabled="selectedInGroup === 0"
+					:aria-label="$t('software.actions.deleteSelectedGames')"
 					icon
 					variant="text"
 					color="red"
 					size="34"
 					rounded="md"
 					class="bg-red bg-opacity-20 text-red"
+					@click="emit('delete-selected')"
 				>
 					<v-icon
 						icon="trash"
@@ -109,7 +111,7 @@
 								:style="getCardStyle(game)"
 								class="games-group__card no-select position-relative overflow-hidden rounded-md d-flex align-end justify-center cursor-pointer"
 								@click="selectGame(game, $event)"
-								@dblclick="openGame"
+								@dblclick="openGame(game)"
 								@pointerenter="hoveredGameId = getGameId(game)"
 								@pointerleave="clearGameHover(game)"
 							>
@@ -159,10 +161,9 @@
 		},
 	});
 
-	const emit = defineEmits(["select-game", "reorder-games", "group-drag-start", "group-drag-end"]);
+	const emit = defineEmits(["select-game", "reorder-games", "group-drag-start", "group-drag-end", "delete-selected", "edit-group"]);
 
 	const router = useRouter();
-	const gameRoute = "/games/0";
 	let isExpanded = $ref(props.expanded);
 	let groupDragging = $ref(false);
 	let hoveredGameId = $ref(null);
@@ -171,7 +172,7 @@
 	const skeletonCount = $computed(() => Math.min(Math.max(gamesCount, 1), 9));
 
 	const selectedInGroup = $computed(() => {
-		return props.group.games?.some((game) => isSelected(game));
+		return props.group.games?.filter((game) => isSelected(game)).length;
 	});
 
 	const getGameId = (game) => {
@@ -186,8 +187,8 @@
 		emit("select-game", game, event);
 	};
 
-	const openGame = () => {
-		router.push(gameRoute);
+	const openGame = (game) => {
+		router.push(`/games/${game.id}`);
 	};
 
 	const {
@@ -253,6 +254,9 @@
 			isExpanded = value;
 		}
 	);
+	watch(() => props.group.games.some(game => game.draft), hasDraft => {
+		if (hasDraft) isExpanded = true;
+	});
 </script>
 
 <style scoped lang="scss">

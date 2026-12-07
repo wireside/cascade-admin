@@ -34,7 +34,7 @@
 				/>
 				<span>Заблокированные</span>
 				<s-badge
-					:label="blockedClientsCount"
+					label="—"
 					tone="red"
 					class="ml-2"
 					bg-opacity="25"
@@ -50,10 +50,14 @@
 		</div>
 
 		<div class="d-flex align-center ga-2 flex-wrap">
+			<v-btn v-if="hasSelectedClients" color="primary" height="44" :disabled="depositDisabled" @click="emit('deposit')">
+				Пополнить баланс
+			</v-btn>
 			<template v-if="hasSelectedClients">
 				<v-btn
 					variant="flat"
 					color="red"
+					disabled
 					height="44"
 					rounded="md"
 					class="px-4 bg-opacity-25 text-red"
@@ -69,6 +73,7 @@
 				<v-btn
 					variant="flat"
 					color="primary"
+					disabled
 					height="44"
 					rounded="md"
 					class="px-4 text-background"
@@ -93,12 +98,15 @@
 				size="40"
 				rounded="md"
 				class="text-white bg-white bg-opacity-5"
+				aria-label="Обновить список клиентов"
+				@click="emit('refresh')"
 			/>
 		</div>
 	</div>
 </template>
 
 <script setup>
+	const emit = defineEmits(["deposit", "refresh"]);
 	const search = defineModel("search", {
 		type: String,
 		default: "",
@@ -109,10 +117,7 @@
 			type: Number,
 			default: 0,
 		},
-		blockedClientsCount: {
-			type: Number,
-			default: 0,
-		},
+		depositDisabled: Boolean,
 		hasSelectedClients: {
 			type: Boolean,
 			default: false,

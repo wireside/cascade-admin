@@ -2,21 +2,28 @@
 	<div class="clients-list d-flex flex-column ga-4">
 		<clients-toolbar
 			v-model:search="searchQuery"
-			:clients-count="clients.length"
-			:blocked-clients-count="blockedClientsCount"
+			:clients-count="catalog.state.total"
 			:has-selected-clients="selectedClients.length > 0"
+			:deposit-disabled="selectedClients.length !== 1 || catalog.state.loading || deposit.state.saving"
+			@deposit="openDeposit"
+			@refresh="loadPage(catalog.state.page)"
 		/>
+		<client-balance-dialog :model="deposit" @saved="loadPage(catalog.state.page)" />
+		<v-alert v-if="deposit.state.successName" type="success" variant="tonal" density="compact">
+			{{ t('clients.deposit.success', { name: deposit.state.successName }) }}
+		</v-alert>
+		<v-alert v-if="catalog.state.errorKey" type="error" variant="tonal" density="compact">{{ t(catalog.state.errorKey) }}</v-alert>
 
 		<s-data-table
 			v-model="selectedClients"
-			v-model:page="page"
+			:page="catalog.state.page"
+			@update:page="loadPage"
 			v-model:sort-by="sortBy"
 			v-model:sort-direction="sortDirection"
-			:loading="loading"
+			:loading="catalog.state.loading"
 			:columns="columns"
 			:rows="clients"
-			:search="searchQuery"
-			:search-keys="['nickname']"
+			:server-items-length="catalog.state.total"
 			:items-per-page="itemsPerPage"
 			:row-border="false"
 			table-height="calc(100vh - 260px)"
@@ -26,14 +33,14 @@
 		>
 			<template #cell-status="{ value }">
 				<s-status
-					:label="value.label"
-					:tone="value.tone === 'red' ? 'red' : 'success'"
+					:label="value ? 'Подтверждён' : 'Не подтверждён'"
+					:tone="value ? 'success' : 'secondary'"
 				/>
 			</template>
 			<template #footer="{ page: currentPage, totalPages, setPage, previousPage, nextPage }">
 				<div class="d-flex align-center justify-space-between ga-4 mt-3 flex-wrap">
 					<div class="text-white opacity-50">
-						Общая сумма депозитов:
+						Сумма депозитов на странице:
 						<span class="text-white opacity-100 font-weight-bold">{{ formattedTotalDeposit }}</span>
 					</div>
 
@@ -86,17 +93,23 @@
 </template>
 
 <script setup>
-	const testStore = useTestStore();
+	import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue";
+	import { useI18n } from "vue-i18n";
+	import { useClientsCatalog } from "@/composables/useClientsCatalog";
+	import { useClientDeposit } from "@/composables/useClientDeposit";
+	const { t } = useI18n();
+	const catalog = useClientsCatalog();
+	const deposit = useClientDeposit();
 
 	const selectedClients = ref([]);
 	const searchQuery = ref("");
-	const page = ref(1);
 	const sortBy = ref("");
 	const sortDirection = ref("asc");
-
-	const loading = $computed(() => testStore.loading);
+	const serverSortKeys = { nickname: "userName", status: "isPhoneConfirmed", phone: "phone", depositAmount: "balance" };
+	let serverSort = { sortBy: "", sortDirection: "asc" };
 
 	const itemsPerPage = 16;
+	let searchTimer;
 	const paginationDivider = "divider";
 
 	const columns = [
@@ -110,41 +123,39 @@
 		{ key: "registration", label: "Регистрация", width: "16%" },
 	];
 
-	const clients = Array.from({ length: 128 }, (_, index) => {
-		const isBlocked = index === 1;
-		const depositAmount = index === 0 ? 1024.78 : 836.29;
-
-		return {
-			id: index + 1,
-			nickname: "alexeytopor" + index,
-			status: {
-				label: isBlocked ? "Заблокирован" : "Активен",
-				tone: isBlocked ? "red" : "primary",
-			},
-			phone: "+7 (999) 999-99-99",
-			discount: {
-				label: "0%",
-				tone: "blue",
-			},
-			deposit: {
-				label: formatMoney(depositAmount, false),
-				tone: "purple",
-			},
-			depositAmount,
-			group: "—",
-			lastVisit: "15 июня 2026",
-			registration: index % 7 === 0 ? "24 янв. 2025" : "24 янв. 2026",
-			isBlocked,
-		};
-	});
-
-	const blockedClientsCount = computed(() => clients.filter((client) => client.isBlocked).length);
+	const clients = computed(() => catalog.state.users.map(user => ({
+		id: user.id, nickname: user.userName, phone: user.phone, status: user.isPhoneConfirmed,
+		discount: "—", group: "—", lastVisit: "—", registration: "—",
+		deposit: { label: formatMoney(user.balance, false), tone: "purple" }, depositAmount: user.balance,
+	})));
 
 	const totalDeposit = computed(() => {
-		return clients.reduce((sum, client) => sum + client.depositAmount, 0);
+		return clients.value.reduce((sum, client) => sum + client.depositAmount, 0);
 	});
 
 	const formattedTotalDeposit = computed(() => formatMoney(totalDeposit.value));
+
+	function loadPage(page = 1) {
+		clearTimeout(searchTimer);
+		selectedClients.value = [];
+		return catalog.load({ page, pageSize: itemsPerPage, search: searchQuery.value, ...serverSort });
+	}
+	function openDeposit() {
+		if (selectedClients.value.length === 1 && !catalog.state.loading)
+			deposit.open(catalog.state.users.find(user => user.id === selectedClients.value[0].id));
+	}
+	watch(searchQuery, () => {
+		clearTimeout(searchTimer);
+		catalog.cancel();
+		searchTimer = setTimeout(() => loadPage(), 300);
+	});
+	watch([sortBy, sortDirection], ([key, direction]) => {
+		const serverKey = serverSortKeys[key];
+		if (serverKey) serverSort = { sortBy: serverKey, sortDirection: direction };
+		if (serverKey || catalog.state.page !== 1) void loadPage();
+	});
+	onMounted(() => loadPage());
+	onBeforeUnmount(() => { clearTimeout(searchTimer); catalog.dispose(); deposit.dispose(); });
 
 	function formatMoney(value, withCurrency = true) {
 		return (

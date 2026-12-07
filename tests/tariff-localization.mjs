@@ -1,0 +1,226 @@
+import assert from "node:assert/strict";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { rolldown } from "rolldown";
+import { parse, compileScript } from "@vue/compiler-sfc";
+import { transformVueSFC } from "@vue-macros/reactivity-transform/api";
+import { createRenderer, h, nextTick, ref, computed, onMounted } from "vue";
+import { createPinia } from "pinia";
+import { createMemoryHistory, createRouter } from "vue-router";
+
+const scenario = process.argv[2];
+assert.ok(["en", "ru", "switch", "validation", "errors", "partial-save", "calendar", "http-errors"].includes(scenario));
+globalThis.localStorage = { getItem: () => "en" };
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const names = ["RatesTariffsPanel", "RatesTariffEditor", "RatesTariffRestriction", "RatesWeekdaysFields", "RatesDayTypeRow", "RatesMonthCalendar", "RatesDayTypesPanel", "RatesYearCalendar", "RatesToolbar"];
+const bundle = await rolldown({
+	input: "tariff-localization-entry", platform: "node", external: ["vue", "vue-i18n", "pinia", "vue-router"],
+	resolve: { alias: { "@": path.join(root, "src") } },
+	plugins: [{
+		name: "tariff-localization-test",
+		resolveId: id => ["tariff-localization-entry", "@vueuse/core"].includes(id) ? id : undefined,
+		load(id) {
+			if (id === "@vueuse/core") return "export function onClickOutside() {} export function onKeyStroke() {}";
+			if (id === "tariff-localization-entry") return `
+				export { deviceOperationsI18n as i18n } from "@/plugins/deviceOperationsI18n";
+				export { createTariffEditorModel } from "@/composables/useTariffEditor";
+				export { createTariffCatalogModel } from "@/composables/useTariffCatalog";
+				export { client } from "@/client/client.gen";
+				export { useDayTypesStore } from "@/store/dayTypes";
+				export { default as RatesPage } from "@/pages/rates/index.vue";
+				export { default as RatesDaysToggle } from "@/components/toggles/RatesDaysToggle.vue";
+				${names.map(name => `export { default as ${name} } from "@/components/rates/${name}.vue";`).join("\n")}
+			`;
+		},
+		transform(code, id) {
+			if (!id.endsWith(".vue")) return;
+			const source = transformVueSFC(code, id)?.code ?? code;
+			return compileScript(parse(source, { filename: id }).descriptor, { id: "tariff-localization", inlineTemplate: true }).content;
+		},
+	}],
+});
+const { output } = await bundle.generate({ format: "esm", paths: id => import.meta.resolve(id) });
+await bundle.close();
+const c = await import(`data:text/javascript;base64,${Buffer.from(output[0].code).toString("base64")}`);
+const { i18n } = c;
+const locale = async value => { i18n.global.locale.value = value; await nextTick(); };
+const node = (type, text = "") => ({ type, text, props: {}, children: [], parent: null });
+const renderer = createRenderer({
+	createElement: node, createText: text => node("text", text), createComment: text => node("comment", text),
+	setText: (target, text) => { target.text = text; }, setElementText: (target, text) => { target.text = text; target.children = []; },
+	parentNode: target => target.parent, nextSibling: target => target.parent?.children[target.parent.children.indexOf(target) + 1] ?? null,
+	patchProp: (target, key, previous, value) => { target.props[key] = value; },
+	insert(target, parent, anchor = null) {
+		if (target.parent) target.parent.children.splice(target.parent.children.indexOf(target), 1);
+		target.parent = parent;
+		const index = anchor ? parent.children.indexOf(anchor) : -1;
+		parent.children.splice(index < 0 ? parent.children.length : index, 0, target);
+	},
+	remove(target) { if (target.parent) target.parent.children.splice(target.parent.children.indexOf(target), 1); },
+});
+const all = (target, predicate) => [...(predicate(target) ? [target] : []), ...target.children.flatMap(child => all(child, predicate))];
+const tariff = { id: "tariff", name: "Мой тариф", organizationId: "org", price: 1234.5, duration: "01:30:00" };
+const api = {
+	getTariff: async () => ({ ...tariff }), getScope: async () => ({ clusters: [], locations: [], zones: [], devices: [] }),
+	getSchedule: async () => ({ enabled: true, weekdays: [1, 7] }),
+};
+const editor = c.createTariffEditorModel(api);
+const apps = [];
+function mount(component, props = {}, router = null) {
+	const app = renderer.createApp(component, props);
+	app.use(i18n); app.use(createPinia());
+	if (router) app.use(router);
+	for (const name of [...names, "RatesDaysToggle"]) app.component(name, c[name]);
+	for (const name of ["VBtn", "VAlert", "VSelect", "VTextField", "VSwitch", "VForm", "VRow", "VCol", "VCard", "VCardText", "VCardActions", "VProgressLinear", "VSpacer", "VTable", "VSheet", "VIcon", "SBadge", "VBtnToggle", "VSkeletonLoader"]) {
+		app.component(name, { inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(name, attrs, [attrs.label, attrs.title, slots.default?.()]) });
+	}
+	app.component("VDialog", { props: ["modelValue"], setup: (props, { slots }) => () => props.modelValue ? h("dialog", {}, slots.default?.()) : null });
+	const container = node("root"); app.mount(container); apps.push(app);
+	return { container, text: () => all(container, n => n.type !== "comment").map(n => n.text).join(" "),
+		find: predicate => all(container, predicate) };
+}
+// The project auto-imports these Vue APIs in production.
+Object.assign(globalThis, { ref, computed, onMounted, nextTick });
+const requests = [];
+c.client.setConfig({ baseUrl: "http://central.test" });
+let responseStatus = 200, responseBody;
+globalThis.fetch = async request => {
+	const url = new URL(request.url); requests.push(url);
+	if (responseStatus !== 200) return Response.json(responseBody, { status: responseStatus });
+	return Response.json(url.pathname === "/Organization/Index" ? { items: [{ id: "org", name: "Моя организация" }], pages: 1 }
+		: url.pathname === "/Tariff/Schedule" ? { enabled: true, weekdays: [1, 7] } : { items: [tariff], total: 1, pages: 1 });
+};
+try {
+	await locale("en");
+	if (["en", "ru", "switch"].includes(scenario)) {
+		await locale(scenario === "ru" ? "ru" : "en");
+		const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/rates", component: c.RatesTariffsPanel }] });
+		await router.push("/rates?organizationId=org"); await router.isReady();
+		const view = mount(c.RatesTariffsPanel, {}, router);
+		for (let i = 0; i < 40; i++) await new Promise(resolve => setTimeout(resolve, 5));
+		const check = ru => {
+			for (const caption of ru ? ["Обновить список", "Название", "Ограничение", "Редактировать", "Удалить", "Всего тарифов: 1", "Страница 1 из 1"]
+				: ["Refresh list", "Name", "Restriction", "Edit", "Delete", "Total tariffs: 1", "Page 1 of 1"]) assert.ok(view.text().includes(caption), `Missing: ${caption}`);
+			assert.ok(view.text().includes("Мой тариф")); assert.ok(view.text().includes("Моя организация"));
+			assert.ok(view.text().includes(ru ? "1 234,5" : "1,234.5"));
+		};
+		check(scenario === "ru");
+		const edit = view.find(n => n.props["aria-label"] === (scenario === "ru" ? "Редактировать тариф: Мой тариф" : "Edit tariff: Мой тариф"))[0];
+		assert.ok(edit); await edit.props.onClick(); await nextTick();
+		assert.ok(view.text().includes(scenario === "ru" ? "Сохранить тариф" : "Save tariff"));
+		const field = view.find(n => n.type === "VTextField" && n.props.maxlength === "255")[0];
+		field.props["onUpdate:modelValue"]("Draft stays"); await nextTick();
+		const count = requests.length;
+		await locale(scenario === "ru" ? "en" : "ru");
+		check(scenario !== "ru");
+		assert.equal(field.props.modelValue, "Draft stays");
+		assert.equal(view.find(n => n.type === "VSelect")[0].props["model-value"], "org");
+		assert.equal(requests.length, count, "Language change must not reload data");
+		assert.ok(view.find(n => n.props["aria-label"] === (scenario === "ru" ? "Monday" : "Понедельник") && n.props["aria-pressed"] === true).length);
+		const deletion = mount(c.RatesTariffEditor, { model: editor, organizations: [] });
+		editor.askDelete(tariff); await nextTick();
+		assert.ok(deletion.text().includes(scenario === "ru" ? "Delete tariff?" : "Удалить тариф?"));
+		assert.ok(deletion.text().includes("Мой тариф"));
+		await locale(scenario === "ru" ? "ru" : "en");
+		assert.ok(deletion.text().includes(scenario === "ru" ? "Отмена" : "Cancel"));
+	}
+	if (scenario === "validation") {
+		await editor.open();
+		for (const [patch, english, russian] of [
+			[{}, "Select an organization.", "Выберите организацию."],
+			[{ organizationId: "org" }, "Enter a name", "Введите название"],
+			[{ name: "Draft" }, "Enter a price", "Введите стоимость"],
+			[{ price: 10 }, "Enter a positive duration", "Введите положительную длительность"],
+			[{ duration: "40", deviceId: "missing" }, "The selected scope is unavailable", "Выбранная область действия недоступна"],
+		]) {
+			await locale("en"); Object.assign(editor.state.form, patch); await editor.save();
+			assert.ok(editor.state.error.includes(english), editor.state.error);
+			await locale("ru"); assert.ok(editor.state.error.includes(russian), editor.state.error);
+		}
+	}
+	if (scenario === "errors") {
+		let calls = 0;
+		const catalog = c.createTariffCatalogModel({ getTariffs: async () => { calls++; throw new TypeError("Failed to fetch"); },
+			getOrganizations: async () => { throw new TypeError("Failed to fetch"); } });
+		await catalog.loadCatalog("org"); assert.match(catalog.state.catalogError, /Unable to reach Central/);
+		await locale("ru"); assert.match(catalog.state.catalogError, /Не удалось связаться с Central/);
+		await locale("en"); assert.equal(calls, 1);
+		await catalog.loadOrganizations(); assert.match(catalog.state.organizationError, /Unable to reach Central/);
+		const restriction = c.createTariffCatalogModel({ getTariffs: async () => ({ items: [tariff], total: 1, pages: 1 }),
+			getSchedule: async () => { throw new TypeError("Failed to fetch"); } });
+		await restriction.loadCatalog(); assert.match(restriction.state.restrictions.tariff.error, /Unable to reach Central/);
+		const scoped = c.createTariffEditorModel({ ...api, getScope: async () => { throw new Error("Organization.ParentRequired"); } });
+		await scoped.open(tariff); assert.equal(scoped.state.scopeError, "Parent ID must not be empty.");
+		const view = mount(c.RatesTariffEditor, { model: scoped, organizations: [] });
+		await locale("ru");
+		assert.match(catalog.state.organizationError, /Не удалось связаться/);
+		assert.match(restriction.state.restrictions.tariff.error, /Не удалось связаться/);
+		assert.equal(scoped.state.scopeError, i18n.global.t("Organization.ParentRequired"));
+		assert.ok(view.text().includes(scoped.state.scopeError));
+		await locale("en"); assert.ok(view.text().includes("Parent ID must not be empty."));
+		const coded = c.createTariffEditorModel({ ...api, deleteTariff: async () => { throw new Error("Tariff.OtherUserSession"); } });
+		coded.askDelete(tariff); await coded.remove(); assert.match(coded.state.deleteError, /Another user/);
+		await locale("ru"); assert.match(coded.state.deleteError, /Другой пользователь|другого пользователя/);
+	}
+	if (scenario === "partial-save") {
+		let creates = 0;
+		const model = c.createTariffEditorModel({ ...api, createTariff: async () => { creates++; return tariff; }, saveSchedule: async () => { throw new Error("Tariff.WeekdayInvalid"); } });
+		await model.open(null, "org"); Object.assign(model.state.form, { name: "Draft", price: 10, duration: "40", enabled: true, weekdays: [1] });
+		await model.save(); assert.match(model.state.error, /Tariff details were saved/); assert.match(model.state.error, /Weekday must/);
+		await locale("ru"); assert.match(model.state.error, /Основные поля тарифа сохранены/); assert.match(model.state.error, /День недели/);
+		await model.save(); assert.equal(creates, 1);
+	}
+	if (scenario === "http-errors") {
+		for (const [status, body, english, russian] of [[404, {}, "Tariff not found", "Тариф не найден"], [503, {}, "Central returned error 503", "Central вернул ошибку 503"], [400, { errors: { weekdays: ["Tariff.WeekdayInvalid", "Tariff.WeekdaysRequired"] } }, "Weekday must", "День недели"]]) {
+			responseStatus = status; responseBody = body;
+			const model = c.createTariffEditorModel(); await locale("en"); await model.open(tariff);
+			assert.ok(model.state.error.includes(english), model.state.error);
+			await locale("ru"); assert.ok(model.state.error.includes(russian), model.state.error);
+			if (status === 400) assert.ok(!model.state.error.includes("Tariff."));
+		}
+	}
+	if (scenario === "calendar") {
+		const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/rates", component: c.RatesPage }] });
+		await router.push("/rates");
+		const page = mount(c.RatesPage, {}, router);
+		const toggle = () => page.find(n => n.type === "VBtnToggle")[0];
+		assert.equal(toggle().props.modelValue, "calendar", "Opening /rates must select the day calendar");
+		assert.ok(page.text().includes("Календарь дней"), "The page must render the calendar");
+		assert.equal(requests.length, 0, "Opening the calendar must not load the tariff catalog");
+
+		const selectView = async (view) => {
+			const navigation = new Promise(resolve => {
+				const unsubscribe = router.afterEach(() => { unsubscribe(); resolve(); });
+			});
+			toggle().props["onUpdate:modelValue"](view);
+			await navigation;
+			await nextTick();
+		};
+		await selectView("rates");
+		assert.equal(router.currentRoute.value.query.view, "rates");
+		assert.equal(toggle().props.modelValue, "rates");
+		assert.ok(page.text().includes("Добавить тариф"));
+		await new Promise(setImmediate);
+		assert.ok(page.text().includes(tariff.name), "The explicit tariff view must load the catalog");
+		await router.push("/rates?view=calendar");
+		assert.equal(toggle().props.modelValue, "calendar");
+		await router.push("/rates?view=rates");
+		assert.equal(toggle().props.modelValue, "rates", "An explicit catalog link must still open tariffs");
+		await new Promise(setImmediate);
+		await router.push("/rates");
+		assert.equal(toggle().props.modelValue, "calendar");
+
+		const view = mount(c.RatesMonthCalendar, { year: 2026, month: 0, showYearControls: true });
+		const row = mount(c.RatesDayTypeRow, { dayType: { id: "custom", name: "Мой тип", color: "#ffffff", schedule: { weekdays: [1], dates: [] } }, daysCount: 7 });
+		const toolbar = mount(c.RatesToolbar);
+		assert.ok(view.text().includes("Январь")); assert.ok(view.text().includes("Пн"));
+		assert.ok(view.find(n => n.props["aria-label"] === "1 января 2026 г.").length);
+		assert.ok(row.text().includes("Мой тип"));
+		assert.ok(toolbar.text().includes("Добавить тип"));
+		await locale("ru"); assert.ok(view.text().includes("Январь")); assert.ok(view.text().includes("Пн"));
+		assert.ok(view.find(n => n.props["aria-label"] === "1 января 2026 г.").length);
+		assert.ok(row.text().includes("Мой тип"));
+		assert.ok(toolbar.text().includes("Добавить тип"));
+	}
+	console.log(`PASS tariff_localization_${scenario}`);
+} finally { for (const app of apps) app.unmount(); }

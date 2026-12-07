@@ -1,6 +1,7 @@
 <template>
 	<v-btn-toggle
 		v-model="model"
+		:disabled="disabled"
 		:density="null"
 		mandatory
 		class="rates-days-toggle d-inline-flex bg-filter pa-1"
@@ -28,6 +29,7 @@
 </template>
 
 <script setup>
+	defineProps({ disabled: Boolean });
 	const model = defineModel({ type: String, default: "calendar" });
 
 	const options = [

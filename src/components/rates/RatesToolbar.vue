@@ -1,6 +1,6 @@
 <template>
 	<div class="s-page-toolbar d-flex justify-space-between align-center mb-4">
-		<rates-days-toggle v-model="activeView" />
+		<rates-days-toggle v-model="activeView" :disabled="disabled" />
 
 		<v-btn
 			color="primary"
@@ -8,6 +8,8 @@
 			rounded="md"
 			height="44"
 			variant="flat"
+			:disabled="disabled"
+			data-tariff-editor-trigger
 			@click="addItem"
 		>
 			<v-icon
@@ -21,6 +23,7 @@
 </template>
 
 <script setup>
+	defineProps({ disabled: Boolean });
 	const activeView = defineModel({ type: String, default: "calendar" });
 	const emit = defineEmits(["add-type", "add-rate"]);
 

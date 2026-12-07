@@ -11,7 +11,7 @@ async function read(endpoint, options) {
 	return data;
 }
 
-async function allPages(endpoint, query = {}) {
+export async function allPages(endpoint, query = {}) {
 	const items = [];
 	for (let page = 1; ; page++) {
 		const data = await read(endpoint, { query: { ...query, page, pageSize: 100 } });

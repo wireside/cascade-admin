@@ -34,7 +34,8 @@
 					size="34"
 					rounded="md"
 					class="bg-red bg-opacity-20 text-red"
-					:class="{ 'pointer-events-none': !selectedInGroup }"
+					@click="emit('delete-selected')"
+					:disabled="selectedInGroup !== 1"
 				>
 					<v-icon
 						icon="trash"
@@ -108,7 +109,7 @@
 								draggable="true"
 								class="apps-group__card position-relative rounded-md d-flex flex-column align-center px-5 bg-white bg-opacity-2"
 								@click="selectApp(app, $event)"
-								@dblclick="openApp"
+								@dblclick="openApp(app)"
 								@dragstart.stop="startAppDrag($event, app)"
 								@dragend.stop="endAppDrag"
 							>
@@ -165,7 +166,7 @@
 		},
 	});
 
-	const emit = defineEmits(["select-app", "reorder-apps", "group-drag-start", "group-drag-end"]);
+	const emit = defineEmits(["select-app", "reorder-apps", "group-drag-start", "group-drag-end", "delete-selected"]);
 	const router = useRouter();
 
 	const isExpanded = ref(props.expanded);
@@ -175,7 +176,7 @@
 	const skeletonCount = computed(() => Math.min(Math.max(appsCount.value, 1), 9));
 
 	const selectedInGroup = computed(() => {
-		return props.group.apps?.some((app) => isSelected(app));
+		return props.group.apps?.filter((app) => isSelected(app)).length;
 	});
 
 	const getAppId = (app) => {
@@ -190,8 +191,8 @@
 		emit("select-app", app, event);
 	};
 
-	const openApp = () => {
-		router.push("/apps/0");
+	const openApp = (app) => {
+		router.push(`/apps/${app.id}`);
 	};
 
 	const {

@@ -19,13 +19,17 @@ export function durationFromMinutes(value) {
 	return `${days ? `${days}.` : ""}${hours}:${String(minutes % 60).padStart(2, "0")}:00`;
 }
 
+export function durationToMilliseconds(value) {
+	const match = /^(?:(\d+)\.)?(\d{1,2}):([0-5]\d):([0-5]\d)(?:\.(\d{1,7}))?$/.exec(value ?? "");
+	if (!match) return NaN;
+	const [, days = 0, hours, minutes, seconds, fraction = 0] = match;
+	return ((+days * 24 + +hours) * 3600 + +minutes * 60 + +seconds + Number(`0.${fraction}`)) * 1000;
+}
+
 export function sessionEndsAt(session) {
 	if (!session || session.status !== 1) return NaN;
-	const match = /^(?:(\d+)\.)?(\d{1,2}):([0-5]\d):([0-5]\d)(?:\.(\d{1,7}))?$/.exec(session.duration ?? "");
-	if (!match) return NaN;
 	const changed = Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/i.test(session.statusChangedAt) ? session.statusChangedAt : `${session.statusChangedAt}Z`);
-	const [, days = 0, hours, minutes, seconds, fraction = 0] = match;
-	return changed + ((+days * 24 + +hours) * 3600 + +minutes * 60 + +seconds + Number(`0.${fraction}`)) * 1000;
+	return changed + durationToMilliseconds(session.duration);
 }
 
 export function isSessionCompleted(session, completedAt) {

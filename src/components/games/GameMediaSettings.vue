@@ -11,6 +11,7 @@
 						v-model="cover"
 						title="Загрузите обложку"
 						requirements="16:9 • не более 1 МБ"
+						:link="catalog"
 					/>
 
 					<div class="game-media-settings__notice d-flex align-center rounded-md bg-white bg-opacity-2 pa-4 text-white">
@@ -28,6 +29,7 @@
 					v-model="icon"
 					title="Загрузите иконку"
 					requirements="2:3 • не более 300 КБ"
+					:link="catalog"
 					portrait
 				/>
 			</div>
@@ -36,6 +38,7 @@
 </template>
 
 <script setup>
+	defineProps({ catalog: Boolean });
 	const cover = defineModel("cover", { type: String, default: "" });
 	const icon = defineModel("icon", { type: String, default: "" });
 </script>

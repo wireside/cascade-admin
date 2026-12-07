@@ -5,7 +5,8 @@
 			portrait && 'game-media-uploader--portrait',
 		]"
 		type="button"
-		@click="fileInput?.click()"
+		:aria-label="link ? title : undefined"
+		@click="open"
 	>
 		<img
 			v-if="model"
@@ -22,11 +23,12 @@
 				size="20"
 				class="opacity-50 mb-2"
 			/>
-			<span class="opacity-50">{{ title }}</span>
-			<span class="opacity-40 mt-1">{{ requirements }}</span>
+			<span class="opacity-50">{{ link ? "Укажите ссылку на изображение" : title }}</span>
+			<span v-if="!link" class="opacity-40 mt-1">{{ requirements }}</span>
 		</div>
 
 		<input
+			v-if="!link"
 			ref="fileInput"
 			type="file"
 			accept="image/png,image/jpeg,image/webp"
@@ -34,12 +36,25 @@
 			@change="selectFile"
 		/>
 	</button>
+	<v-dialog v-if="link" v-model="linkDialog" max-width="440">
+		<v-card color="menu" title="Ссылка на изображение">
+			<v-form @submit.stop.prevent="saveLink">
+				<v-card-text><v-text-field v-model="draftLink" label="URL" autofocus /></v-card-text>
+				<v-card-actions>
+					<v-spacer />
+					<v-btn @click="linkDialog = false">Отмена</v-btn>
+					<v-btn color="primary" type="submit">Сохранить</v-btn>
+				</v-card-actions>
+			</v-form>
+		</v-card>
+	</v-dialog>
 </template>
 
 <script setup>
 	const model = defineModel({ type: String, default: "" });
 
-	defineProps({
+	const props = defineProps({
+		link: Boolean,
 		title: {
 			type: String,
 			required: true,
@@ -55,7 +70,20 @@
 	});
 
 	let fileInput = $ref(null);
+	let linkDialog = $ref(false);
+	let draftLink = $ref("");
 	let objectUrl = "";
+
+	function open() {
+		if (!props.link) return fileInput?.click();
+		draftLink = model.value;
+		linkDialog = true;
+	}
+
+	function saveLink() {
+		model.value = draftLink.trim();
+		linkDialog = false;
+	}
 
 	const selectFile = (event) => {
 		const [file] = event.target.files || [];

@@ -8,6 +8,7 @@
 			<div class="d-flex align-center ga-1 text-white">
 				<v-text-field
 					v-model="name"
+					:disabled="disabled"
 					maxlength="50"
 					prepend-inner-icon="magnifying-glass"
 					placeholder="Название игры"
@@ -25,7 +26,9 @@
 					height="44"
 					rounded="md"
 					class="bg-opacity-20 text-primary font-weight-regular px-4"
-					@click="importFromSteam"
+					:disabled="disabled || !steamAvailable"
+					:loading="steamLoading"
+					@click="emit('import-steam')"
 				>
 					<v-icon
 						icon="copy"
@@ -51,12 +54,14 @@
 				</span>
 			</div>
 		</div>
+		<div v-if="steamMessage" role="status" class="text-caption text-secondary mt-2">{{ steamMessage }}</div>
 
 		<div class="game-basic-data__block rounded-md bg-white bg-opacity-2 pa-4 pt-3 mt-2">
 			<div class="game-basic-data__label text-white mb-3">Описание игры</div>
 			<div class="game-basic-data__description-wrap position-relative rounded-md bg-white bg-opacity-2">
 				<v-textarea
 					v-model="description"
+					:readonly="catalog"
 					maxlength="1000"
 					placeholder="Введите описание"
 					no-resize
@@ -70,31 +75,31 @@
 		</div>
 
 		<div class="game-basic-data__block rounded-md bg-white bg-opacity-2 pa-4 pt-3 mt-2">
-			<div class="game-basic-data__label text-white mb-3">Группа игр</div>
+			<div class="game-basic-data__label text-white mb-3">{{ t('software.gameGroups.title') }}</div>
 			<s-editor-group-select
-				v-model="group"
+				v-model="groupIds"
+				:items="groups"
+				item-title="name"
+				item-value="id"
+				multiple
+				:placeholder="t('software.gameGroups.other')"
+				:aria-label="t('software.gameGroups.title')"
+				:disabled="disabled"
 				class="game-basic-data__group"
 			/>
-		</div>
-
-		<div class="game-basic-data__error d-flex align-center ga-2 rounded-md bg-red bg-opacity-20 pa-4 mt-2 text-red">
-			<v-icon
-				icon="warning"
-				size="18"
-			/>
-			<span>Вы не создали ни одной группы. Создайте группы, чтобы распределять игры.</span>
 		</div>
 	</s-editor-section>
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
+
+	const { t } = useI18n();
 	const name = defineModel("name", { type: String, default: "" });
 	const description = defineModel("description", { type: String, default: "" });
-	const group = defineModel("group", { type: String, default: "Без группы" });
-
-	const importFromSteam = () => {
-		name.value = "Dota 2";
-	};
+	const groupIds = defineModel("groupIds", { type: Array, required: true });
+	defineProps({ groups: Array, catalog: Boolean, disabled: Boolean, steamAvailable: Boolean, steamLoading: Boolean, steamMessage: String });
+	const emit = defineEmits(["import-steam"]);
 </script>
 
 <style scoped lang="scss">
@@ -109,8 +114,7 @@
 			white-space: nowrap;
 		}
 
-		&__notice,
-		&__error {
+		&__notice {
 			font-size: 12px;
 			line-height: 130%;
 		}
