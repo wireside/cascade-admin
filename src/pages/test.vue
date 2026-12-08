@@ -12,6 +12,7 @@
 				</div>
 
 				<div class="test-page__hero-actions">
+					<connection-status class="align-self-center" />
 					<v-btn
 						color="white"
 						variant="tonal"

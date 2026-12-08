@@ -90,7 +90,7 @@
     "adminNotice": "Admin принял изменение сессии."
   },
   "connection": {
-    "primary": "Основной",
+    "primary": "Онлайн",
     "fallback": "Резервный",
     "offline": "Оффлайн",
     "signIn": "Central снова доступен.",

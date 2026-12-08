@@ -114,6 +114,7 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 			const clubs = await devicesApi.locations();
 			if (request !== catalogRequest) return;
 			locations.value = clubs;
+			if (!clubs.length) mode.value = "primary";
 			await loadLocation(clubs.find(club => club.id === locationId.value)?.id ?? clubs[0]?.id ?? "");
 		} catch (failure) {
 			if (request !== catalogRequest) return;

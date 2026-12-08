@@ -28,6 +28,7 @@ declare module 'vue' {
     ClubLayoutWall: typeof import('./components/club-layout/ClubLayoutWall.vue')['default']
     ClubLayoutZoom: typeof import('./components/club-layout/ClubLayoutZoom.vue')['default']
     CodeConfirmationField: typeof import('./components/inputs/CodeConfirmationField.vue')['default']
+    ConnectionStatus: typeof import('./components/navigation/ConnectionStatus.vue')['default']
     DashboardActiveClientsPanel: typeof import('./components/dashboard/DashboardActiveClientsPanel.vue')['default']
     DashboardAnalyticsPanel: typeof import('./components/dashboard/DashboardAnalyticsPanel.vue')['default']
     DashboardBookingsPanel: typeof import('./components/dashboard/DashboardBookingsPanel.vue')['default']

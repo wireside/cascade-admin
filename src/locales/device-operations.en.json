@@ -90,7 +90,7 @@
     "adminNotice": "Admin accepted the session change."
   },
   "connection": {
-    "primary": "Primary",
+    "primary": "Online",
     "fallback": "Backup",
     "offline": "Offline",
     "signIn": "Central is available again.",

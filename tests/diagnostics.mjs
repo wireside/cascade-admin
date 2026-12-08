@@ -76,6 +76,7 @@ const renderer = createRenderer({ createElement: node, createText: text => node(
 const app = renderer.createApp(c.Page), pinia = createPinia(); app.use(pinia); app.use(c.i18n);
 app.use(PiniaColada, { queryOptions: { gcTime: 0 }, mutationOptions: { gcTime: 0 } });
 app.config.warnHandler = message => warnings.push(message); app.config.errorHandler = error => failures.push(error);
+app.component("ConnectionStatus", { render: () => null });
 for (const name of ["VContainer", "VBtn", "VRow", "VCol", "VCard", "VCardItem", "VCardTitle", "VCardText", "VCardActions", "VIcon", "VDivider", "VSheet", "VSpacer", "VTextField", "VAlert", "VSnackbar"]) {
     app.component(name, { setup: (_, { attrs, slots }) => () => h(name, attrs, [attrs.label, ...Object.values(slots).flatMap(slot => slot?.())]) });
 }
