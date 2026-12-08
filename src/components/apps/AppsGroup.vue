@@ -62,7 +62,7 @@
 
 				<s-drag-handle
 					size="34"
-					aria-label="Изменить порядок группы"
+					:aria-label="$t('software.catalog.reorderGroup')"
 					class="bg-white bg-opacity-5"
 					@dragstart.stop="startGroupDrag"
 					@dragend.stop="endGroupDrag"

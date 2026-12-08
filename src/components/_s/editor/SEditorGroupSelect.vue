@@ -8,7 +8,7 @@
 		height="40"
 		hide-details
 		menu-icon="down"
-		no-data-text="Группы пока не созданы"
+		:no-data-text="$t('software.catalog.noGroups')"
 		class="s-editor-group-select rounded-md overflow-hidden bg-white bg-opacity-2 text-white"
 	>
 		<template #selection="{ internalItem }">

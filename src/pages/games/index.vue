@@ -145,8 +145,10 @@
 meta:
   layout: default
   title: Игры
+  titleKey: navigation.games
   icon: game-controller
   parentTitle: Приложения
+  parentTitleKey: navigation.applications
 </route>
 
 <style scoped lang="scss">

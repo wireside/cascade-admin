@@ -23,7 +23,7 @@
 				size="20"
 				class="opacity-50 mb-2"
 			/>
-			<span class="opacity-50">{{ link ? "Укажите ссылку на изображение" : title }}</span>
+			<span class="opacity-50">{{ link ? $t("software.media.enterImageUrl") : title }}</span>
 			<span v-if="!link" class="opacity-40 mt-1">{{ requirements }}</span>
 		</div>
 
@@ -37,13 +37,13 @@
 		/>
 	</button>
 	<v-dialog v-if="link" v-model="linkDialog" max-width="440">
-		<v-card color="menu" title="Ссылка на изображение">
+		<v-card color="menu" :title="$t('software.media.imageUrl')">
 			<v-form @submit.stop.prevent="saveLink">
 				<v-card-text><v-text-field v-model="draftLink" label="URL" autofocus /></v-card-text>
 				<v-card-actions>
 					<v-spacer />
-					<v-btn @click="linkDialog = false">Отмена</v-btn>
-					<v-btn color="primary" type="submit">Сохранить</v-btn>
+					<v-btn @click="linkDialog = false">{{ $t('software.actions.cancel') }}</v-btn>
+					<v-btn color="primary" type="submit">{{ $t('software.actions.save') }}</v-btn>
 				</v-card-actions>
 			</v-form>
 		</v-card>

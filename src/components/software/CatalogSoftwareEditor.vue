@@ -1,5 +1,5 @@
 <template>
-	<s-editor-layout :title="state.form.name || 'Настройка программы'" tone="orange">
+	<s-editor-layout :title="state.form.name || t('software.appEditor.settings')" tone="orange">
 		<template #form>
 			<div class="d-flex flex-column ga-3">
 				<v-progress-linear v-if="state.loading || loadingGroups" indeterminate />
@@ -59,7 +59,12 @@
 
 	const route = useRoute(), router = useRouter();
 	const { t } = useI18n();
-	const categories = [{ title: "Игры", value: 1 }, { title: "Программы", value: 2 }, { title: "Игры и программы", value: 3 }, { title: "Без категории", value: 0 }];
+	const categories = computed(() => [
+		{ title: t("navigation.games"), value: 1 },
+		{ title: t("navigation.programs"), value: 2 },
+		{ title: t("software.categories.gameAndProgram"), value: 3 },
+		{ title: t("software.categories.none"), value: 0 },
+	]);
 	const programCategory = 2;
 	const model = createSoftwareEditorModel(undefined, programCategory);
 	const { state } = model;

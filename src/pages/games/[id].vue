@@ -1,5 +1,5 @@
 <template>
-	<s-editor-layout :title="state.form.name || 'Настройка игры'" tone="red">
+	<s-editor-layout :title="state.form.name || t('software.gameEditor.settings')" tone="red">
 		<template #form>
 			<v-progress-linear v-if="state.loading || loadingGroups" indeterminate />
 			<v-alert v-if="state.error || groupsError" type="error" variant="tonal" density="compact">{{ t(state.error || groupsError) }}</v-alert>
@@ -7,7 +7,7 @@
 				v-model:group-ids="gameGroupIds" :groups="groups"
 				v-model:cover="state.form.imageUrl" v-model:icon="state.form.logoUrl" v-model:paths="paths"
 				v-model:arguments="state.form.launchArguments" catalog :disabled="state.saving || loadingGroups || Boolean(groupsError)" :steam-available="Boolean(steamResult)"
-				:steam-loading="steamLoading" :steam-message="steamMessage" class="w-100"
+				:steam-loading="steamLoading" :steam-message="steamMessageKey ? t(steamMessageKey) : ''" class="w-100"
 				@import-steam="importSteam" @submit="save">
 				<v-select v-if="chooseOrganization" :model-value="state.form.organizationId" :items="state.organizations"
 					item-title="name" item-value="id" :label="t('software.fields.organization')" :disabled="state.saving"
@@ -46,7 +46,7 @@
 		set: ids => { state.form.groupIds = ids; },
 	});
 	const chooseOrganization = ref(false);
-	const steamResult = ref(null), steamLoading = ref(false), steamMessage = ref("");
+	const steamResult = ref(null), steamLoading = ref(false), steamMessageKey = ref("");
 	const paths = computed({
 		get: () => [state.form.relativePath],
 		set: ([path]) => { state.form.relativePath = path; },
@@ -73,7 +73,7 @@
 
 	watch([() => state.form.name, () => state.ready], ([name, ready], _, onCleanup) => {
 		steamResult.value = null;
-		steamMessage.value = "";
+		steamMessageKey.value = "";
 		steamLoading.value = false;
 		const title = name.trim();
 		if (!ready || !title) return;
@@ -84,8 +84,8 @@
 				const result = await softwareApi.lookupSteam(title, request.signal);
 				if (!request.signal.aborted) steamResult.value = result;
 			} catch (error) {
-				if (!request.signal.aborted) steamMessage.value = t(softwareError(error) === "software.errors.notFound"
-					? "software.steam.noTitleMatch" : softwareError(error));
+				const errorKey = softwareError(error);
+				if (!request.signal.aborted) steamMessageKey.value = errorKey === "software.errors.notFound" ? "software.steam.noTitleMatch" : errorKey;
 			} finally {
 				if (!request.signal.aborted) steamLoading.value = false;
 			}
@@ -109,7 +109,9 @@
 meta:
   layout: default
   title: Настройка игры
+  titleKey: software.gameEditor.settings
   icon: game-controller
   parentTitle: Игры
+  parentTitleKey: navigation.games
   parentRoute: /games/
 </route>

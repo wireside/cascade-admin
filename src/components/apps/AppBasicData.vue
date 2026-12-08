@@ -1,15 +1,15 @@
 <template>
 	<s-editor-section
-		title="Основные данные"
+		:title="$t('software.gameEditor.basic')"
 		class="app-basic-data text-white"
 	>
 		<div class="app-basic-data__block rounded-md bg-white bg-opacity-2 pa-4 pt-3">
-			<div class="app-basic-data__label text-white mb-3">Название приложения</div>
+			<div class="app-basic-data__label text-white mb-3">{{ $t('software.appEditor.name') }}</div>
 			<v-text-field
 				v-model="name"
 				maxlength="50"
 				prepend-inner-icon="magnifying-glass"
-				placeholder="Название приложения"
+				:placeholder="$t('software.appEditor.name')"
 				variant="outlined"
 				hide-details
 				class="app-basic-data__name app-editor-control rounded-md overflow-hidden bg-white bg-opacity-2 text-white"
@@ -21,13 +21,13 @@
 		</div>
 
 		<div class="app-basic-data__block rounded-md bg-white bg-opacity-2 pa-4 pt-3 mt-2">
-			<div class="app-basic-data__label text-white mb-3">Описание приложения</div>
+			<div class="app-basic-data__label text-white mb-3">{{ $t('software.appEditor.description') }}</div>
 			<div class="app-basic-data__description-wrap position-relative rounded-md bg-white bg-opacity-2">
 				<v-textarea
 					v-model="description"
 					:readonly="catalog"
 					maxlength="1000"
-					placeholder="Введите описание"
+					:placeholder="$t('software.gameEditor.descriptionPlaceholder')"
 					no-resize
 					hide-details
 					class="app-basic-data__description text-white"
@@ -49,7 +49,7 @@
 				icon="warning"
 				size="18"
 			/>
-			<span>Вы не создали ни одной группы. Создайте группы, чтобы распределять приложения.</span>
+			<span>{{ $t('software.appEditor.groupsUnavailable') }}</span>
 		</div>
 	</s-editor-section>
 </template>

@@ -1,10 +1,10 @@
 <template>
 	<s-editor-section
-		title="Медиа файлы"
+		:title="$t('software.gameEditor.media')"
 		class="app-media-settings text-white"
 	>
 		<div class="rounded-md bg-white bg-opacity-2 pa-4 pt-0 pb-4 mb-2">
-			<div class="app-media-settings__label text-white mb-3">Иконка приложения</div>
+			<div class="app-media-settings__label text-white mb-3">{{ $t('software.appEditor.icon') }}</div>
 
 			<div class="d-flex align-start ga-2">
 				<v-btn
@@ -24,8 +24,8 @@
 							size="20"
 							class="opacity-50 mb-2"
 						/>
-						<span class="opacity-50">Загрузите обложку</span>
-						<span class="opacity-40 mt-1">16:9 • не более 1 МБ</span>
+						<span class="opacity-50">{{ $t('software.media.uploadCover') }}</span>
+						<span class="opacity-40 mt-1">{{ $t('software.media.coverRequirements') }}</span>
 					</span>
 				</v-btn>
 
@@ -53,7 +53,7 @@
 						<div
 							class="app-media-settings__preview-title position-absolute text-white text-center font-weight-bold text-uppercase"
 						>
-							{{ appName || "Новое приложение" }}
+							{{ appName || t("software.appEditor.untitled") }}
 						</div>
 					</article>
 				</div>
@@ -72,13 +72,13 @@
 		</div>
 
 		<div class="rounded-md bg-white bg-opacity-2 pa-4 pt-0 pb-5">
-			<div class="app-media-settings__label text-white mb-3">{{ catalog ? 'Ссылка на иконку' : 'Или укажите путь к файлу иконки' }}</div>
+			<div class="app-media-settings__label text-white mb-3">{{ t(catalog ? 'software.media.iconUrl' : 'software.appEditor.iconPath') }}</div>
 
 			<v-text-field
 				v-model="iconSource"
 				:disabled="disabled"
 				prepend-inner-icon="folder"
-				:placeholder="catalog ? 'https://…' : 'Укажите путь до файла'"
+				:placeholder="catalog ? 'https://…' : t('software.appEditor.pathPlaceholder')"
 				variant="outlined"
 				hide-details
 				class="s-editor-control rounded-md overflow-hidden bg-white bg-opacity-2 text-white"

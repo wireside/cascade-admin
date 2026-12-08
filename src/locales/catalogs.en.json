@@ -325,6 +325,11 @@
       "other": "Ungrouped"
     },
     "gameEditor": {
+      "removePath": "Remove path",
+      "catalogPathHint": "Enter a path relative to the software directory.",
+      "multiplePathsHint": "You can add up to 3 paths and use Windows environment variables.",
+      "fileFormats": "The path must point to an executable file in one of these formats:",
+      "argumentsPlaceholder": "Enter arguments",
       "cancel": "Cancel",
       "settings": "Game settings",
       "add": "Add game",
@@ -357,8 +362,18 @@
       "preview": "Preview",
       "untitled": "Untitled"
     },
+    "media": {
+      "uploadCover": "Upload cover",
+      "uploadIcon": "Upload icon",
+      "coverRequirements": "16:9 • up to 1 MB",
+      "iconRequirements": "2:3 • up to 300 KB",
+      "iconUrl": "Icon URL",
+      "enterImageUrl": "Enter an image URL",
+      "imageUrl": "Image URL"
+    },
     "categoryHint": "Select Game, Program or both. An empty selection means no category; find these entries with the No category filter.",
     "categories": {
+      "gameAndProgram": "Game and program",
       "all": "All categories",
       "none": "No category",
       "game": "Game",
@@ -436,6 +451,7 @@
       "organizations": "Unable to load the organization list."
     },
     "catalog": {
+      "noGroups": "No groups have been created yet",
       "renameGroup": "Rename group",
       "groupName": "Group name",
       "localGroupName": "The group name is saved in this browser only.",

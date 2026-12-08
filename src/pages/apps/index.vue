@@ -143,8 +143,10 @@
 meta:
   layout: default
   title: Программы
+  titleKey: navigation.programs
   icon: four-leaf-clover
   parentTitle: Приложения
+  parentTitleKey: navigation.applications
 </route>
 
 <style scoped lang="scss">

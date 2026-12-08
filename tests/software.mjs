@@ -125,6 +125,7 @@ const bundle = await rolldown({
 				export { createSoftwareEditorModel } from '@/composables/useSoftwareEditor';
 				${catalogueUi ? `export { default as CataloguePage } from '@/pages/${section}/index.vue';
 					export { default as CatalogueGroup } from '@/components/${section}/${groupComponent}.vue';
+					export { default as CatalogueToolbar } from '@/components/${section}/${programsUi ? "AppsToolbar" : "GamesToolbar"}.vue';
 					export { deviceOperationsI18n as i18n } from '@/plugins/deviceOperationsI18n';` : ""}
 				${appIconUi ? `export { default as AppMediaSettings } from '@/components/apps/AppMediaSettings.vue';
 					export { deviceOperationsI18n as i18n } from '@/plugins/deviceOperationsI18n';` : ""}
@@ -184,10 +185,10 @@ if (catalogueUi || appIconUi || appGroupsUi) {
 		c.deviceCatalog.locationId = "active-club";
 		c.deviceCatalog.locations = [{ id: "active-club", organizationId: "other" }];
 		for (const name of ["AppEditForm", "AppBasicData", "SEditorGroupSelect"]) app.component(name, c[name]);
-		app.component("SEditorLayout", { setup: (_, { slots }) => () => h("main", slots.form?.()) });
+		app.component("SEditorLayout", { setup: (_, { attrs, slots }) => () => h("main", attrs, slots.form?.()) });
 	}
 	if (catalogueUi) app.component(groupComponent, c.CatalogueGroup);
-	for (const name of ["GamesToolbar", "AppsToolbar", "VBtn", "VIcon", "VImg", "SBadge", "SCollapse", "SDragHandle", "VRow", "VCol", "VCard",
+	for (const name of ["VBtn", "VIcon", "VImg", "SBadge", "SCollapse", "SDragHandle", "VRow", "VCol", "VCard",
 		"VCardText", "VCardActions", "VSpacer", "VAlert", "VProgressLinear", "VTextField", "VSelect", "VSkeletonLoader", "VSheet", "SEditorSection",
 		"VForm", "VTextarea", "AppMediaSettings", "SEditorLaunchSettings", "VExpansionPanels", "VExpansionPanel", "VExpansionPanelText"]) {
 		if (appGroupsUi && name === "VExpansionPanelText") {
@@ -197,6 +198,10 @@ if (catalogueUi || appIconUi || appGroupsUi) {
 		app.component(name, { inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(name, attrs, slots.default?.()) });
 	}
 	app.component("VDialog", { props: ["modelValue"], setup: (props, { slots }) => () => props.modelValue ? h("dialog", slots.default?.()) : null });
+	if (catalogueUi) app.component(programsUi ? "AppsToolbar" : "GamesToolbar", {
+		inheritAttrs: false,
+		setup: (_, { attrs }) => () => h(programsUi ? "AppsToolbar" : "GamesToolbar", attrs, [h(c.CatalogueToolbar, attrs)]),
+	});
 	const rootNode = node("root");
 	const descendants = item => [item, ...item.children.flatMap(descendants)];
 	const text = item => descendants(item).filter(child => child.type !== "comment").map(child => child.text).join(" ");
@@ -205,6 +210,18 @@ if (catalogueUi || appIconUi || appGroupsUi) {
 	const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(setImmediate); };
 	app.mount(rootNode);
 	try {
+		if (catalogueUi || appGroupsUi) {
+			const english = appGroupsUi ? "Application name" : programsUi ? "Add application" : "Add game";
+			const russian = appGroupsUi ? "Название приложения" : programsUi ? "Добавить приложение" : "Добавить игру";
+			c.i18n.global.locale.value = "en";
+			await settle();
+			assert.ok(text(rootNode).includes(english), english);
+			c.i18n.global.locale.value = "ru";
+			await settle();
+			assert.ok(text(rootNode).includes(russian), russian);
+			if (appGroupsUi) assert.ok(find(item => item.type === "main" && item.props.title === "Second program").length);
+			else assert.ok(text(rootNode).includes("Real software"));
+		}
 		if (appIconUi) {
 			const picker = find(item => item.type === "input" && item.props.type === "file")[0];
 			assert.ok(picker, "The catalogue editor must provide a file picker");

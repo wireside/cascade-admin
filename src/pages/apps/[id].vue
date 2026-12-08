@@ -6,7 +6,9 @@
 meta:
   layout: default
   title: Настройка программы
+  titleKey: software.appEditor.settings
   icon: four-leaf-clover
   parentTitle: Программы
+  parentTitleKey: navigation.programs
   parentRoute: /apps/
 </route>

@@ -1,10 +1,10 @@
 <template>
 	<s-editor-section
-		title="Настройки ярлыка"
+		:title="$t('software.gameEditor.shortcut')"
 		class="s-editor-launch-settings text-white"
 	>
 		<div class="rounded-md bg-white bg-opacity-2 pa-4 pt-3">
-			<div class="s-editor-launch-settings__label text-white mb-3">Путь к файлам</div>
+			<div class="s-editor-launch-settings__label text-white mb-3">{{ $t('software.gameEditor.path') }}</div>
 
 			<div class="d-flex flex-column ga-1">
 				<div
@@ -16,7 +16,7 @@
 						:model-value="path"
 						@update:model-value="updatePath(index, $event)"
 						prepend-inner-icon="folder"
-						placeholder="Укажите путь до файла"
+						:placeholder="$t('software.appEditor.pathPlaceholder')"
 						variant="outlined"
 						hide-details
 						class="s-editor-control rounded-md overflow-hidden bg-white bg-opacity-2 text-white"
@@ -26,7 +26,7 @@
 						v-if="!catalog"
 						:color="index === 0 ? 'primary' : 'red'"
 						:disabled="index === 0 && paths.length >= maxPaths"
-						:aria-label="index === 0 ? 'Добавить путь' : 'Удалить путь'"
+						:aria-label="$t(index === 0 ? 'software.gameEditor.addPath' : 'software.gameEditor.removePath')"
 						:class="`bg-opacity-20 text-${index === 0 ? 'primary' : 'red'}`"
 						icon
 						variant="flat"
@@ -53,20 +53,20 @@
 					class="flex-shrink-0"
 				/>
 				<p>
-					{{ catalog ? "Укажите путь относительно каталога программ." : "Вы можете добавить до 3 путей и использовать переменные среды окружения Windows." }}
+					{{ $t(catalog ? "software.gameEditor.catalogPathHint" : "software.gameEditor.multiplePathsHint") }}
 					<br />
-					Путь должен вести к исполняемому файлу в форматах
+					{{ $t('software.gameEditor.fileFormats') }}
 					<span class="text-primary">.exe .lnk .bat .cmd .url</span>
 				</p>
 			</div>
 		</div>
 
 		<div class="rounded-md bg-white bg-opacity-2 pa-4 pt-3 mt-2">
-			<div class="s-editor-launch-settings__label text-white mb-3">Аргумент командной строки</div>
+			<div class="s-editor-launch-settings__label text-white mb-3">{{ $t('software.gameEditor.arguments') }}</div>
 			<v-text-field
 				v-model="launchArguments"
 				prepend-inner-icon="terminal"
-				placeholder="Введите аргументы"
+				:placeholder="$t('software.gameEditor.argumentsPlaceholder')"
 				variant="outlined"
 				hide-details
 				class="s-editor-control rounded-md overflow-hidden bg-white bg-opacity-2 text-white"
@@ -80,7 +80,7 @@
 					color="primary"
 					size="16"
 				/>
-				<span class="s-editor-launch-settings__administrator">Запускать от имени администратора</span>
+				<span class="s-editor-launch-settings__administrator">{{ $t('software.gameEditor.administrator') }}</span>
 			</div>
 			<s-switch
 				v-model="runAsAdministrator"

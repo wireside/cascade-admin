@@ -62,7 +62,7 @@
 
 				<s-drag-handle
 					size="34"
-					aria-label="Изменить порядок группы"
+					:aria-label="$t('software.catalog.reorderGroup')"
 					class="bg-white bg-opacity-5"
 					@dragstart.stop="startGroupDrag"
 					@dragend.stop="endGroupDrag"
@@ -119,7 +119,7 @@
 									v-show="hoveredGameId === getGameId(game) || isSelected(game) || draggedGameId === getGameId(game)"
 									color="background"
 									size="32"
-									aria-label="Изменить порядок игры"
+									:aria-label="$t('software.catalog.reorderGame')"
 									class="games-group__card-drag-button bg-opacity-80 position-absolute"
 									@click.stop
 									@dblclick.stop
