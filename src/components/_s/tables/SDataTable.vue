@@ -54,7 +54,7 @@
 							rounded="md"
 							size="16"
 							:class="selectedRowCount ? 'text-on-primary' : 'text-white opacity-40'"
-							:aria-label="allRowsSelected ? 'Снять выделение со всех строк' : 'Выделить все строки'"
+							:aria-label="$t(allRowsSelected ? 'common.table.unselectAll' : 'common.table.selectAll')"
 							@click.stop="toggleAllSelection"
 						>
 							<v-icon
@@ -127,7 +127,7 @@
 									rounded="lg"
 									size="16"
 									:class="isSelected(rowId) ? selectedButtonTextClass : 'text-white opacity-50'"
-									:aria-label="isSelected(rowId) ? 'Снять выделение со строки' : 'Выделить строку'"
+								:aria-label="$t(isSelected(rowId) ? 'common.table.unselect' : 'common.table.select')"
 									@click.stop="toggleRowSelection(row, rowId)"
 								>
 									<v-icon

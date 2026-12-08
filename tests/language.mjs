@@ -103,8 +103,8 @@ assert.match(markup, /Русский/);
 assert.deepEqual(select.props.items.map(item => item.value), ["en", "ru"]);
 assert.equal(select.props.modelValue, expected);
 if (dashboard) {
-	const renderDashboard = async (clubMap = false) => {
-		globalThis.languageTestRoute = clubMap ? { path: "/club-map", meta: { title: "Карта клуба" } } : undefined;
+	const renderDashboard = async route => {
+		globalThis.languageTestRoute = route;
 		const page = createSSRApp(compiled.Layout);
 		page.use(compiled.i18n);
 		for (const name of ["VMain", "VNavigationDrawer", "VBtn", "VIcon", "VSpacer", "VMenu", "VRow", "VCol", "SBadge", "SFinanceTile",
@@ -112,7 +112,7 @@ if (dashboard) {
 			"VSkeletonLoader", "SDashboardPanel", "SSearchBar", "RouterLink", "NavMenu", "ProfileMenu"]) {
 			page.component(name, { setup: (_, { attrs, slots }) => () => h("div", attrs, slots.default?.()) });
 		}
-		page.component("RouterView", { setup: (_, { slots }) => () => clubMap
+		page.component("RouterView", { setup: (_, { slots }) => () => route?.path === "/club-map"
 			? slots.default({ Component: h(compiled.ClubLayoutToolbar, { activeTool: { mode: "select" } }) }) : [
 			slots.default({ Component: compiled.Summary }), h(compiled.DevicesToolbar),
 		] });
@@ -124,10 +124,13 @@ if (dashboard) {
 	assert.match(english, /label="Revenue"/);
 	assert.match(english, />Devices<.*All devices/s);
 	assert.match(english, />Edit</);
-	const englishMap = await renderDashboard(true);
+	const clubMapRoute = { path: "/club-map", meta: { title: "Карта клуба" } };
+	const clientsRoute = { path: "/clients", meta: { titleKey: "clients.title", parentTitleKey: "clients.title" } };
+	const englishMap = await renderDashboard(clubMapRoute);
 	assert.match(englishMap, />Club map</);
 	assert.match(englishMap, /title="Select item"/);
 	assert.match(englishMap, /title="Straight wall"/);
+	assert.equal(((await renderDashboard(clientsRoute)).match(/>Clients</g) ?? []).length, 2);
 	assert.deepEqual(compiled.deviceStatus({ online: false }), { label: "Powered off", tone: "secondary" });
 	assert.equal(compiled.deviceDisks([{ capacityGb: 128, freeGb: 64 }])[0].caption, "64 GB free of 128 GB");
 	assert.doesNotMatch(english, /Дашборд|Выручка/);
@@ -136,10 +139,11 @@ if (dashboard) {
 	assert.equal((russian.match(/>Дашборд</g) ?? []).length, 2);
 	assert.match(russian, /label="Выручка"/);
 	assert.match(russian, />Устройства<.*Все устройства/s);
-	const russianMap = await renderDashboard(true);
+	const russianMap = await renderDashboard(clubMapRoute);
 	assert.match(russianMap, />Карта клуба</);
 	assert.match(russianMap, /title="Выбор элемента"/);
 	assert.match(russianMap, /title="Прямая стена"/);
+	assert.equal(((await renderDashboard(clientsRoute)).match(/>Клиенты</g) ?? []).length, 2);
 	assert.deepEqual(compiled.deviceStatus({ online: false }), { label: "Выключен", tone: "secondary" });
 	assert.deepEqual([0, 1, 2, 5, 21].map(count => compiled.i18n.global.t("devices.deviceCount", count)),
 		["0 устройств", "1 устройство", "2 устройства", "5 устройств", "21 устройство"]);

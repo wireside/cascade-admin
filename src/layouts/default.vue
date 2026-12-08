@@ -113,8 +113,9 @@
 		}
 	});
 	const isCompact = $computed(() => !lgAndUp.value);
-	const pageTitle = $computed(() => ({ "/": t("navigation.dashboard"), "/devices": t("navigation.devices"), "/club-map": t("navigation.clubMap") })[route.path] || route.meta.title);
-	const branchName = $computed(() => route.meta.parentTitle || t("navigation.dashboard"));
+	const pageTitle = $computed(() => route.meta.titleKey ? t(route.meta.titleKey)
+		: ({ "/": t("navigation.dashboard"), "/devices": t("navigation.devices"), "/club-map": t("navigation.clubMap") })[route.path] || route.meta.title);
+	const branchName = $computed(() => route.meta.parentTitleKey ? t(route.meta.parentTitleKey) : route.meta.parentTitle || t("navigation.dashboard"));
 	const parentRoute = $computed(() => route.meta.parentRoute);
 	watch(
 		() => route.path,

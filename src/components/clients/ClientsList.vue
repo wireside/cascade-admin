@@ -48,6 +48,7 @@
 					<div class="d-flex align-center ga-1">
 						<v-btn
 							icon="chevron-left"
+							:aria-label="t('clients.previousPage')"
 							variant="text"
 							color="white"
 							size="32"
@@ -72,6 +73,8 @@
 								rounded="md"
 								size="32"
 								:class="item === currentPage ? 'text-background' : 'text-white opacity-50'"
+									:aria-label="t('common.pagination.page', { page: item })"
+									:aria-current="item === currentPage ? 'page' : undefined"
 								@click="setPage(item)"
 							>
 								{{ item }}
@@ -80,6 +83,7 @@
 
 						<v-btn
 							icon="right"
+							:aria-label="t('clients.nextPage')"
 							variant="text"
 							color="white"
 							size="32"
@@ -98,7 +102,7 @@
 	import { useI18n } from "vue-i18n";
 	import { useClientsCatalog } from "@/composables/useClientsCatalog";
 	import { useClientDeposit } from "@/composables/useClientDeposit";
-	const { t } = useI18n();
+	const { t, locale } = useI18n();
 	const catalog = useClientsCatalog();
 	const deposit = useClientDeposit();
 
@@ -161,7 +165,7 @@
 
 	function formatMoney(value, withCurrency = true) {
 		return (
-			new Intl.NumberFormat("ru-RU", {
+			new Intl.NumberFormat(locale.value, {
 				minimumFractionDigits: 2,
 				maximumFractionDigits: 2,
 			}).format(value) + (withCurrency ? "₽" : "")

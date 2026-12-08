@@ -105,8 +105,10 @@ if (actionsUi) {
 	for (const name of ["VBtn", "VIcon", "VAlert", "SBadge", "SSearchBar", "SStatus", "ClientBalanceDialog"]) {
 		app.component(name, { inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(name, attrs, slots.default?.()) });
 	}
-	app.component("SDataTable", { inheritAttrs: false, setup: (_, { attrs, slots }) => () =>
-		h("table", attrs, attrs.rows.slice(0, 2).flatMap(row => slots["cell-status"]({ value: row.status }))) });
+	app.component("SDataTable", { inheritAttrs: false, setup: (_, { attrs, slots }) => () => h("table", attrs, [
+		...attrs.rows.slice(0, 2).flatMap(row => slots["cell-status"]({ value: row.status })),
+		...slots.footer({ page: 1, totalPages: 5, setPage() {}, previousPage() {}, nextPage() {} }),
+	]) });
 	const view = node("root");
 	const find = (type, item = view) => [...(item.type === type ? [item] : []), ...item.children.flatMap(child => find(type, child))];
 	const addButton = () => find("VBtn").find(item => item.children.some(child => child.text.includes(i18n.global.t("clients.addToGroup"))));
@@ -131,6 +133,16 @@ if (actionsUi) {
 		await settle();
 		assert.equal(find("VAlert").length, 0);
 		assert.deepEqual(find("SStatus").map(item => [item.props.label, item.props.tone]), [["Активен", "success"], ["Активен", "success"]]);
+		assert.equal(table.props.rows[1].deposit.label, "2,50");
+		i18n.global.locale.value = "en";
+		await settle();
+		assert.equal(table.props.rows[1].deposit.label, "2.50");
+		assert.equal(table.props.columns.find(column => column.key === "deposit").label, "Deposit");
+		assert.deepEqual(find("SStatus").map(item => item.props.label), ["Active", "Active"]);
+		assert.ok(addButton(), "Changing language should preserve the selected client");
+		assert.ok(find("VBtn").some(item => item.props["aria-label"] === "Next page"));
+		assert.ok(find("VBtn").some(item => item.props["aria-label"] === "Page 1" && item.props["aria-current"] === "page"));
+		assert.equal(requests.length, requestCount);
 	} finally { app.unmount(); }
 } else if (["http-error", "network-error", "retry", "invalid-response"].includes(scenario)) {
 	assert.equal(catalog.state.errorKey, "clients.errors.load");
