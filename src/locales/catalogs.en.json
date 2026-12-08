@@ -564,6 +564,11 @@
       }
     },
     "dayTypes": {
+      "presets": {
+        "weekends": "Weekends",
+        "new-year-holidays": "New Year holidays",
+        "public-holidays": "Public holidays"
+      },
       "title": "Day types",
       "add": "Add type",
       "failed": "Unable to load day types",

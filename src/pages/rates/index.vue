@@ -23,10 +23,12 @@
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
 	import { computed, ref } from "vue";
 	import { useRoute, useRouter } from "vue-router";
 	import { useDayTypesStore } from "@/store/dayTypes";
 
+	const { t } = useI18n();
 	const dayTypesStore = useDayTypesStore();
 
 	const route = useRoute(), router = useRouter();
@@ -41,7 +43,7 @@
 
 	const addDayType = () => {
 		dayTypesStore.addDayType({
-			name: "Без названия",
+			name: t("rates.dayTypes.unnamed"),
 			color: "#8D5CFC",
 			discount: 0,
 			schedule: {
@@ -64,5 +66,6 @@
 meta:
   layout: default
   title: Тарифы
+  titleKey: rates.title
   icon: game-controller
 </route>

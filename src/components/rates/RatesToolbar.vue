@@ -23,11 +23,13 @@
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
+	const { t } = useI18n();
 	defineProps({ disabled: Boolean });
 	const activeView = defineModel({ type: String, default: "calendar" });
 	const emit = defineEmits(["add-type", "add-rate"]);
 
-	const addButtonLabel = $computed(() => (activeView.value === "calendar" ? "Добавить тип" : "Добавить тариф"));
+	const addButtonLabel = $computed(() => (activeView.value === "calendar" ? t("rates.dayTypes.add") : t("rates.actions.add")));
 
 	const addItem = () => {
 		emit(activeView.value === "calendar" ? "add-type" : "add-rate");

@@ -66,6 +66,11 @@ const MOCK_DAY_TYPES = [
 	},
 ];
 
+export function getDayTypeName(dayType, translate) {
+	const preset = MOCK_DAY_TYPES.find(({ id, name }) => id === dayType.id && name === dayType.name);
+	return preset ? translate(`rates.dayTypes.presets.${preset.id}`) : dayType.name;
+}
+
 let generatedId = 0;
 
 function createDayTypeId() {

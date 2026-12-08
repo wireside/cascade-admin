@@ -82,6 +82,7 @@
     "getCurrentInstance": true,
     "getCurrentScope": true,
     "getCurrentWatcher": true,
+    "getDayTypeName": true,
     "groupColors": true,
     "groupGames": true,
     "groupPrograms": true,

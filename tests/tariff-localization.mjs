@@ -185,7 +185,12 @@ try {
 		const page = mount(c.RatesPage, {}, router);
 		const toggle = () => page.find(n => n.type === "VBtnToggle")[0];
 		assert.equal(toggle().props.modelValue, "calendar", "Opening /rates must select the day calendar");
-		assert.ok(page.text().includes("Календарь дней"), "The page must render the calendar");
+		assert.ok(page.text().includes("Day calendar"), "The calendar tab and heading must be in English");
+		assert.ok(page.text().includes("Tariffs"));
+		assert.ok(page.text().includes("Day types"));
+		await nextTick();
+		await nextTick();
+		assert.ok(page.text().includes("Weekends"));
 		assert.equal(requests.length, 0, "Opening the calendar must not load the tariff catalog");
 
 		const selectView = async (view) => {
@@ -199,7 +204,7 @@ try {
 		await selectView("rates");
 		assert.equal(router.currentRoute.value.query.view, "rates");
 		assert.equal(toggle().props.modelValue, "rates");
-		assert.ok(page.text().includes("Добавить тариф"));
+		assert.ok(page.text().includes("Add tariff"));
 		await new Promise(setImmediate);
 		assert.ok(page.text().includes(tariff.name), "The explicit tariff view must load the catalog");
 		await router.push("/rates?view=calendar");
@@ -213,13 +218,21 @@ try {
 		const view = mount(c.RatesMonthCalendar, { year: 2026, month: 0, showYearControls: true });
 		const row = mount(c.RatesDayTypeRow, { dayType: { id: "custom", name: "Мой тип", color: "#ffffff", schedule: { weekdays: [1], dates: [] } }, daysCount: 7 });
 		const toolbar = mount(c.RatesToolbar);
-		assert.ok(view.text().includes("Январь")); assert.ok(view.text().includes("Пн"));
-		assert.ok(view.find(n => n.props["aria-label"] === "1 января 2026 г.").length);
+		assert.ok(view.text().includes("January")); assert.ok(view.text().includes("Mon"));
+		assert.ok(view.find(n => n.props["aria-label"] === "January 1, 2026").length);
+		assert.ok(view.find(n => n.props["aria-label"] === "Previous year").length);
 		assert.ok(row.text().includes("Мой тип"));
-		assert.ok(toolbar.text().includes("Добавить тип"));
+		assert.ok(row.text().includes("Days: 7"));
+		assert.ok(row.find(n => n.props["aria-label"] === "Remove Mon from day type “Мой тип”").length);
+		assert.ok(toolbar.text().includes("Add type"));
 		await locale("ru"); assert.ok(view.text().includes("Январь")); assert.ok(view.text().includes("Пн"));
+		assert.equal(toggle().props.modelValue, "calendar");
+		assert.ok(page.text().includes("Календарь дней"));
+		assert.ok(page.text().includes("Типы дней"));
+		assert.ok(page.text().includes("Выходные дни"));
 		assert.ok(view.find(n => n.props["aria-label"] === "1 января 2026 г.").length);
 		assert.ok(row.text().includes("Мой тип"));
+		assert.ok(row.text().includes("Дней: 7"));
 		assert.ok(toolbar.text().includes("Добавить тип"));
 	}
 	console.log(`PASS tariff_localization_${scenario}`);

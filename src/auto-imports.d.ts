@@ -77,6 +77,7 @@ declare global {
   const getCurrentScope: typeof import('vue').getCurrentScope
   const getCurrentWatcher: typeof import('vue').getCurrentWatcher
   const getCustomGameGroups: typeof import('./helpers/gameGroups.js').getCustomGameGroups
+  const getDayTypeName: typeof import('./store/dayTypes.js').getDayTypeName
   const getGameGenre: typeof import('./helpers/gameGenres.js').getGameGenre
   const getGameGroup: typeof import('./helpers/gameGroups.js').getGameGroup
   const groupColors: typeof import('./store/devices.js').groupColors
@@ -457,6 +458,7 @@ declare module 'vue' {
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
     readonly getCurrentWatcher: UnwrapRef<typeof import('vue')['getCurrentWatcher']>
+    readonly getDayTypeName: UnwrapRef<typeof import('./store/dayTypes.js')['getDayTypeName']>
     readonly groupColors: UnwrapRef<typeof import('./store/devices.js')['groupColors']>
     readonly groupGames: UnwrapRef<typeof import('./helpers/gameGroups.js')['groupGames']>
     readonly groupPrograms: UnwrapRef<typeof import('./helpers/gameGroups.js')['groupPrograms']>
