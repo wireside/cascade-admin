@@ -5,8 +5,12 @@ import catalogEn from "@/locales/catalogs.en.json";
 import catalogRu from "@/locales/catalogs.ru.json";
 
 const price = { maximumFractionDigits: 2 };
+const russianPlural = new Intl.PluralRules("ru");
 export const deviceOperationsI18n = createI18n({
 	legacy: false, locale: "ru", fallbackLocale: "en",
 	messages: { en: { ...en, ...catalogEn }, ru: { ...ru, ...catalogRu } },
 	numberFormats: { ru: { price }, en: { price } },
+	pluralRules: { ru: (count, choices, fallback) => choices === 3
+		? ["one", "few", "many"].indexOf(russianPlural.select(count))
+		: fallback(count, choices) },
 });

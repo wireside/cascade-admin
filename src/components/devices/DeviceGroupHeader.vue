@@ -8,7 +8,7 @@
 					v-model="draft"
 					:aria-invalid="Boolean(error)"
 					:aria-describedby="`group-hint-${group.id}`"
-					aria-label="Название группы"
+					:aria-label="t('devices.groupName')"
 					maxlength="32"
 					class="device-group-header__input"
 					@keydown.enter.prevent="save"
@@ -20,7 +20,7 @@
 					color="primary"
 					variant="text"
 					class="device-group-header__control"
-					aria-label="Сохранить название"
+					:aria-label="t('devices.saveName')"
 					@mousedown.prevent
 					@click="save"
 				>
@@ -31,20 +31,20 @@
 					size="28"
 					color="caption"
 					variant="text"
-					aria-label="Отменить переименование"
+					:aria-label="t('devices.cancelRename')"
 					@mousedown.prevent
 					@click="cancel"
 				>
 					<v-icon icon="close" size="16" />
 				</v-btn>
 				<span :id="`group-hint-${group.id}`" :class="error ? 'text-red' : 'text-caption-color'" class="device-group-header__hint" aria-live="polite">
-					{{ error || "Enter — сохранить · Esc — отменить" }}
+					{{ t(error || "devices.renameHint") }}
 				</span>
 			</div>
 			<template v-else>
 				<span class="device-group-header__name font-weight-semibold text-truncate" :title="group.title" @dblclick="beginRename">{{ group.title }}</span>
-				<v-btn v-if="editable" icon="pencil" size="28" variant="text" color="caption" class="device-group-header__icon-btn" aria-label="Переименовать группу" @click="beginRename" />
-				<span class="device-group-header__meta text-caption-color">{{ formatDeviceCount(group.devices.length) }}<span v-if="editing && sessionCount"> · {{ formatSessionCount(sessionCount) }}</span></span>
+				<v-btn v-if="editable" icon="pencil" size="28" variant="text" color="caption" class="device-group-header__icon-btn" :aria-label="$t('devices.renameGroup')" @click="beginRename" />
+				<span class="device-group-header__meta text-caption-color">{{ t("devices.deviceCount", group.devices.length) }}<span v-if="editing && sessionCount"> · {{ t("devices.sessionCount", sessionCount) }}</span></span>
 			</template>
 		</div>
 		<div class="d-flex align-center ga-2">
@@ -57,7 +57,7 @@
 					<device-power-items @action="emit('power', $event)" />
 				</v-list>
 			</v-menu>
-			<v-btn :icon="collapsed ? 'right' : 'down'" :aria-expanded="!collapsed" size="28" class="device-group-header__control device-group-header__icon-btn" aria-label="Свернуть или раскрыть группу" @click="emit('toggle')" />
+			<v-btn :icon="collapsed ? 'right' : 'down'" :aria-expanded="!collapsed" size="28" class="device-group-header__control device-group-header__icon-btn" :aria-label="$t('devices.toggleGroup')" @click="emit('toggle')" />
 		</div>
 	</div>
 </template>
@@ -66,7 +66,7 @@
 	import { useI18n } from "vue-i18n";
 	import DevicePowerItems from "@/components/devices/DevicePowerItems.vue";
 	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
-	import { formatDeviceCount, formatSessionCount, hasDeviceSession } from "@/utils/device";
+	import { hasDeviceSession } from "@/utils/device";
 	import { UNGROUPED_COLOR, UNGROUPED_ID } from "@/store/devices";
 
 	const props = defineProps({

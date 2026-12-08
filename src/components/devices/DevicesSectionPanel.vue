@@ -3,7 +3,7 @@
 		v-if="!loading && !devicesStore.error && !sections.length"
 		class="pa-8 text-center text-secondary"
 	>
-		Устройств по выбранному фильтру нет
+		{{ $t('devices.empty') }}
 	</div>
 	<div
 		v-for="section in sections"
@@ -68,7 +68,7 @@
 							color="secondary"
 							size="28"
 							class="devices-section__actions"
-							aria-label="Действия с устройством"
+							:aria-label="t('devices.actions')"
 							@click.stop="openRowMenu(section.id, { event: $event, row })"
 						/>
 					</template>
@@ -76,7 +76,7 @@
 						<div v-if="deviceBooking(row)?.time" class="upcoming-bookings bg-menu px-2 py-1 text-white">
 							<div class="d-flex align-center ga-2 text-content-secondary">
 								<v-icon icon="calendar-check" size="16" />
-								Ближайшее бронирование
+								{{ $t('devices.upcomingBooking') }}
 							</div>
 							<div class="d-flex align-center ga-2 flex-wrap">
 								<span class="text-secondary">{{ deviceBooking(row).date }}</span>
@@ -106,6 +106,7 @@
 </template>
 
 <script setup>
+	import { deviceOperationsI18n as i18n } from "@/plugins/deviceOperationsI18n";
 	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 	import { deviceBooking, deviceClientName, deviceStatus, deviceText, deviceTime, matchesDeviceFilter } from "@/utils/device";
 	import { deviceGroupTitle, UNGROUPED_ID } from "@/store/devices";
@@ -117,6 +118,7 @@
 	const emit = defineEmits(["selection-change", "show-details", "device-action", "group-power"]);
 
 	const devicesStore = useDeviceCatalogStore();
+	const { t } = i18n.global;
 
 	const selectedRowsByBootcamp = $ref({});
 	const collapsedByBootcamp = $ref({});
@@ -146,14 +148,14 @@
 		devicesStore.bootcamps
 			.map((bootcamp) => ({
 				...bootcamp,
-				title: deviceGroupTitle(bootcamp),
+				title: bootcamp.id === UNGROUPED_ID ? t("devices.ungrouped") : deviceGroupTitle(bootcamp),
 				rows: bootcamp.devices
 					.map((device, index) => ({ device, number: index + 1 }))
 					.filter(({ device }) => matchesDeviceFilter(device, props.filter))
 					.map(({ device, number }) => ({
 						...device,
 						number,
-						name: deviceText(device.name) || "Без названия",
+						name: deviceText(device.name) || t("devices.unnamed"),
 						status: deviceStatus(device),
 						client: deviceClientName(device),
 						tariff: deviceText(device.tariff ?? device.session?.tariff),
@@ -165,18 +167,18 @@
 			.filter((section) => section.rows.length || (props.filter === "all" && section.id !== UNGROUPED_ID))
 	);
 
-	const columns = [
+	const columns = $computed(() => [
 		{ key: "number", label: "№", width: 40, align: "start", sortable: false },
-		{ key: "name", label: "Название", strong: true, align: "start", sortable: false },
-		{ key: "status", label: "Статус", width: 120, align: "start" },
-		{ key: "booking", label: "Бронь", width: 144, align: "start", sortable: false },
-		{ key: "client", label: "Клиент", align: "start", sortable: false },
-		{ key: "tariff", label: "Тариф", align: "start", sortable: false },
-		{ key: "start", label: "Начало", width: 104, align: "end" },
-		{ key: "end", label: "Окончание", width: 96, align: "end", sortable: false },
-		{ key: "app", label: "Приложение", align: "start", sortable: false },
+		{ key: "name", label: t("devices.name"), strong: true, align: "start", sortable: false },
+		{ key: "status", label: t("devices.status"), width: 120, align: "start" },
+		{ key: "booking", label: t("devices.reservation"), width: 144, align: "start", sortable: false },
+		{ key: "client", label: t("common.searchClient"), align: "start", sortable: false },
+		{ key: "tariff", label: t("devices.tariff"), align: "start", sortable: false },
+		{ key: "start", label: t("devices.start"), width: 104, align: "end" },
+		{ key: "end", label: t("devices.end"), width: 96, align: "end", sortable: false },
+		{ key: "app", label: t("devices.app"), align: "start", sortable: false },
 		{ key: "actions", label: "", width: 48, align: "end", sortable: false },
-	];
+	]);
 
 	const onSelectionChange = (bootcampId, rows) => {
 		selectedRowsByBootcamp[bootcampId] = rows;

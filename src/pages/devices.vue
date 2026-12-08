@@ -2,12 +2,12 @@
 	<div class="d-flex flex-column ga-4">
 		<teleport v-if="clubSelectorTarget && store.locations.length" :to="clubSelectorTarget">
 			<v-select :model-value="store.locationId" :items="store.locations" item-title="title" item-value="id"
-				label="Клуб" density="compact" hide-details :disabled="store.loading || store.saving || formOpen || actionOpen || sessionDevice || powerSelection"
+				:label="t('devices.club')" density="compact" hide-details :disabled="store.loading || store.saving || formOpen || actionOpen || sessionDevice || powerSelection"
 				@update:model-value="selectClub" />
 		</teleport>
 		<v-alert v-if="store.error && !formOpen && !actionOpen" type="error" variant="tonal" density="compact" closable @click:close="store.error = ''">
-			{{ store.error }}
-			<v-btn variant="text" size="small" @click="store.initialize()">Обновить</v-btn>
+			{{ t(store.error) }}
+			<v-btn variant="text" size="small" @click="store.initialize()">{{ $t('diagnostics.refresh') }}</v-btn>
 		</v-alert>
 		<v-progress-linear v-if="store.loading" indeterminate />
 		<v-alert v-if="store.centralLoginRequired" type="info" variant="tonal" density="compact">
@@ -53,28 +53,28 @@
 		<v-dialog v-model="formOpen" :persistent="store.saving" max-width="440">
 			<v-card color="menu" rounded="xl">
 				<v-form @submit.prevent="submitForm">
-					<v-card-title>{{ formKind === "group" ? "Создать группу" : "Добавить устройство" }}</v-card-title>
+					<v-card-title>{{ t(formKind === "group" ? "devices.createGroup" : "devices.addDevice") }}</v-card-title>
 					<v-card-text>
-						<v-alert v-if="store.error" type="error" variant="tonal" density="compact" class="mb-3">{{ store.error }}</v-alert>
+						<v-alert v-if="store.error" type="error" variant="tonal" density="compact" class="mb-3">{{ t(store.error) }}</v-alert>
 						<v-select v-if="formKind === 'device'" v-model="fingerprint" :items="store.unregisteredClients"
-							item-title="clientName" item-value="fingerprint" label="Подключённое устройство"
+							item-title="clientName" item-value="fingerprint" :label="$t('devices.connectedDevice')"
 							@update:model-value="selectClient" />
 						<v-text-field
 							v-model="name"
-							:label="formKind === 'group' ? 'Название группы' : 'Название устройства'"
+							:label="t(formKind === 'group' ? 'devices.groupName' : 'devices.deviceName')"
 							:maxlength="formKind === 'group' ? 32 : 64"
-							:error-messages="formKind === 'group' && name ? groupNameError : []"
+							:error-messages="formKind === 'group' && name && groupNameError ? t(groupNameError) : []"
 							autofocus
 						/>
 						<template v-if="formKind === 'device'">
-							<v-select v-model="groupId" :items="groupOptions" label="Группа" />
+							<v-select v-model="groupId" :items="groupOptions" :label="$t('devices.group')" />
 						</template>
 					</v-card-text>
 					<v-card-actions>
 						<v-spacer />
-						<v-btn variant="text" @click="formOpen = false">Отмена</v-btn>
+						<v-btn variant="text" @click="formOpen = false">{{ $t('power.cancel') }}</v-btn>
 						<v-btn :disabled="!canSubmit" :loading="store.saving" color="primary" class="text-on-primary" type="submit">
-							{{ formKind === "group" ? "Создать" : "Добавить" }}
+							{{ t(formKind === "group" ? "devices.create" : "devices.add") }}
 						</v-btn>
 					</v-card-actions>
 				</v-form>
@@ -88,35 +88,35 @@
 			@after-enter="actionKind === 'remove-device' && cancelDeviceRemoval?.$el.focus()"
 		>
 			<v-card v-if="actionKind === 'remove-device'" class="devices-page__confirm">
-				<h2 class="devices-page__confirm-title ma-0">Удалить устройство «{{ actionDevice?.name }}»?</h2>
-				<p class="text-content-secondary ma-0">Данные устройства будут удалены.</p>
-				<v-alert v-if="store.error" type="error" variant="tonal" density="compact">{{ store.error }}</v-alert>
+				<h2 class="devices-page__confirm-title ma-0">{{ t("devices.removeTitle", { name: actionDevice?.name }) }}</h2>
+				<p class="text-content-secondary ma-0">{{ $t('devices.removeHint') }}</p>
+				<v-alert v-if="store.error" type="error" variant="tonal" density="compact">{{ t(store.error) }}</v-alert>
 				<div class="devices-page__confirm-actions">
-					<v-btn ref="cancelDeviceRemoval" height="36" class="devices-page__subtle-button" @click="actionOpen = false">Отмена</v-btn>
-					<v-btn prepend-icon="trash" color="red" height="36" class="text-device-ink" :loading="store.saving" @click="submitDeviceAction">Удалить устройство</v-btn>
+					<v-btn ref="cancelDeviceRemoval" height="36" class="devices-page__subtle-button" @click="actionOpen = false">{{ $t('power.cancel') }}</v-btn>
+					<v-btn prepend-icon="trash" color="red" height="36" class="text-device-ink" :loading="store.saving" @click="submitDeviceAction">{{ $t('devices.remove') }}</v-btn>
 				</div>
 			</v-card>
 			<v-card v-else color="menu" rounded="xl">
 				<v-form @submit.prevent="submitDeviceAction">
-					<v-card-title>{{ deviceActions[actionKind] }}</v-card-title>
+					<v-card-title>{{ t(deviceActions[actionKind]) }}</v-card-title>
 					<v-card-text>
-						<v-alert v-if="store.error" type="error" variant="tonal" density="compact" class="mb-3">{{ store.error }}</v-alert>
-						<v-text-field v-if="actionKind === 'booking'" v-model="actionValue" type="time" label="Время бронирования" />
+						<v-alert v-if="store.error" type="error" variant="tonal" density="compact" class="mb-3">{{ t(store.error) }}</v-alert>
+						<v-text-field v-if="actionKind === 'booking'" v-model="actionValue" type="time" :label="$t('devices.bookingTime')" />
 						<template v-else-if="actionKind === 'rename'">
-							<v-text-field :model-value="actionDevice?.name" label="Старое имя" readonly />
-							<v-text-field v-model="actionValue" label="Новое имя" maxlength="64" autofocus />
+							<v-text-field :model-value="actionDevice?.name" :label="$t('devices.oldName')" readonly />
+							<v-text-field v-model="actionValue" :label="$t('devices.newName')" maxlength="64" autofocus />
 						</template>
 						<template v-else>
-							<v-select v-model="targetClub" :items="store.locations" item-title="title" item-value="id" label="Клуб"
+							<v-select v-model="targetClub" :items="store.locations" item-title="title" item-value="id" :label="$t('devices.club')"
 								:disabled="store.saving" />
-							<v-select v-model="targetZone" :items="moveGroups" label="Группа" :loading="loadingZones"
+							<v-select v-model="targetZone" :items="moveGroups" :label="$t('devices.group')" :loading="loadingZones"
 								:disabled="loadingZones || store.saving" />
 						</template>
 					</v-card-text>
 					<v-card-actions>
 						<v-spacer />
-						<v-btn autofocus variant="text" @click="actionOpen = false">Отмена</v-btn>
-						<v-btn :disabled="!canSaveAction" :loading="store.saving" color="primary" class="text-on-primary" type="submit">Сохранить</v-btn>
+						<v-btn autofocus variant="text" @click="actionOpen = false">{{ $t('power.cancel') }}</v-btn>
+						<v-btn :disabled="!canSaveAction" :loading="store.saving" color="primary" class="text-on-primary" type="submit">{{ $t('devices.save') }}</v-btn>
 					</v-card-actions>
 				</v-form>
 			</v-card>
@@ -170,7 +170,7 @@ meta:
 	const groupNameError = $computed(() => store.validateGroupTitle(name));
 	const canSubmit = $computed(() => formKind === "group" ? !groupNameError : Boolean(fingerprint && name.trim()));
 	const groupOptions = $computed(() => [
-		{ title: "Без группы", value: UNGROUPED_ID },
+		{ title: t("devices.ungrouped"), value: UNGROUPED_ID },
 		...store.bootcamps.filter(group => group.id !== UNGROUPED_ID).map(group => ({ title: deviceGroupTitle(group), value: group.id })),
 	]);
 	let actionOpen = $ref(false);
@@ -183,9 +183,9 @@ meta:
 	let loadingZones = $ref(false);
 	let zonesReady = $ref(false);
 	const actionDevice = $computed(() => store.getDeviceById(actionDeviceId));
-	const deviceActions = { booking: "Бронирование", rename: "Переименование", move: "Переместить устройство", "remove-device": "Удалить устройство" };
+	const deviceActions = { booking: "devices.booking", rename: "devices.rename", move: "devices.moveDevice", "remove-device": "devices.remove" };
 	const moveGroups = $computed(() => [
-		{ title: "Без группы", value: UNGROUPED_ID },
+		{ title: t("devices.ungrouped"), value: UNGROUPED_ID },
 		...targetZones.map(zone => ({ title: zone.name, value: zone.id })),
 	]);
 	const canSaveAction = $computed(() => {
@@ -327,7 +327,7 @@ meta:
 				zonesReady = true;
 			}
 		} catch {
-			if (current) store.error = "Не удалось загрузить группы клуба.";
+			if (current) store.error = "devices.loadGroupsFailed";
 		} finally {
 			if (current) loadingZones = false;
 		}
@@ -353,7 +353,7 @@ meta:
 		const request = new AbortController();
 		onCleanup(() => request.abort());
 		store.loadDetails(id, request.signal).catch(() => {
-			if (!request.signal.aborted) store.error = "Не удалось загрузить информацию о ПК.";
+			if (!request.signal.aborted) store.error = "devices.loadDetailsFailed";
 		});
 	});
 </script>

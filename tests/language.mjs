@@ -46,10 +46,12 @@ const build = async () => {
 					export { configureCentralClient } from "@/../tests/central-client-test";
 					export { getAdminIndex, postAuthLogin } from "@/client/sdk.gen";
 					${dashboard ? `export { default as Layout } from "@/layouts/default.vue";
+						export { default as DevicesToolbar } from "@/components/devices/DevicesToolbar.vue";
+						export { deviceStatus, deviceDisks } from "@/utils/device";
 						export { default as Summary } from "@/components/dashboard/DashboardSummaryMetrics.vue";` : ""}
 				`;
 				if (id === "vuetify") return "export const useDisplay = () => ({ lgAndUp: { value: true } });";
-				if (id === "@/store/deviceCatalog") return "export const useDeviceCatalogStore = () => ({});";
+				if (id === "@/store/deviceCatalog") return "export const useDeviceCatalogStore = () => ({ bootcamps: [], devices: [] });";
 			},
 			transform(source, id) {
 				if (!id.endsWith(".vue")) return;
@@ -107,18 +109,28 @@ if (dashboard) {
 			"VSheet", "VList", "VListItem", "VSkeletonLoader", "SDashboardPanel", "SSearchBar", "RouterLink", "NavMenu", "ProfileMenu"]) {
 			page.component(name, { setup: (_, { attrs, slots }) => () => h("div", attrs, slots.default?.()) });
 		}
-		page.component("RouterView", { setup: (_, { slots }) => () => slots.default({ Component: compiled.Summary }) });
+		page.component("RouterView", { setup: (_, { slots }) => () => [
+			slots.default({ Component: compiled.Summary }), h(compiled.DevicesToolbar),
+		] });
 		return renderToString(page);
 	};
 	const english = await renderDashboard();
 	assert.equal((english.match(/>Dashboard</g) ?? []).length, 2);
 	assert.match(english, /placeholder="Client"/);
 	assert.match(english, /label="Revenue"/);
+	assert.match(english, />Devices<.*All devices/s);
+	assert.match(english, />Edit</);
+	assert.deepEqual(compiled.deviceStatus({ online: false }), { label: "Powered off", tone: "secondary" });
+	assert.equal(compiled.deviceDisks([{ capacityGb: 128, freeGb: 64 }])[0].caption, "64 GB free of 128 GB");
 	assert.doesNotMatch(english, /Дашборд|Выручка/);
 	select.choose("ru");
 	const russian = await renderDashboard();
 	assert.equal((russian.match(/>Дашборд</g) ?? []).length, 2);
 	assert.match(russian, /label="Выручка"/);
+	assert.match(russian, />Устройства<.*Все устройства/s);
+	assert.deepEqual(compiled.deviceStatus({ online: false }), { label: "Выключен", tone: "secondary" });
+	assert.deepEqual([0, 1, 2, 5, 21].map(count => compiled.i18n.global.t("devices.deviceCount", count)),
+		["0 устройств", "1 устройство", "2 устройства", "5 устройств", "21 устройство"]);
 }
 await compiled.postAuthLogin({ body: { phone: "test@example.test", password: "password" } });
 assert.equal(requests.at(-1).language, null, "The SDK must not select the language of backend message codes");

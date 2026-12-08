@@ -29,7 +29,7 @@
 						{{ branchName }}
 					</router-link>
 					<span class="text-muted">/</span>
-					<span class="py-1 text-truncate">{{ route.path === "/" ? t("navigation.dashboard") : route.meta.title }}</span>
+					<span class="py-1 text-truncate">{{ pageTitle }}</span>
 				</div>
 				<span v-if="showClubContext && catalog.mode" role="status" class="d-inline-flex align-center ga-1 text-caption text-no-wrap">
 					<span class="default-layout__connection-dot" :class="`bg-${modeColors[catalog.mode]}`" aria-hidden="true" />
@@ -113,6 +113,7 @@
 		}
 	});
 	const isCompact = $computed(() => !lgAndUp.value);
+	const pageTitle = $computed(() => ({ "/": t("navigation.dashboard"), "/devices": t("navigation.devices") })[route.path] || route.meta.title);
 	const branchName = $computed(() => route.meta.parentTitle || t("navigation.dashboard"));
 	const parentRoute = $computed(() => route.meta.parentRoute);
 	watch(

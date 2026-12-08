@@ -6,7 +6,7 @@
 				@update:model-value="catalog.loadLocation($event)" />
 		</teleport>
 		<v-alert v-if="catalog.error || mapError" type="error" variant="tonal" density="compact">
-			{{ catalog.error || t(`clubMap.${mapError}`) }}
+			{{ catalog.error ? t(catalog.error) : t(`clubMap.${mapError}`) }}
 		</v-alert>
 		<v-alert v-if="catalog.centralLoginRequired" type="info" variant="tonal" density="compact">
 			{{ t('connection.signIn') }}

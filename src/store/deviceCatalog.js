@@ -11,16 +11,16 @@ const bookingTimePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
 const describeModules = modules => modules?.map(({ name, bytes }) =>
 	[name, Number.isFinite(bytes) ? capacity.format(bytes / gib) + " ГБ" : ""].filter(Boolean).join(" · ")).filter(Boolean).join("\n");
 const operationError = error => ({
-	"OfflineSession.OperatorDenied": "Нет доступа к клубу",
-	grantRequired: "Для резервного режима войдите в аккаунт.",
-	conflict: "Состояние изменилось. Обновите список устройств.",
-	adminUnavailable: "Не удалось выполнить запрос к Admin.",
+	"OfflineSession.OperatorDenied": "devices.clubDenied",
+	grantRequired: "devices.grantRequired",
+	conflict: "devices.conflict",
+	adminUnavailable: "devices.adminUnavailable",
 })[error?.message] || ({
-	401: "Войдите в аккаунт, чтобы открыть устройства.",
-	403: "Нет доступа к клубу",
-	404: "Объект не найден. Обновите список устройств.",
-	409: "Изменение конфликтует с текущими данными. Обновите список устройств.",
-})[error?.status ?? error?.statusCode] || "Не удалось выполнить запрос.";
+	401: "devices.unauthorized",
+	403: "devices.clubDenied",
+	404: "devices.notFound",
+	409: "devices.dataConflict",
+})[error?.status ?? error?.statusCode] || "devices.requestFailed";
 
 export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 	const locations = ref([]), locationId = ref(""), zones = ref([]), records = ref([]), connections = ref(null);
@@ -86,7 +86,7 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 			localBookings.value = updated;
 			return true;
 		} catch {
-			error.value = "Не удалось сохранить бронь в браузере.";
+			error.value = "devices.bookingSaveFailed";
 			return false;
 		}
 	}
@@ -96,10 +96,10 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 	}
 	function validateGroupTitle(title, excludedId) {
 		const name = title.trim();
-		if (!name) return "Введите название группы";
-		if (name.length > 32) return "Максимум 32 символа";
+		if (!name) return "devices.groupRequired";
+		if (name.length > 32) return "devices.groupTooLong";
 		return name.toLowerCase() === "без группы" || zones.value.some(zone => zone.id !== excludedId && zone.name.toLowerCase() === name.toLowerCase())
-			? "Такая группа уже есть" : "";
+			? "devices.groupDuplicate" : "";
 	}
 
 	async function initialize() {
@@ -245,7 +245,9 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 			clientServiceVersion: clientServiceVersion ?? record.clientServiceVersion,
 			processor: hardware?.processor,
 			memory: describeModules(hardware?.rams),
+			rams: hardware?.rams,
 			gpu: describeModules(hardware?.gpus),
+			gpus: hardware?.gpus,
 			disks: hardware?.disks?.map(({ name, totalBytes, freeBytes }) => ({ name, capacityGb: totalBytes / gib, freeGb: freeBytes / gib })),
 			network: { ip, mac: /^[\da-f]{12}$/i.test(mac) ? mac.toUpperCase().match(/../g).join(":") : mac },
 		});
