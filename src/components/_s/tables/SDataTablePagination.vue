@@ -2,7 +2,7 @@
 	<div class="s-data-table-pagination d-flex align-center ga-1">
 		<v-btn
 			:disabled="page <= 1"
-			aria-label="Предыдущая страница"
+			:aria-label="$t('common.pagination.previous')"
 			icon="chevron-left"
 			variant="text"
 			color="white"
@@ -27,7 +27,7 @@
 				:color="item === page ? tone : 'white'"
 				:class="item === page ? 'text-background' : 'text-white opacity-50'"
 				:aria-current="item === page ? 'page' : undefined"
-				:aria-label="`Страница ${item}`"
+				:aria-label="$t('common.pagination.page', { page: item })"
 				rounded="md"
 				size="36"
 				@click="setPage(item)"
@@ -38,7 +38,7 @@
 
 		<v-btn
 			:disabled="page >= totalPages"
-			aria-label="Следующая страница"
+			:aria-label="$t('common.pagination.next')"
 			icon="right"
 			variant="text"
 			color="white"

@@ -459,6 +459,45 @@
     },
     "loadMore": "Load more"
   },
+  "payments": {
+    "search": "Search payments",
+    "reset": "Reset payment filters",
+    "details": "Details",
+    "columns": {
+      "number": "Number",
+      "dateTime": "Date and time",
+      "status": "Status",
+      "category": "Category",
+      "guest": "Guest",
+      "method": "Payment method",
+      "amount": "Amount"
+    },
+    "status": {
+      "received": "Received",
+      "refunded": "Refunded",
+      "cancelled": "Cancelled"
+    },
+    "positions": "Receipt items",
+    "total": "Total",
+    "receipt": "Payment #{number}",
+    "quantity": "Quantity: {quantity}",
+    "cancelled": "Payment cancelled",
+    "cancel": "Cancel payment",
+    "categories": {
+      "goods": "Goods",
+      "services": "Services",
+      "tariffs": "Tariffs"
+    },
+    "methods": {
+      "card": "Card",
+      "cash": "Cash"
+    },
+    "demoProducts": {
+      "chickenMushroomRoti": "Chicken and mushroom roti",
+      "bootcampPass": "Bootcamp, 3 hours",
+      "chickenBbqSalad": "BBQ chicken salad"
+    }
+  },
   "rates": {
     "title": "Tariffs",
     "calendar": {

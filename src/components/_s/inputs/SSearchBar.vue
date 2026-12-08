@@ -35,7 +35,7 @@
 					v-if="model"
 					type="button"
 					class="s-search-bar__clear d-inline-flex align-center justify-center pa-0 mr-1"
-					aria-label="Очистить поиск"
+					:aria-label="$t('common.clearSearch')"
 					@click="clear"
 				>
 					<v-icon

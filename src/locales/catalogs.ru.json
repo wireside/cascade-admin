@@ -459,6 +459,45 @@
     },
     "loadMore": "Загрузить ещё"
   },
+  "payments": {
+    "search": "Поиск платежей",
+    "reset": "Сбросить фильтры платежей",
+    "details": "Детализация",
+    "columns": {
+      "number": "Номер",
+      "dateTime": "Дата и время",
+      "status": "Статус",
+      "category": "Категория",
+      "guest": "Гость",
+      "method": "Способ оплаты",
+      "amount": "Сумма"
+    },
+    "status": {
+      "received": "Получен",
+      "refunded": "Возвращён",
+      "cancelled": "Отменён"
+    },
+    "positions": "Позиции в чеке",
+    "total": "Итого",
+    "receipt": "Платеж №{number}",
+    "quantity": "Кол-во: {quantity}",
+    "cancelled": "Платеж отменён",
+    "cancel": "Отменить платеж",
+    "categories": {
+      "goods": "Товары",
+      "services": "Услуги",
+      "tariffs": "Тарифы"
+    },
+    "methods": {
+      "card": "Карта",
+      "cash": "Наличные"
+    },
+    "demoProducts": {
+      "chickenMushroomRoti": "Ротти с курицей и грибами",
+      "bootcampPass": "Буткемп 3 часа",
+      "chickenBbqSalad": "Салат Куриный BBQ"
+    }
+  },
   "rates": {
     "title": "Тарифы",
     "calendar": {
