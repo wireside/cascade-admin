@@ -1,5 +1,6 @@
 <template>
 	<v-menu
+		v-if="authStore.isAuthenticated"
 		:offset="[5, 0]"
 		class="profile-menu"
 		location="bottom end"
@@ -22,7 +23,7 @@
 								src="../../assets/images/profile-avatar.png"
 							/>
 						</v-avatar>
-						<span>{{ user?.userName || "Киллов Ян" }}</span>
+						<span>{{ user?.userName }}</span>
 					</div>
 					<v-icon
 						icon="down"
@@ -175,36 +176,24 @@
 	const user = $computed(() => authStore?.user);
 
 	const accountsList = $computed(() => {
-		if (user) {
-			return [
-				{ name: user?.userName, userName: user?.userName, phone: user?.phone },
-				{
-					name: "Алексей Федоренко",
-					userName: "alexeykillov",
-					phone: "+7 (999) 999-67-67",
-					role: "Кассир",
-				},
-			];
-		}
-
+		if (!user) return [];
 		return [
+			{ name: user.userName, userName: user.userName, phone: user.phone },
 			{
-				name: "Киллов Ян",
-				userName: "hatekilla",
+				name: "Алексей Федоренко",
+				userName: "alexeykillov",
 				phone: "+7 (999) 999-67-67",
-			},
-			{
-				name: "Алексей Топоров",
-				userName: "alexeytopor",
-				phone: "+7 (888) 999-67-67",
 				role: "Кассир",
 			},
 		];
 	});
 
 	async function logout() {
-		await authStore.logout();
-		await router.replace("/auth");
+		try {
+			await authStore.logout();
+		} finally {
+			await router.replace("/auth");
+		}
 	}
 </script>
 

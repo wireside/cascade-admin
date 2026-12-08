@@ -8,7 +8,11 @@ const router = createRouter({
 	routes: setupLayouts(generatedRoutes),
 });
 
-router.beforeEach(() => useAuthStore().bootstrap());
+router.beforeEach(async to => {
+	const auth = useAuthStore();
+	await auth.bootstrap();
+	if (to.path !== "/auth" && !auth.isAuthenticated) return { path: "/auth", replace: true };
+});
 
 // Workaround for https://github.com/vitejs/vite/issues/11804
 router.onError((err, to) => {

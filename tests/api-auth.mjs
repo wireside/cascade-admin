@@ -9,10 +9,11 @@ import { disposePinia } from "pinia";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scenario = process.argv[2];
-const scenarios = ["saved-token", "login-switch", "confirm-switch", "logout", "logout-error", "clear-session", "public-auth", "anonymous", "restore-cached", "expired-cached", "retry-restore", "profile-logout", "profile-logout-error", "auth-home-login", "auth-home-email", "auth-home-confirmation", "auth-home-restored", "admin-login", "admin-restore", "admin-no-fallback-on-denial", "admin-prepare-after-login"];
+const scenarios = ["saved-token", "login-switch", "confirm-switch", "logout", "logout-error", "clear-session", "public-auth", "anonymous", "restore-cached", "expired-cached", "retry-restore", "profile-logout", "profile-logout-error", "profile-logout-device", "auth-home-login", "auth-home-email", "auth-home-confirmation", "auth-home-restored", "admin-login", "admin-restore", "admin-no-fallback-on-denial", "admin-prepare-after-login"];
 assert.ok(scenarios.includes(scenario), `Unknown scenario: ${scenario}`);
 
 const authHomeScenario = scenario.startsWith("auth-home-");
+const logoutOnDevices = scenario === "profile-logout-device";
 const loginFormScenario = ["auth-home-login", "auth-home-email"].includes(scenario);
 const values = new Map(scenario === "anonymous" || scenario.startsWith("admin-") ? [] : [["auth-token", "previous-user-token"]]);
 if (scenario.endsWith("-cached")) values.set("auth-user", JSON.stringify({ id: "cached-user" }));
@@ -87,13 +88,14 @@ globalThis.fetch = async (input, init) => {
 const bundle = await rolldown({
 	input: "auth-test-entry",
 	platform: "node",
-	external: ["vue", "vue-i18n", "pinia", "@pinia/colada"],
+	external: ["vue", "vue-i18n", "pinia", "@pinia/colada", "vue-router-real"],
 	resolve: { alias: { "@": path.join(root, "src") } },
 	plugins: [{
 		name: "auth-test-entry",
 		resolveId(id) {
 			if (id === "auth-test-entry") return id;
 			if (id === "vue-router") return "test-profile-router";
+			if (id === "virtual:generated-layouts" || id === "~pages") return id;
 			if (id === "vuetify/labs/rules") return "test-rules";
 			if (id === "@/plugins") return "test-app-plugins";
 			if (id === "./App.vue") return "test-app";
@@ -111,7 +113,13 @@ const bundle = await rolldown({
 				${loginFormScenario ? 'export { default as AuthForm } from "@/components/forms/AuthForm.vue";' : ""}
 				${authHomeScenario ? 'export { default as AuthPage } from "@/pages/auth.vue";' : ""}
 				${scenario.startsWith("profile-logout") ? 'export { default as ProfileMenu } from "@/components/menus/ProfileMenu.vue";' : ""}
+				${logoutOnDevices ? 'export { default as router } from "@/router/index.js";' : ""}
 			`;
+			if (id === "virtual:generated-layouts") return "export const setupLayouts = routes => routes;";
+			if (id === "~pages") return 'export default ["/", "/auth", "/devices", "/test"].map(path => ({ path, component: {} }));';
+			if (id === "test-profile-router" && logoutOnDevices) return `
+				export { createRouter, createMemoryHistory as createWebHistory } from "vue-router-real";
+				export const useRouter = () => globalThis.testProfileRouter;`;
 			if (id === "test-profile-router") return "export const useRouter = () => globalThis.testProfileRouter; export const useRoute = () => ({ query: {} });";
 			if (id === "test-rules") return "export const useRules = () => ({});";
 			if (id === "test-auth-asset") return 'export default "";';
@@ -132,6 +140,7 @@ const bundle = await rolldown({
 			`;
 		},
 		transform(code, id) {
+			if (id.replaceAll("\\", "/").endsWith("/src/router/index.js")) return code.replace("import.meta.env.BASE_URL", '"/"');
 			if (id.endsWith("offlineAdmin.js")) return code.replace("import.meta.env?.VITE_OFFLINE_ADMIN_URL", JSON.stringify(scenario.startsWith("admin-") ? "http://127.0.0.1:5246" : ""));
 			if (/[/\\](ProfileMenu|auth|AuthForm)\.vue$/.test(id)) {
 				const source = transformVueSFC(code, id)?.code ?? code;
@@ -145,9 +154,9 @@ const bundle = await rolldown({
 		},
 	}],
 });
-const { output } = await bundle.generate({ format: "esm", paths: (id) => import.meta.resolve(id) });
+const { output } = await bundle.generate({ format: "esm", paths: (id) => import.meta.resolve(id === "vue-router-real" ? "vue-router" : id) });
 await bundle.close();
-const { sdk, appContext, startupRequest, useAuthStore, ProfileMenu, AuthPage, AuthForm } = await import(`data:text/javascript;base64,${Buffer.from(output[0].code).toString("base64")}`);
+const { sdk, appContext, startupRequest, useAuthStore, ProfileMenu, AuthPage, AuthForm, router } = await import(`data:text/javascript;base64,${Buffer.from(output[0].code).toString("base64")}`);
 const store = appContext.runWithContext(() => useAuthStore());
 const expectLastAuthorization = (expected) => assert.equal(requests.at(-1)?.authorization, expected, "The request must use the current session token");
 
@@ -216,6 +225,22 @@ try {
 		assert.equal(requests.at(-1).headers.get("X-Test"), "preserved");
 		await sdk.getAuthMe();
 		expectLastAuthorization("Bearer next-user-token");
+	} else if (logoutOnDevices) {
+		appContext.use(router);
+		globalThis.testProfileRouter = router;
+		await router.push("/devices");
+		assert.equal(router.currentRoute.value.path, "/devices");
+		assert.equal(store.isAuthenticated, true);
+		const menu = appContext.runWithContext(() => ProfileMenu.setup({}, { expose() {} }));
+		await menu.logout();
+		assert.equal(router.currentRoute.value.path, "/auth");
+		assert.equal(store.isAuthenticated, false);
+		assert.equal(store.user, null);
+		assert.equal(values.has("auth-token"), false);
+		for (const path of ["/devices", "/test", "/"]) {
+			await router.push(path);
+			assert.equal(router.currentRoute.value.path, "/auth", `Signed-out navigation must block ${path}`);
+		}
 	} else if (["logout", "logout-error", "profile-logout", "profile-logout-error"].includes(scenario)) {
 		if (ProfileMenu) {
 			const menu = appContext.runWithContext(() => ProfileMenu.setup({}, { expose() {} }));
