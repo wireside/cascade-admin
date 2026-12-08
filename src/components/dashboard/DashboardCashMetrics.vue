@@ -22,7 +22,7 @@
 					:key="item.label"
 					cols="12"
 				>
-					<s-finance-tile v-bind="item" />
+					<s-finance-tile v-bind="item" :label="$t(item.label)" />
 				</v-col>
 			</v-row>
 		</template>
@@ -31,8 +31,8 @@
 
 <script setup>
 	const cashMetrics = [
-		{ label: "Наличных в кассе", value: "100 614", icon: "money", tone: "primary" },
-		{ label: "На начало смены", value: "96 584", icon: "arrows-clockwise", tone: "primary" },
+		{ label: "dashboard.cashOnHand", value: "100 614", icon: "money", tone: "primary" },
+		{ label: "dashboard.openingCash", value: "96 584", icon: "arrows-clockwise", tone: "primary" },
 	];
 
 	const testStore = useTestStore();

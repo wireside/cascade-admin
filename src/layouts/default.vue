@@ -18,7 +18,7 @@
 					variant="text"
 					color="white"
 					size="28"
-					aria-label="Переключить навигацию"
+					:aria-label="t('navigation.toggle')"
 					@click="navOpen = !navOpen"
 				/>
 				<div class="d-flex align-center ga-2 text-no-wrap overflow-hidden">
@@ -29,7 +29,7 @@
 						{{ branchName }}
 					</router-link>
 					<span class="text-muted">/</span>
-					<span class="py-1 text-truncate">{{ route.meta.title }}</span>
+					<span class="py-1 text-truncate">{{ route.path === "/" ? t("navigation.dashboard") : route.meta.title }}</span>
 				</div>
 				<span v-if="showClubContext && catalog.mode" role="status" class="d-inline-flex align-center ga-1 text-caption text-no-wrap">
 					<span class="default-layout__connection-dot" :class="`bg-${modeColors[catalog.mode]}`" aria-hidden="true" />
@@ -40,7 +40,7 @@
 				<s-search-bar
 					ref="headerSearch"
 					v-model="searchQuery"
-					placeholder="Клиент"
+					:placeholder="t('common.searchClient')"
 					class="default-layout__search"
 					height="40"
 					width="320"
@@ -54,23 +54,23 @@
 								variant="text"
 								color="white"
 								size="28"
-								aria-label="Уведомления"
+								:aria-label="t('navigation.notifications')"
 							/>
 						</template>
 						<v-sheet
 							class="pa-5"
 							width="280"
 						>
-							<div class="font-weight-semibold mb-2">Уведомления</div>
-							<div class="text-secondary">Новых уведомлений нет</div>
+							<div class="font-weight-semibold mb-2">{{ t("navigation.notifications") }}</div>
+							<div class="text-secondary">{{ t("navigation.noNotifications") }}</div>
 						</v-sheet>
 					</v-menu>
 					<v-menu location="bottom end">
 						<template #activator="{ props }">
-							<v-btn v-bind="props" icon="gear" variant="text" color="white" size="28" aria-label="Настройки" />
+							<v-btn v-bind="props" icon="gear" variant="text" color="white" size="28" :aria-label="t('navigation.settings')" />
 						</template>
 						<v-list class="pa-2">
-							<v-list-item title="Тёмная тема" prepend-icon="check" />
+							<v-list-item :title="t('navigation.darkTheme')" prepend-icon="check" />
 						</v-list>
 					</v-menu>
 					<profile-menu />
@@ -113,7 +113,7 @@
 		}
 	});
 	const isCompact = $computed(() => !lgAndUp.value);
-	const branchName = $computed(() => route.meta.parentTitle || "Дашборд");
+	const branchName = $computed(() => route.meta.parentTitle || t("navigation.dashboard"));
 	const parentRoute = $computed(() => route.meta.parentRoute);
 	watch(
 		() => route.path,

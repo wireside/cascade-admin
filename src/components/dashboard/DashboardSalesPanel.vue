@@ -1,6 +1,6 @@
 <template>
 	<s-dashboard-panel
-		title="Продажи"
+		:title="$t('dashboard.sales')"
 		icon="clock-counter-clockwise"
 	>
 		<template #header-action>
@@ -20,7 +20,7 @@
 					class="rounded-md"
 					variant="plain"
 				>
-					{{ tab }}
+					{{ $t(tab) }}
 				</v-btn>
 			</v-btn-toggle>
 		</template>
@@ -35,19 +35,21 @@
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
+	const { t } = useI18n();
 	const testStore = useTestStore();
 
-	let activeSalesTab = $ref("Товары");
+	let activeSalesTab = $ref("dashboard.products");
 
 	const loading = $computed(() => testStore.loading);
 
-	const salesTabs = ["Товары", "Тарифы", "Услуги"];
+	const salesTabs = ["dashboard.products", "rates.title", "dashboard.services"];
 
-	const salesColumnsConfig = [
-		{ key: "name", label: "Никнейм", width: { maxChars: 22 }, strong: true },
-		{ key: "quantity", label: "Количество", width: { maxChars: 10 } },
-		{ key: "amount", label: "Стоимость", width: { maxChars: 10 } },
-	];
+	const salesColumnsConfig = computed(() => [
+		{ key: "name", label: t("dashboard.nickname"), width: { maxChars: 22 }, strong: true },
+		{ key: "quantity", label: t("dashboard.quantity"), width: { maxChars: 10 } },
+		{ key: "amount", label: t("dashboard.cost"), width: { maxChars: 10 } },
+	]);
 	const salesRows = [
 		{ name: "Monster Rio Punch", quantity: "3", amount: "375 ₽" },
 		{ name: "Adrenaline Extra 0,449", quantity: "2", amount: "205 ₽" },

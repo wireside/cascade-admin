@@ -1,6 +1,6 @@
 <template>
 	<s-dashboard-panel
-		title="Активные клиенты"
+		:title="$t('clients.active')"
 		icon="lightning"
 		width="752"
 	>
@@ -21,7 +21,7 @@
 					class="rounded-md"
 					variant="plain"
 				>
-					{{ tab }}
+					{{ $t(tab) }}
 				</v-btn>
 			</v-btn-toggle>
 		</template>
@@ -36,26 +36,29 @@
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
+	const { t, locale } = useI18n();
 	const testStore = useTestStore();
 
-	let activeClientTab = $ref("День");
+	let activeClientTab = $ref("dashboard.period.day");
 
 	const loading = computed(() => testStore.loading);
 
-	const clientTabs = ["День", "Неделя"];
-	const clientColumns = [
-		{ key: "nickname", label: "Никнейм", width: { maxChars: 18 }, strong: true },
-		{ key: "spent", label: "Траты", width: { maxChars: 12 } },
-		{ key: "hours", label: "Всего часов", width: { maxChars: 12 } },
-		{ key: "lastVisit", label: "Посл. посещение", width: { maxChars: 16 } },
-	];
-	const clientRows = [
-		{ nickname: "hatekilla", spent: "1 372 ₽", hours: "> 1 ч.", lastVisit: "22 февр. 2026" },
-		{ nickname: "hatekilla", spent: "1 372 ₽", hours: "> 1 ч.", lastVisit: "22 февр. 2026" },
-		{ nickname: "hatekilla", spent: "1 372 ₽", hours: "> 1 ч.", lastVisit: "22 февр. 2026" },
-		{ nickname: "hatekilla", spent: "1 372 ₽", hours: "> 1 ч.", lastVisit: "22 февр. 2026" },
-		{ nickname: "hatekilla", spent: "1 372 ₽", hours: "> 1 ч.", lastVisit: "22 февр. 2026" },
-	];
+	const clientTabs = ["dashboard.period.day", "dashboard.period.week"];
+	const clientColumns = computed(() => [
+		{ key: "nickname", label: t("dashboard.nickname"), width: { maxChars: 18 }, strong: true },
+		{ key: "spent", label: t("dashboard.spent"), width: { maxChars: 12 } },
+		{ key: "hours", label: t("dashboard.totalHours"), width: { maxChars: 12 } },
+		{ key: "lastVisit", label: t("dashboard.lastVisit"), width: { maxChars: 16 } },
+	]);
+	const lastVisit = computed(() => new Intl.DateTimeFormat(locale.value, { day: "numeric", month: "short", year: "numeric" }).format(new Date(2026, 1, 22)));
+	const clientRows = computed(() => [
+		{ nickname: "hatekilla", spent: "1 372 ₽", hours: t("dashboard.hoursAbove", { count: 1 }), lastVisit: lastVisit.value },
+		{ nickname: "hatekilla", spent: "1 372 ₽", hours: t("dashboard.hoursAbove", { count: 1 }), lastVisit: lastVisit.value },
+		{ nickname: "hatekilla", spent: "1 372 ₽", hours: t("dashboard.hoursAbove", { count: 1 }), lastVisit: lastVisit.value },
+		{ nickname: "hatekilla", spent: "1 372 ₽", hours: t("dashboard.hoursAbove", { count: 1 }), lastVisit: lastVisit.value },
+		{ nickname: "hatekilla", spent: "1 372 ₽", hours: t("dashboard.hoursAbove", { count: 1 }), lastVisit: lastVisit.value },
+	]);
 </script>
 
 <style scoped lang="scss">

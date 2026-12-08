@@ -1,6 +1,6 @@
 <template>
 	<s-dashboard-panel
-		title="Аналитика"
+		:title="$t('dashboard.analytics')"
 		icon="chart-bar"
 		class="analitycs-panel"
 		width="368"
@@ -72,7 +72,7 @@
 									:color="series.color"
 									size="8"
 								/>
-								<span class="analitycs-panel__label font-weight-regular">{{ series.label }}</span>
+								<span class="analitycs-panel__label font-weight-regular">{{ $t(series.label) }}</span>
 							</div>
 							<div
 								:class="series.delta.startsWith('-') ? 'bg-error text-error' : 'bg-primary text-primary'"
@@ -94,6 +94,8 @@
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
+	const { t, locale } = useI18n();
 	import { computed } from "vue";
 	import VChart from "vue-echarts";
 	import { LineChart } from "echarts/charts";
@@ -121,16 +123,17 @@
 
 	const testStore = useTestStore();
 	const analyticsSeries = [
-		{ label: "Клиенты", color: "#abf43e", values: [28, 20, 33] },
-		{ label: "Товары", color: "#257ff9", values: [40, 49, 18] },
-		{ label: "Услуги", color: "#f39c36", values: [24, 30, 26] },
+		{ label: "clients.title", color: "#abf43e", values: [28, 20, 33] },
+		{ label: "dashboard.products", color: "#257ff9", values: [40, 49, 18] },
+		{ label: "dashboard.services", color: "#f39c36", values: [24, 30, 26] },
 	];
 	const analyticsSummary = [
-		{ label: "Клиенты", color: "#abf43e", delta: "+ 3%" },
-		{ label: "Товары", color: "#257ff9", delta: "- 20%" },
-		{ label: "Услуги", color: "#f39c36", delta: "+ 3%" },
+		{ label: "clients.title", color: "#abf43e", delta: "+ 3%" },
+		{ label: "dashboard.products", color: "#257ff9", delta: "- 20%" },
+		{ label: "dashboard.services", color: "#f39c36", delta: "+ 3%" },
 	];
-	const chartLabels = ["25 февр.", "26 февр.", "25 февр."];
+	const chartLabels = computed(() => [25, 26, 25].map(day =>
+		new Intl.DateTimeFormat(locale.value, { day: "numeric", month: "short" }).format(new Date(2026, 1, day))));
 	const minY = 0;
 	const maxY = 50;
 
@@ -160,7 +163,7 @@
 		},
 		xAxis: {
 			type: "category",
-			data: chartLabels,
+			data: chartLabels.value,
 			axisTick: { show: false },
 			axisLine: {
 				show: true,
@@ -176,7 +179,7 @@
 				fontSize: 12,
 				formatter: (value, idx) => {
 					if (idx === 0) return `{start|${value}}`;
-					if (idx === chartLabels.length - 1) return `{end|${value}}`;
+					if (idx === chartLabels.value.length - 1) return `{end|${value}}`;
 					return value;
 				},
 				rich: {
@@ -234,7 +237,7 @@
 			splitLine: { show: false },
 		},
 		series: analyticsSeries.map((series) => ({
-			name: series.label,
+			name: t(series.label),
 			type: "line",
 			data: series.values,
 			smooth: true,

@@ -70,7 +70,7 @@
 							color="primary"
 							class="profile-menu__role-badge text-primary bg-primary bg-opacity-12 d-inline-flex align-center"
 						>
-							{{ account.role }}
+							{{ $t(account.role) }}
 						</span>
 					</div>
 				</div>
@@ -194,7 +194,7 @@
 				name: "Алексей Федоренко",
 				userName: "alexeykillov",
 				phone: "+7 (999) 999-67-67",
-				role: "Кассир",
+				role: "dashboard.cashier",
 			},
 		];
 	});

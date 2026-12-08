@@ -3,16 +3,18 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { rolldown } from "rolldown";
 import { parse, compileScript } from "@vue/compiler-sfc";
+import { transformVueSFC } from "@vue-macros/reactivity-transform/api";
 import { createSSRApp, h, nextTick } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { createVuetify } from "vuetify";
 import { en, ru } from "vuetify/locale";
 
 const scenario = process.argv[2];
-assert.ok(["default", "saved", "invalid", "switch", "reload", "storage-unavailable", "browser-ru", "browser-priority", "browser-language-only", "browser-unsupported", "browser-unavailable", "saved-ru"].includes(scenario));
+const dashboard = scenario === "dashboard";
+assert.ok(["default", "saved", "invalid", "switch", "reload", "storage-unavailable", "browser-ru", "browser-priority", "browser-language-only", "browser-unsupported", "browser-unavailable", "saved-ru", "dashboard"].includes(scenario));
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const values = new Map(scenario === "saved" ? [["app-language", "en"]] : scenario === "saved-ru" ? [["app-language", "ru"]] : scenario === "invalid" ? [["app-language", "de"]] : []);
-const browser = ["default", "invalid", "saved-ru"].includes(scenario)
+const browser = ["default", "invalid", "saved-ru", "dashboard"].includes(scenario)
 	? { languages: ["en-US", "ru-RU"], language: "en-US" }
 	: scenario === "browser-priority" ? { languages: ["de-DE", "EN-gb", "ru-RU"], language: "de-DE" }
 	: scenario === "browser-language-only" ? { language: "en-GB" }
@@ -33,7 +35,7 @@ const build = async () => {
 		resolve: { alias: { "@": path.join(root, "src") } },
 		plugins: [{
 			name: "language-entry",
-			resolveId(id) { if (id === "language-entry") return id; },
+			resolveId(id) { if (id === "language-entry" || dashboard && ["vuetify", "@/store/deviceCatalog"].includes(id)) return id; },
 			load(id) {
 				if (id === "language-entry") return `
 					export * from "@/plugins/language.js";
@@ -43,11 +45,22 @@ const build = async () => {
 					export { client } from "@/client/client.gen";
 					export { configureCentralClient } from "@/../tests/central-client-test";
 					export { getAdminIndex, postAuthLogin } from "@/client/sdk.gen";
+					${dashboard ? `export { default as Layout } from "@/layouts/default.vue";
+						export { default as Summary } from "@/components/dashboard/DashboardSummaryMetrics.vue";` : ""}
 				`;
+				if (id === "vuetify") return "export const useDisplay = () => ({ lgAndUp: { value: true } });";
+				if (id === "@/store/deviceCatalog") return "export const useDeviceCatalogStore = () => ({});";
 			},
 			transform(source, id) {
 				if (!id.endsWith(".vue")) return;
-				return compileScript(parse(source, { filename: id }).descriptor, { id: "language-select", inlineTemplate: true }).content;
+				const code = transformVueSFC(source, id)?.code ?? source;
+				const compiled = compileScript(parse(code, { filename: id }).descriptor, { id: "language-select", inlineTemplate: true }).content;
+				return dashboard ? `
+					import { watch } from "vue";
+					const useRoute = () => ({ path: "/", meta: { title: "Дашборд" } });
+					const useEventListener = () => {};
+					const useTestStore = () => ({ loading: false });
+				` + compiled : compiled;
 			},
 		}],
 	});
@@ -76,7 +89,7 @@ compiled.client.setConfig({ fetch: async request => {
 	return Response.json([]);
 } });
 
-const expected = ["default", "saved", "invalid", "browser-priority", "browser-language-only", "browser-unsupported", "browser-unavailable"].includes(scenario) ? "en" : "ru";
+const expected = ["default", "saved", "invalid", "browser-priority", "browser-language-only", "browser-unsupported", "browser-unavailable", "dashboard"].includes(scenario) ? "en" : "ru";
 assert.equal(compiled.getLanguage(), expected);
 assert.equal(vuetify.locale.current.value, expected);
 assert.equal(compiled.i18n.global.locale.value, expected);
@@ -86,6 +99,27 @@ assert.match(markup, /English/);
 assert.match(markup, /Русский/);
 assert.deepEqual(select.props.items.map(item => item.value), ["en", "ru"]);
 assert.equal(select.props.modelValue, expected);
+if (dashboard) {
+	const renderDashboard = async () => {
+		const page = createSSRApp(compiled.Layout);
+		page.use(compiled.i18n);
+		for (const name of ["VMain", "VNavigationDrawer", "VBtn", "VIcon", "VSpacer", "VMenu", "VRow", "VCol", "SBadge", "SFinanceTile",
+			"VSheet", "VList", "VListItem", "VSkeletonLoader", "SDashboardPanel", "SSearchBar", "RouterLink", "NavMenu", "ProfileMenu"]) {
+			page.component(name, { setup: (_, { attrs, slots }) => () => h("div", attrs, slots.default?.()) });
+		}
+		page.component("RouterView", { setup: (_, { slots }) => () => slots.default({ Component: compiled.Summary }) });
+		return renderToString(page);
+	};
+	const english = await renderDashboard();
+	assert.equal((english.match(/>Dashboard</g) ?? []).length, 2);
+	assert.match(english, /placeholder="Client"/);
+	assert.match(english, /label="Revenue"/);
+	assert.doesNotMatch(english, /Дашборд|Выручка/);
+	select.choose("ru");
+	const russian = await renderDashboard();
+	assert.equal((russian.match(/>Дашборд</g) ?? []).length, 2);
+	assert.match(russian, /label="Выручка"/);
+}
 await compiled.postAuthLogin({ body: { phone: "test@example.test", password: "password" } });
 assert.equal(requests.at(-1).language, null, "The SDK must not select the language of backend message codes");
 

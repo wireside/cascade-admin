@@ -28,7 +28,7 @@
 				:key="item.label"
 			>
 				<s-finance-tile
-					v-bind="item"
+					v-bind="item" :label="$t(item.label)"
 					tone="white"
 				/>
 			</v-col>
@@ -38,10 +38,10 @@
 
 <script setup>
 	const categoryMetrics = [
-		{ label: "Товары", value: "12 080.45", icon: "shopping-bag-open" },
-		{ label: "Тарифы", value: "12 080", icon: "clock" },
-		{ label: "Услуги", value: "12 080.45", icon: "tag" },
-		{ label: "Траты с депозита", value: "12 080.45", icon: "wallet" },
+		{ label: "dashboard.products", value: "12 080.45", icon: "shopping-bag-open" },
+		{ label: "rates.title", value: "12 080", icon: "clock" },
+		{ label: "dashboard.services", value: "12 080.45", icon: "tag" },
+		{ label: "dashboard.balanceSpent", value: "12 080.45", icon: "wallet" },
 	];
 
 	const testStore = useTestStore();
