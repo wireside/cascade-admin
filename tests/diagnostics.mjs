@@ -41,6 +41,8 @@ globalThis.fetch = async request => {
         return new Response(null, { status: 204 });
     }
     if (failRead && url.pathname === "/Session/Index") return new Response(null, { status: 503 });
+    if (scenario === "invalid-page" && url.pathname === "/Session/Index")
+        return Response.json({ items: [], pages: -1, total: 0 });
     const page = Number(url.searchParams.get("page") || 1);
     const paged = items => Response.json({ items, pages: scenario === "pages" && ["/Device/Index", "/Session/Index"].includes(url.pathname) ? 2 : 1, total: items.length });
     if (url.pathname === "/Admin/Index") return Response.json(scenario === "without-admin" ? [] : [{ locationId: "club-1" }]);
@@ -87,7 +89,10 @@ try {
     app.mount(container); await settle();
     if (["devices", "without-admin"].includes(scenario)) assert.ok(text(container).includes("Saved PC"), "SDK data.items must render saved devices even without Admin");
     else if (scenario === "pages") { assert.ok(text(container).includes("Last page PC")); assert.ok(requests.some(r => r.url.pathname === "/Session/Index" && r.url.searchParams.get("page") === "2")); }
-    else if (scenario === "read-error") { assert.ok(find(n => n.type === "VAlert").length); assert.ok(!button("Новая сессия") || button("Новая сессия").props.disabled); }
+    else if (["read-error", "invalid-page"].includes(scenario)) {
+        assert.ok(text(container).includes("Не удалось загрузить тестовые данные"));
+        assert.ok(!button("Новая сессия") || button("Новая сессия").props.disabled);
+    }
     else if (scenario === "days") assert.ok(text(container).includes("1.01:00:00"), "Day part must not be interpreted as decimal hours");
     else if (["start", "start-days", "invalid", "duplicate"].includes(scenario)) {
         await click("Новая сессия"); const field = find(n => n.type === "VTextField")[0]; assert.ok(field);

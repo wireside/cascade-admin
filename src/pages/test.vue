@@ -352,8 +352,7 @@ meta:
 </route>
 
 <script setup>
-	import { getSessionIndex } from "@/client/sdk.gen";
-	import { allPages, devicesApi } from "@/api/devices";
+	import { getDiagnosticDevices, getDiagnosticSessions } from "@/api/diagnostics";
 	import { durationFromMinutes, durationToMilliseconds } from "@/api/deviceOperations";
 	import {
 		deleteDeviceDeleteMutation,
@@ -375,7 +374,7 @@ meta:
 	const { data: clientsData, refetch: clientsRefetch } = useQuery(getClientIndexQuery());
 
 	const { data: sessionsData, refetch: sessionsRefetch } = useQuery({
-		...getSessionIndexQuery(), query: async () => ({ items: await allPages(getSessionIndex) }),
+		...getSessionIndexQuery(), query: getDiagnosticSessions,
 	});
 
 	const queryCache = useQueryCache();
@@ -469,9 +468,7 @@ meta:
 	});
 
 	async function loadDevices() {
-		const clubs = await devicesApi.locations();
-		const results = await Promise.all(clubs.map(club => devicesApi.devices(club.id)));
-		devices.value = results.flat();
+		devices.value = await getDiagnosticDevices();
 	}
 
 	async function reloadData({ silent = false } = {}) {

@@ -11,8 +11,7 @@ const bundle = await rolldown({
 		resolveId: id => id === "catalogs-test" ? id : undefined,
 		load: id => id === "catalogs-test" ? `
 			export { client } from "@/client/client.gen";
-			export { getSessionIndex } from "@/client/sdk.gen";
-			export { allPages, devicesApi } from "@/api/devices";
+			export { getDiagnosticDevices, getDiagnosticSessions } from "@/api/diagnostics";
 			export { useClientsCatalog } from "@/composables/useClientsCatalog";
 			export { useClientDeposit } from "@/composables/useClientDeposit";
 			export { createSoftwareCatalogModel } from "@/composables/useSoftwareCatalog";
@@ -25,7 +24,7 @@ const bundle = await rolldown({
 });
 const { output } = await bundle.generate({ format: "esm", paths: id => import.meta.resolve(id) });
 await bundle.close();
-const { client, getSessionIndex, allPages, devicesApi, useClientsCatalog, useClientDeposit, createSoftwareCatalogModel, createSoftwareEditorModel,
+const { client, getDiagnosticDevices, getDiagnosticSessions, useClientsCatalog, useClientDeposit, createSoftwareCatalogModel, createSoftwareEditorModel,
 	createTariffEditorModel, softwareApi, groupGames, groupPrograms } =
 	await import(`data:text/javascript;base64,${Buffer.from(output[0].code).toString("base64")}`);
 const operator = { id: "operator", userName: "Operator", phone: "9000000000", balance: 12, isPhoneConfirmed: true };
@@ -200,8 +199,7 @@ await rates.save();
 assert.ok(calls.some(({ url, body }) => url.pathname === "/Tariff/Update" && body.price === 225));
 assert.deepEqual(calls.at(-1).body, { enabled: true, weekdays: [1, 5] });
 assert.equal(calls.at(-1).url.pathname, "/Tariff/Schedule");
-assert.deepEqual((await allPages(getSessionIndex)).map(item => item.id), ["session-1", "session-2"]);
-const clubs = await devicesApi.locations();
-const diagnosticDevices = (await Promise.all(clubs.map(club => devicesApi.devices(club.id)))).flat();
+assert.deepEqual((await getDiagnosticSessions()).items.map(item => item.id), ["session-1", "session-2"]);
+const diagnosticDevices = await getDiagnosticDevices();
 assert.deepEqual(diagnosticDevices.map(device => device.locationId), ["club", "second-club"]);
 console.log("PASS clients, software, tariffs and diagnostic catalog requests");

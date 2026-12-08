@@ -15,7 +15,7 @@ export async function allPages(endpoint, query = {}) {
 	const items = [];
 	for (let page = 1; ; page++) {
 		const data = await read(endpoint, { query: { ...query, page, pageSize: 100 } });
-		if (!Array.isArray(data?.items) || !Number.isInteger(data.pages)) throw new Error("Central вернул некорректный список");
+		if (!Array.isArray(data?.items) || !Number.isInteger(data.pages) || data.pages < 0) throw new Error("Central вернул некорректный список");
 		items.push(...data.items);
 		if (page >= data.pages) return items;
 	}
