@@ -2,7 +2,7 @@
 	<div class="d-flex flex-column ga-4 h-100">
 		<teleport v-if="clubSelectorTarget && catalog.locations.length" :to="clubSelectorTarget">
 			<v-select :model-value="catalog.locationId" :items="catalog.locations" item-title="title" item-value="id"
-				label="Клуб" density="compact" hide-details :disabled="editing || catalog.loading"
+				:label="t('devices.club')" density="compact" hide-details :disabled="editing || catalog.loading"
 				@update:model-value="catalog.loadLocation($event)" />
 		</teleport>
 		<v-alert v-if="catalog.error || mapError" type="error" variant="tonal" density="compact">

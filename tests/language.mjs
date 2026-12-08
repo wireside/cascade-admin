@@ -47,6 +47,7 @@ const build = async () => {
 					export { getAdminIndex, postAuthLogin } from "@/client/sdk.gen";
 					${dashboard ? `export { default as Layout } from "@/layouts/default.vue";
 						export { default as DevicesToolbar } from "@/components/devices/DevicesToolbar.vue";
+						export { default as ClubLayoutToolbar } from "@/components/club-layout/ClubLayoutToolbar.vue";
 						export { deviceStatus, deviceDisks } from "@/utils/device";
 						export { default as Summary } from "@/components/dashboard/DashboardSummaryMetrics.vue";` : ""}
 				`;
@@ -59,7 +60,7 @@ const build = async () => {
 				const compiled = compileScript(parse(code, { filename: id }).descriptor, { id: "language-select", inlineTemplate: true }).content;
 				return dashboard ? `
 					import { watch } from "vue";
-					const useRoute = () => ({ path: "/", meta: { title: "Дашборд" } });
+					const useRoute = () => globalThis.languageTestRoute ?? ({ path: "/", meta: { title: "Дашборд" } });
 					const useEventListener = () => {};
 					const useTestStore = () => ({ loading: false });
 				` + compiled : compiled;
@@ -102,14 +103,17 @@ assert.match(markup, /Русский/);
 assert.deepEqual(select.props.items.map(item => item.value), ["en", "ru"]);
 assert.equal(select.props.modelValue, expected);
 if (dashboard) {
-	const renderDashboard = async () => {
+	const renderDashboard = async (clubMap = false) => {
+		globalThis.languageTestRoute = clubMap ? { path: "/club-map", meta: { title: "Карта клуба" } } : undefined;
 		const page = createSSRApp(compiled.Layout);
 		page.use(compiled.i18n);
 		for (const name of ["VMain", "VNavigationDrawer", "VBtn", "VIcon", "VSpacer", "VMenu", "VRow", "VCol", "SBadge", "SFinanceTile",
-			"VSheet", "VList", "VListItem", "VSkeletonLoader", "SDashboardPanel", "SSearchBar", "RouterLink", "NavMenu", "ProfileMenu"]) {
+			"VSheet", "VList", "VListItem", "VListSubheader", "VTextField", "VSelect", "VBtnToggle", "VDivider", "ClubLayoutWall",
+			"VSkeletonLoader", "SDashboardPanel", "SSearchBar", "RouterLink", "NavMenu", "ProfileMenu"]) {
 			page.component(name, { setup: (_, { attrs, slots }) => () => h("div", attrs, slots.default?.()) });
 		}
-		page.component("RouterView", { setup: (_, { slots }) => () => [
+		page.component("RouterView", { setup: (_, { slots }) => () => clubMap
+			? slots.default({ Component: h(compiled.ClubLayoutToolbar, { activeTool: { mode: "select" } }) }) : [
 			slots.default({ Component: compiled.Summary }), h(compiled.DevicesToolbar),
 		] });
 		return renderToString(page);
@@ -120,6 +124,10 @@ if (dashboard) {
 	assert.match(english, /label="Revenue"/);
 	assert.match(english, />Devices<.*All devices/s);
 	assert.match(english, />Edit</);
+	const englishMap = await renderDashboard(true);
+	assert.match(englishMap, />Club map</);
+	assert.match(englishMap, /title="Select item"/);
+	assert.match(englishMap, /title="Straight wall"/);
 	assert.deepEqual(compiled.deviceStatus({ online: false }), { label: "Powered off", tone: "secondary" });
 	assert.equal(compiled.deviceDisks([{ capacityGb: 128, freeGb: 64 }])[0].caption, "64 GB free of 128 GB");
 	assert.doesNotMatch(english, /Дашборд|Выручка/);
@@ -128,6 +136,10 @@ if (dashboard) {
 	assert.equal((russian.match(/>Дашборд</g) ?? []).length, 2);
 	assert.match(russian, /label="Выручка"/);
 	assert.match(russian, />Устройства<.*Все устройства/s);
+	const russianMap = await renderDashboard(true);
+	assert.match(russianMap, />Карта клуба</);
+	assert.match(russianMap, /title="Выбор элемента"/);
+	assert.match(russianMap, /title="Прямая стена"/);
 	assert.deepEqual(compiled.deviceStatus({ online: false }), { label: "Выключен", tone: "secondary" });
 	assert.deepEqual([0, 1, 2, 5, 21].map(count => compiled.i18n.global.t("devices.deviceCount", count)),
 		["0 устройств", "1 устройство", "2 устройства", "5 устройств", "21 устройство"]);

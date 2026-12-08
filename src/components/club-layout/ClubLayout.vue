@@ -14,7 +14,7 @@
 				lg="1"
 				class="text-caption text-no-wrap opacity-60 d-inline-flex flex-wrap"
 			>
-				<span>Выбран инструмент:</span>
+				<span>{{ $t('clubMap.selectedTool') }}</span>
 				<span class="text-white">{{ toolLabel }}</span>
 			</v-col>
 
@@ -55,7 +55,7 @@
 					:disabled="busy"
 					@click="cancelEditing"
 				>
-					Отмена
+					{{ $t('clubMap.cancel') }}
 				</v-btn>
 				<v-btn icon="arrow-clockwise" variant="flat" color="surface" size="44" rounded="md"
 					:title="t('clubMap.reset')" :aria-label="t('clubMap.reset')" :disabled="busy || !canEdit" @click="resetMap" />
@@ -68,7 +68,7 @@
 					class="px-5"
 					:disabled="busy || !canEdit" :loading="busy" @click="saveChanges"
 				>
-					Сохранить
+					{{ $t('clubMap.save') }}
 				</v-btn>
 			</v-col>
 		</v-row>
@@ -81,7 +81,7 @@
 				rounded="md"
 				variant="flat"
 				size="40"
-				title="Информация о плане помещения"
+				:title="$t('clubMap.info')"
 				class="bg-white bg-opacity-5 text-white"
 			>
 				<v-icon
@@ -94,7 +94,7 @@
 				rounded="md"
 				variant="flat"
 				size="40"
-				title="Редактировать карту клуба"
+				:title="$t('clubMap.edit')"
 				class="bg-white bg-opacity-5 text-white"
 				:disabled="!canEdit"
 				@click="enterEditMode"
@@ -227,28 +227,28 @@
 
 	const toolLabel = $computed(() => {
 		if (!editing.value) return `${gridSize.width} × ${gridSize.height}`;
-		if (movingElement) return "Перемещение";
+		if (movingElement) return t("clubMap.moving");
 		if (activeTool.mode === "select") {
-			return selectedElementIds.length ? `Выбрано: ${selectedElementIds.length}` : "Выбор";
+			return selectedElementIds.length ? t("clubMap.selectedCount", { count: selectedElementIds.length }) : t("clubMap.selection");
 		}
 
-		return (
+		return t(
 			{
-				[GRID_ELEMENT_TYPE.WALL]: "Стена",
-				[GRID_ELEMENT_TYPE.TEXT]: "Текст",
-				[GRID_ELEMENT_TYPE.DEVICE]: "Компьютер",
-				[GRID_ELEMENT_TYPE.CONSOLE]: "Консоль",
-				[GRID_ELEMENT_TYPE.VR]: "VR-зона",
-				[GRID_ELEMENT_TYPE.STEERING_WHEEL]: "Гоночный симулятор",
-				[GRID_ELEMENT_TYPE.TARGET]: "Игровая зона",
-				[GRID_ELEMENT_TYPE.BOARD_GAME]: "Настольные игры",
-				[GRID_ELEMENT_TYPE.ROOM_SERVICE]: "Зона обслуживания",
-				[GRID_ELEMENT_TYPE.TOILET]: "Туалет",
-				[GRID_ELEMENT_TYPE.COAT_RACK]: "Вешалка",
-				[GRID_ELEMENT_TYPE.SOFA]: "Диван",
-				[GRID_ELEMENT_TYPE.COFFEE]: "Кофейная зона",
-				[GRID_ELEMENT_TYPE.FOOD]: "Кухонная зона",
-			}[activeTool.element?.type] || "Размещение"
+				[GRID_ELEMENT_TYPE.WALL]: "clubMap.elements.wall",
+				[GRID_ELEMENT_TYPE.TEXT]: "clubMap.elements.text",
+				[GRID_ELEMENT_TYPE.DEVICE]: "clubMap.elements.computer",
+				[GRID_ELEMENT_TYPE.CONSOLE]: "clubMap.elements.console",
+				[GRID_ELEMENT_TYPE.VR]: "clubMap.elements.vr",
+				[GRID_ELEMENT_TYPE.STEERING_WHEEL]: "clubMap.elements.simulator",
+				[GRID_ELEMENT_TYPE.TARGET]: "clubMap.elements.gameArea",
+				[GRID_ELEMENT_TYPE.BOARD_GAME]: "clubMap.elements.boardGames",
+				[GRID_ELEMENT_TYPE.ROOM_SERVICE]: "clubMap.elements.service",
+				[GRID_ELEMENT_TYPE.TOILET]: "clubMap.elements.restroom",
+				[GRID_ELEMENT_TYPE.COAT_RACK]: "clubMap.elements.coatRack",
+				[GRID_ELEMENT_TYPE.SOFA]: "clubMap.elements.sofa",
+				[GRID_ELEMENT_TYPE.COFFEE]: "clubMap.elements.coffee",
+				[GRID_ELEMENT_TYPE.FOOD]: "clubMap.elements.kitchen",
+			}[activeTool.element?.type] || "clubMap.placement"
 		);
 	});
 
