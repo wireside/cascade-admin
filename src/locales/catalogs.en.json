@@ -70,6 +70,7 @@
     },
     "programGroups": {
       "title": "Program groups",
+      "newApp": "New application",
       "editorLabel": "Application group",
       "iconPreviewOnly": "The file is used for preview. Enter a URL to save the icon.",
       "additionalSettings": "Additional catalogue settings",

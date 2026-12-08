@@ -24,6 +24,8 @@ const operationError = error => ({
 
 export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 	const locations = ref([]), locationId = ref(""), zones = ref([]), records = ref([]), connections = ref(null);
+	const lastOrganizationId = ref("");
+	const selectedOrganizationId = computed(() => locations.value.find(club => club.id === locationId.value)?.organizationId || lastOrganizationId.value);
 	const localBookings = ref(new Map());
 	let bookingStorageKey;
 	const loading = ref(false), saving = ref(false), error = ref("");
@@ -274,6 +276,7 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 	}
 
 	function reset() {
+		lastOrganizationId.value = selectedOrganizationId.value;
 		localBookings.value.clear();
 		++catalogRequest;
 		++connectionRequest;
@@ -289,7 +292,7 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 	}
 
 	return {
-		locations, locationId, zones, devices, bootcamps, loading, saving, error, unregisteredClients, mode, usingAdmin, centralLoginRequired,
+		locations, locationId, selectedOrganizationId, zones, devices, bootcamps, loading, saving, error, unregisteredClients, mode, usingAdmin, centralLoginRequired,
 		initialize, loadLocation, refreshConnections, refreshAvailability, loadDetails, getDeviceById, setDeviceSession, loadLocalBookings, setLocalBooking, validateGroupTitle, reset,
 		readSession: device => usingAdmin.value ? adminApi.session(device) : deviceOperations.session(device.id),
 		changeSession,

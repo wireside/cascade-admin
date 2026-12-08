@@ -5,6 +5,7 @@
 		class="app-edit-form d-flex flex-column ga-3"
 		@submit.prevent="submit"
 	>
+		<slot name="organization" />
 		<app-basic-data
 			v-model:name="name"
 			v-model:description="description"

@@ -42,7 +42,7 @@ export function createSoftwareEditorModel(api = softwareApi, defaultCategory = 0
 			if (disposed || current !== request) return;
 			state.organizations = organizations;
 			if (item) for (const key of Object.keys(emptyForm())) state.form[key] = item[key] ?? emptyForm()[key];
-			else if (fixedScope) state.form.organizationId = organizations.find(org => org.id === options.organizationId)?.id
+			else state.form.organizationId = organizations.find(org => org.id === options.organizationId)?.id
 				?? (organizations.length === 1 ? organizations[0].id : "");
 			state.steamValue = state.form.steamAppId;
 			if (!fixedScope) await loadScope();
@@ -55,6 +55,7 @@ export function createSoftwareEditorModel(api = softwareApi, defaultCategory = 0
 	function changeZone(id) { Object.assign(state.form, { zoneId: id || null, deviceId: null }); }
 	async function changeOrganization(id) {
 		state.form.organizationId = id || "";
+		if (state.error === "software.validation.organization" && state.organizations.some(org => org.id === id)) state.error = "";
 		changeCluster(null);
 		if (!fixedScope) await loadScope();
 	}

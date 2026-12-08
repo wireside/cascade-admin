@@ -1,8 +1,6 @@
 <template>
 	<section class="d-flex flex-column ga-3">
 		<h2 class="text-subtitle-1">{{ t('software.scope.title') }}</h2>
-		<v-select :model-value="state.form.organizationId" :items="state.organizations" item-title="name" item-value="id"
-			:label="t('software.fields.organization')" :disabled="disabled" density="compact" hide-details @update:model-value="model.changeOrganization" />
 		<v-alert v-if="state.scopeError" type="error" variant="tonal" role="alert">
 			{{ t(state.scopeError) }}
 			<v-btn variant="text" :disabled="state.loadingScope" @click="model.loadScope">{{ t('software.actions.retry') }}</v-btn>

@@ -58,7 +58,7 @@
 			</v-btn>
 
 			<v-btn
-				v-if="selectedApps.length"
+				v-if="selectedApps.some(app => !app.draft)"
 				variant="flat"
 				color="primary"
 				height="44"

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { rolldown } from "rolldown";
 import { compileScript, parse } from "@vue/compiler-sfc";
 import { transformVueSFC } from "@vue-macros/reactivity-transform/api";
-import { createRenderer, h } from "vue";
+import { createRenderer, h, reactive } from "vue";
 
 const scenario = process.argv[2];
 const programsUi = scenario === "delete-programs-ui";
@@ -109,8 +109,15 @@ const bundle = await rolldown({
 	resolve: { alias: { "@": path.join(root, "src") } },
 	plugins: [{
 		name: "software-test",
-		resolveId: id => id === "software-test" ? id : undefined,
+		resolveId: id => id === "software-test" || appGroupsUi && id === "@/store/deviceCatalog" ? id : undefined,
 		load(id) {
+			if (id === "@/store/deviceCatalog") return `
+				import { computed, reactive } from "vue";
+				export const deviceCatalog = reactive({
+					locationId: "", locations: [], lastOrganizationId: "",
+					selectedOrganizationId: computed(() => deviceCatalog.locations.find(club => club.id === deviceCatalog.locationId)?.organizationId || deviceCatalog.lastOrganizationId),
+				});
+				export const useDeviceCatalogStore = () => deviceCatalog;`;
 			if (appIconUi && id.endsWith("app-preview.png")) return "export default 'preview-background';";
 			if (id === "software-test") return `
 				export { softwareApi } from '@/api/software';
@@ -122,6 +129,7 @@ const bundle = await rolldown({
 				${appIconUi ? `export { default as AppMediaSettings } from '@/components/apps/AppMediaSettings.vue';
 					export { deviceOperationsI18n as i18n } from '@/plugins/deviceOperationsI18n';` : ""}
 				${appGroupsUi ? `export { default as Editor } from '@/components/software/CatalogSoftwareEditor.vue';
+					export { deviceCatalog } from '@/store/deviceCatalog';
 					export { default as AppEditForm } from '@/components/forms/AppEditForm.vue';
 					export { default as AppBasicData } from '@/components/apps/AppBasicData.vue';
 					export { default as SEditorGroupSelect } from '@/components/_s/editor/SEditorGroupSelect.vue';
@@ -169,9 +177,12 @@ if (catalogueUi || appIconUi || appGroupsUi) {
 	app.use(c.i18n);
 	const { routerKey, routeLocationKey } = await import("vue-router");
 	const navigations = [];
-	app.provide(routerKey, { push: path => appGroupsUi ? navigations.push(path) : assert.fail("Selecting an item should stay in the catalogue") });
+	const route = reactive({ params: { id: "second" } });
+	app.provide(routerKey, { push: path => navigations.push(path) });
 	if (appGroupsUi) {
-		app.provide(routeLocationKey, { params: { id: "second" } });
+		app.provide(routeLocationKey, route);
+		c.deviceCatalog.locationId = "active-club";
+		c.deviceCatalog.locations = [{ id: "active-club", organizationId: "other" }];
 		for (const name of ["AppEditForm", "AppBasicData", "SEditorGroupSelect"]) app.component(name, c[name]);
 		app.component("SEditorLayout", { setup: (_, { slots }) => () => h("main", slots.form?.()) });
 	}
@@ -210,7 +221,10 @@ if (catalogueUi || appIconUi || appGroupsUi) {
 			assert.equal(find(item => item.type === "VTextField")[0].props.modelValue, "https://cdn.test/logo.png");
 		} else if (appGroupsUi) {
 			await settle();
-			const select = () => find(item => item.type === "VSelect")[0].props;
+			const organizationSelect = () => find(item => item.type === "VSelect"
+				&& item.props.label === c.i18n.global.t("software.fields.organization"))[0]?.props;
+			assert.equal(organizationSelect()?.["model-value"], "org", "The current organization must be visible in the editor");
+			const select = () => find(item => item.type === "VSelect" && Array.isArray(item.props.modelValue))[0].props;
 			assert.deepEqual(select().modelValue, ["program-group"]);
 			const ungrouped = select().items.find(item => item.name === c.i18n.global.t("software.gameGroups.other"));
 			assert.ok(ungrouped, "Ungrouped must be a selectable destination");
@@ -226,10 +240,54 @@ if (catalogueUi || appIconUi || appGroupsUi) {
 			await form.props.onSubmit({ valid: true, preventDefault() {} });
 			await settle();
 			assert.deepEqual(writes().map(write => write.url.pathname), ["/Software/Update"]);
+			assert.equal(writes()[0].body.organizationId, "org");
 			assert.deepEqual(navigations, ["/apps"]);
+			assert.ok(!requests.some(({ url }) => url.pathname === "/Cluster/Index" && url.searchParams.get("organizationId") === "other"));
+			route.params.id = "new";
+			await settle();
+			assert.ok(requests.some(({ url }) => url.pathname === "/Cluster/Index" && url.searchParams.get("organizationId") === "other"),
+				"The new program should load the selected club's organization scope");
+			assert.equal(writes().length, 1);
+			route.params.id = "second";
+			c.deviceCatalog.lastOrganizationId = "other";
+			c.deviceCatalog.locations = [];
+			c.deviceCatalog.locationId = "";
+			await settle();
+			route.params.id = "new";
+			await settle();
+			assert.equal(organizationSelect()?.["model-value"], "other", "Leaving the devices page must preserve the default organization");
+			route.params.id = "second";
+			c.deviceCatalog.lastOrganizationId = "";
+			c.deviceCatalog.locationId = "active-club";
+			c.deviceCatalog.locations = [];
+			await settle();
+			route.params.id = "new";
+			await settle();
+			const scopeRequests = requests.filter(({ url }) => url.pathname === "/Cluster/Index").length;
+			c.deviceCatalog.locations = [{ id: "active-club", organizationId: "other" }];
+			await settle();
+			assert.deepEqual(requests.filter(({ url }) => url.pathname === "/Cluster/Index").slice(scopeRequests)
+				.map(({ url }) => url.searchParams.get("organizationId")), ["other"]);
 		} else {
 			await settle();
 			assert.equal(cards().length, 3);
+			if (programsUi) {
+				find(item => item.type === "AppsToolbar")[0].props.onCreateApp();
+				await settle();
+				assert.equal(writes().length, 0);
+				assert.deepEqual(navigations, []);
+				const draft = cards().find(item => text(item).includes(c.i18n.global.t("software.programGroups.newApp")));
+				assert.ok(draft, "Create adds a draft card");
+				draft.props.onDblclick();
+				assert.deepEqual(navigations, ["/apps/new"]);
+				draft.props.onClick({});
+				await settle();
+				find(item => item.type === "VBtn" && item.props["aria-label"] === c.i18n.global.t("software.actions.deleteSelectedPrograms")
+					&& !item.props.disabled)[0].props.onClick();
+				await settle();
+				assert.equal(cards().length, 3);
+				assert.equal(writes().length, 0);
+			}
 			cards().find(item => text(item).includes("Real software")).props.onClick({});
 			cards().find(item => text(item).includes("Second program")).props.onClick({ ctrlKey: true });
 			await settle();
@@ -298,6 +356,22 @@ if (catalogueUi || appIconUi || appGroupsUi) {
 		if (fail) { assert.ok(catalog.state.deleteError); assert.equal(catalog.state.deleteTarget.id, "second"); }
 		else { assert.equal(catalog.state.page, 1); assert.equal(catalog.state.organizationId, "org"); assert.equal(catalog.state.items[0].id, "first"); }
 	} else assert.equal(catalog.state.items[0].name, base.name);
+} else if (scenario === "program-no-organization") {
+	const model = c.createSoftwareEditorModel(c.softwareApi, 2);
+	await model.open("new");
+	Object.assign(model.state.form, { name: "Program", relativePath: "program.exe" });
+	assert.equal(await model.save(), null);
+	assert.equal(model.state.error, "software.validation.organization");
+	assert.equal(writes().length, 0);
+	await model.changeOrganization("org");
+	const saved = await model.save();
+	assert.equal(saved?.id, "created");
+	assert.deepEqual(writes().map(write => write.url.pathname), ["/Software/Create"]);
+	assert.equal(writes()[0].body.organizationId, "org");
+	await model.open(saved.id);
+	assert.equal(model.state.form.organizationId, "org");
+	assert.equal(model.state.form.name, "Program");
+	model.dispose();
 } else if (scenario.startsWith("category-")) {
 	const model = c.createSoftwareEditorModel(c.softwareApi, 2);
 	await model.open(scenario === "category-default" ? "new" : "second");

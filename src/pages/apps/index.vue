@@ -70,32 +70,40 @@
 <script setup>
 	import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue";
 	import { useI18n } from "vue-i18n";
-	import { useRouter } from "vue-router";
 	import SoftwareGroupDialogs from "@/components/software/SoftwareGroupDialogs.vue";
 	import { softwareApi, softwareError } from "@/api/software";
 	import { createSoftwareCatalogModel } from "@/composables/useSoftwareCatalog";
 	import { useGroupedOrder } from "@/composables/useGroupedOrder";
-	import { groupPrograms } from "@/helpers/gameGroups";
+	import { defaultGameGroup, groupPrograms } from "@/helpers/gameGroups";
 
-	const router = useRouter();
 	const { t } = useI18n();
 	const catalog = createSoftwareCatalogModel(undefined, 2);
 	const groupsExpanded = ref(true);
 	const selectedApps = ref([]);
 	const savedGroups = ref([]), loadingGroups = ref(true), groupsLoadError = ref("");
 	const groupDialogs = ref(null);
-	const { displayedGroups, replaceGroups, dragOverGroupId, groupDropPosition, reorderItems, startGroupDrag,
+	const hasDraft = ref(false);
+	const { displayedGroups, replaceGroups, dragOverGroupId, groupDropPosition, reorderItems, moveGroupToStart, startGroupDrag,
 		onGroupDragOver, onGroupDragLeave, dropGroup, endGroupDrag } = useGroupedOrder({
 		storageKey: "cascade-apps-order", initialGroups: [], itemsKey: "apps", groupHeaderSelector: ".apps-group__header",
 	});
-	const groups = computed(() => groupPrograms(catalog.state.items, savedGroups.value, t("software.gameGroups.other")));
+	const groups = computed(() => groupPrograms(
+		hasDraft.value ? [...catalog.state.items, { id: "new", name: t("software.programGroups.newApp"), draft: true }] : catalog.state.items,
+		savedGroups.value, t("software.gameGroups.other"),
+	));
 	watch([groups, () => catalog.state.loading, loadingGroups, groupsLoadError], ([value, loading, loadingGroupList, groupListError]) => {
-		if (!loading && !loadingGroupList && !groupListError) replaceGroups(value);
+		if (loading || loadingGroupList || groupListError) return;
+		const showDraftGroupFirst = hasDraft.value && !displayedGroups.value.some(group => group.id === defaultGameGroup);
+		replaceGroups(value);
+		if (showDraftGroupFirst) moveGroupToStart(defaultGameGroup);
 	});
 	onMounted(() => { void loadGroups(); void catalog.load(); });
 	onBeforeUnmount(catalog.dispose);
 
-	const addApp = () => router.push("/apps/new");
+	function addApp() {
+		hasDraft.value = true;
+		groupsExpanded.value = true;
+	}
 	async function loadGroups() {
 		loadingGroups.value = true;
 		groupsLoadError.value = "";
@@ -116,7 +124,12 @@
 			: selected.some(other => other.id === item.id) ? selected.filter(other => other.id !== item.id) : [...selected, item];
 	}
 	function removeSelected() {
-		if (selectedApps.value.length) catalog.askDelete(selectedApps.value);
+		const saved = selectedApps.value.filter(item => !item.draft);
+		if (saved.length) catalog.askDelete(saved);
+		else if (selectedApps.value.some(item => item.draft)) {
+			hasDraft.value = false;
+			selectedApps.value = [];
+		}
 	}
 	async function removeConfirmed() {
 		await catalog.remove(softwareApi.removePrograms);

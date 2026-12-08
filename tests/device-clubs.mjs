@@ -70,4 +70,9 @@ if (scenario === "empty-club") {
 }
 assert.ok(!requests.some(url => url.pathname.startsWith("/Admin/")), "Saved clubs must not depend on connected Admins");
 assert.equal(requests.filter(url => url.pathname === "/Device/Placement").length, 0, "Club loading must use fingerprints from the device list");
+assert.equal(store.selectedOrganizationId, "o1");
+store.reset();
+assert.equal(store.locationId, "");
+assert.deepEqual(store.locations, []);
+assert.equal(store.selectedOrganizationId, "o1");
 console.log(`PASS clubs_${scenario}`);

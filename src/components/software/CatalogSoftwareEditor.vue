@@ -14,6 +14,11 @@
 					:groups-disabled="loadingGroups || Boolean(groupsError) || !canAssignGroups"
 					:show-empty-groups="canAssignGroups && !loadingGroups && !groupsError && !groups.length"
 					catalog class="w-100" @submit="save">
+					<template #organization>
+						<v-select :model-value="state.form.organizationId" :items="state.organizations" item-title="name" item-value="id"
+							:label="t('software.fields.organization')" :disabled="state.saving" density="compact" hide-details
+							@update:model-value="model.changeOrganization" />
+					</template>
 					<v-expansion-panels>
 						<v-expansion-panel :title="t('software.programGroups.additionalSettings')">
 							<v-expansion-panel-text>
@@ -50,6 +55,7 @@
 	import SoftwareScopeFields from "./SoftwareScopeFields.vue";
 	import { createSoftwareEditorModel } from "@/composables/useSoftwareEditor";
 	import { softwareApi, softwareError } from "@/api/software";
+	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 
 	const route = useRoute(), router = useRouter();
 	const { t } = useI18n();
@@ -57,6 +63,8 @@
 	const programCategory = 2;
 	const model = createSoftwareEditorModel(undefined, programCategory);
 	const { state } = model;
+	const deviceCatalog = useDeviceCatalogStore();
+	const organizationId = computed(() => deviceCatalog.selectedOrganizationId);
 	const groups = ref([]), loadingGroups = ref(true), groupsError = ref("");
 	const canAssignGroups = computed(() => (state.form.category & programCategory) !== 0);
 	const groupIds = computed({
@@ -68,7 +76,14 @@
 		set: ([path]) => { state.form.relativePath = path; },
 	});
 
-	watch(() => route.params.id, id => { if (typeof id === "string") void model.open(id); }, { immediate: true });
+	watch(() => route.params.id, id => {
+		if (typeof id === "string") void model.open(id, { organizationId: organizationId.value });
+	}, { immediate: true });
+	watch([organizationId, () => state.ready], ([id, ready]) => {
+		if (route.params.id === "new" && ready && !state.form.organizationId && state.organizations.some(org => org.id === id)) {
+			void model.changeOrganization(id);
+		}
+	});
 	onBeforeUnmount(model.dispose);
 
 	async function loadGroups() {
