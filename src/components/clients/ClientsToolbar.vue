@@ -73,17 +73,17 @@
 				<v-btn
 					variant="flat"
 					color="primary"
-					disabled
 					height="44"
 					rounded="md"
 					class="px-4 text-background"
+				@click="emit('add-to-group')"
 				>
 					<v-icon
 						icon="plus"
 						size="16"
 						class="mr-2"
 					/>
-					Добавить в группу
+				{{ $t('clients.addToGroup') }}
 					<v-icon
 						icon="down"
 						size="16"
@@ -106,7 +106,7 @@
 </template>
 
 <script setup>
-	const emit = defineEmits(["deposit", "refresh"]);
+	const emit = defineEmits(["deposit", "refresh", "add-to-group"]);
 	const search = defineModel("search", {
 		type: String,
 		default: "",

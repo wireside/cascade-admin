@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { rolldown } from "rolldown";
+import { compileScript, parse } from "@vue/compiler-sfc";
+import { createRenderer, h } from "vue";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scenario=process.argv[2];
+const actionsUi = scenario === "actions-ui";
 globalThis.localStorage={getItem:key=>key==="app-language"?"en":key==="auth-token"?"test-client-token":null};
 const users=Array.from({length:65},(_,index)=>({id:`user-${index}`,userName:`Player ${String(index).padStart(2,"0")}`,phone:`900123${String(index).padStart(4,"0")}`,email:index===0?null:`player${index}@example.test`,balance:index===0?0:index*2.5,isPhoneConfirmed:index%2===0}));
 users[32].userName="Remote Alice";
@@ -56,12 +59,18 @@ const bundle = await rolldown({
 			export { configureCentralClient } from "@/../tests/central-client-test";
 			export { useClientsCatalog } from "@/composables/useClientsCatalog";
 			export { useClientDeposit } from "@/composables/useClientDeposit";
+			${actionsUi ? `export { default as ClientsList } from "@/components/clients/ClientsList.vue";
+				export { default as ClientsToolbar } from "@/components/clients/ClientsToolbar.vue";
+				export { deviceOperationsI18n as i18n } from "@/plugins/deviceOperationsI18n";` : ""}
 		` : undefined,
+		transform(code, id) {
+			if (id.endsWith(".vue")) return compileScript(parse(code, { filename: id }).descriptor, { id, inlineTemplate: true }).content;
+		},
 	}],
 });
 const { output } = await bundle.generate({ format: "esm", paths: id => import.meta.resolve(id) });
 await bundle.close();
-const { configureCentralClient, useClientsCatalog, useClientDeposit } =
+const { configureCentralClient, useClientsCatalog, useClientDeposit, ClientsList, ClientsToolbar, i18n } =
 	await import(`data:text/javascript;base64,${Buffer.from(output[0].code).toString("base64")}`);
 configureCentralClient("http://central.test");
 const catalog = useClientsCatalog();
@@ -75,7 +84,55 @@ assert.equal(catalog.state.loading, false);
 assert.equal(requests[0].searchParams.get("pageSize"), "16");
 assert.equal(requests[0].searchParams.has("sortBy"), false);
 
-if (["http-error", "network-error", "retry", "invalid-response"].includes(scenario)) {
+if (actionsUi) {
+	const node = (type, text = "") => ({ type, text, props: {}, children: [] });
+	const renderer = createRenderer({
+		createElement: node, createText: text => node("text", text), createComment: text => node("comment", text),
+		setText: (item, text) => { item.text = text; },
+		setElementText: (item, text) => { item.text = text; item.children = []; },
+		patchProp: (item, key, _, value) => { item.props[key] = value; },
+		parentNode: item => item.parent,
+		nextSibling: item => item.parent?.children[item.parent.children.indexOf(item) + 1],
+		insert(item, parent, anchor) {
+			item.parent = parent;
+			parent.children.splice(anchor ? parent.children.indexOf(anchor) : parent.children.length, 0, item);
+		},
+		remove(item) { item.parent.children.splice(item.parent.children.indexOf(item), 1); },
+	});
+	const app = renderer.createApp(ClientsList);
+	app.use(i18n);
+	app.component("ClientsToolbar", ClientsToolbar);
+	for (const name of ["VBtn", "VIcon", "VAlert", "SBadge", "SSearchBar", "SStatus", "ClientBalanceDialog"]) {
+		app.component(name, { inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(name, attrs, slots.default?.()) });
+	}
+	app.component("SDataTable", { inheritAttrs: false, setup: (_, { attrs, slots }) => () =>
+		h("table", attrs, attrs.rows.slice(0, 2).flatMap(row => slots["cell-status"]({ value: row.status }))) });
+	const view = node("root");
+	const find = (type, item = view) => [...(item.type === type ? [item] : []), ...item.children.flatMap(child => find(type, child))];
+	const addButton = () => find("VBtn").find(item => item.children.some(child => child.text.includes(i18n.global.t("clients.addToGroup"))));
+	const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(setImmediate); };
+	app.mount(view);
+	try {
+		await settle();
+		assert.equal(addButton(), undefined);
+		const table = find("table")[0];
+		table.props["onUpdate:modelValue"]([table.props.rows[0]]);
+		await settle();
+		const button = addButton();
+		assert.ok(button);
+		assert.equal(button.props.disabled, undefined);
+		const requestCount = requests.length;
+		button.props.onClick();
+		await settle();
+		const notice = find("VAlert").find(item => item.children.some(child => child.text === i18n.global.t("clients.addToGroupUnavailable")));
+		assert.ok(notice);
+		assert.equal(requests.length, requestCount);
+		notice.props["onClick:close"]();
+		await settle();
+		assert.equal(find("VAlert").length, 0);
+		assert.deepEqual(find("SStatus").map(item => [item.props.label, item.props.tone]), [["Активен", "success"], ["Активен", "success"]]);
+	} finally { app.unmount(); }
+} else if (["http-error", "network-error", "retry", "invalid-response"].includes(scenario)) {
 	assert.equal(catalog.state.errorKey, "clients.errors.load");
 	assert.deepEqual(catalog.state.users, []);
 	if (scenario === "retry") {

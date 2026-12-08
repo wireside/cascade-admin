@@ -11,6 +11,7 @@
     "removeFromGroup": "Remove from group",
     "addToGroup": "Add to group",
     "addToGroupUnavailable": "Adding clients to groups is not available yet.",
+    "status": { "active": "Active" },
     "deposit": {
       "action": "Deposit balance",
       "title": "Deposit client balance",

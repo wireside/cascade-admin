@@ -6,8 +6,12 @@
 			:has-selected-clients="selectedClients.length > 0"
 			:deposit-disabled="selectedClients.length !== 1 || catalog.state.loading || deposit.state.saving"
 			@deposit="openDeposit"
+			@add-to-group="showGroupNotice = true"
 			@refresh="loadPage(catalog.state.page)"
 		/>
+		<v-alert v-if="showGroupNotice" type="info" variant="tonal" density="compact" closable @click:close="showGroupNotice = false">
+			{{ t('clients.addToGroupUnavailable') }}
+		</v-alert>
 		<client-balance-dialog :model="deposit" @saved="loadPage(catalog.state.page)" />
 		<v-alert v-if="deposit.state.successName" type="success" variant="tonal" density="compact">
 			{{ t('clients.deposit.success', { name: deposit.state.successName }) }}
@@ -31,11 +35,8 @@
 			selectable
 			pagination
 		>
-			<template #cell-status="{ value }">
-				<s-status
-					:label="value ? 'Подтверждён' : 'Не подтверждён'"
-					:tone="value ? 'success' : 'secondary'"
-				/>
+			<template #cell-status>
+				<s-status :label="t('clients.status.active')" tone="success" />
 			</template>
 			<template #footer="{ page: currentPage, totalPages, setPage, previousPage, nextPage }">
 				<div class="d-flex align-center justify-space-between ga-4 mt-3 flex-wrap">
@@ -102,10 +103,11 @@
 	const deposit = useClientDeposit();
 
 	const selectedClients = ref([]);
+	const showGroupNotice = ref(false);
 	const searchQuery = ref("");
 	const sortBy = ref("");
 	const sortDirection = ref("asc");
-	const serverSortKeys = { nickname: "userName", status: "isPhoneConfirmed", phone: "phone", depositAmount: "balance" };
+	const serverSortKeys = { nickname: "userName", phone: "phone", depositAmount: "balance" };
 	let serverSort = { sortBy: "", sortDirection: "asc" };
 
 	const itemsPerPage = 16;
@@ -114,7 +116,7 @@
 
 	const columns = [
 		{ key: "nickname", label: "Никнейм", width: "12%", strong: true },
-		{ key: "status", label: "Статус", width: "11%" },
+		{ key: "status", label: "Статус", width: "11%", sortable: false },
 		{ key: "phone", label: "Телефон", width: "15%", strong: true },
 		{ key: "discount", label: "Скидка", width: "8%" },
 		{ key: "deposit", label: "Депозит", width: "10%", sortKey: "depositAmount" },
@@ -124,7 +126,7 @@
 	];
 
 	const clients = computed(() => catalog.state.users.map(user => ({
-		id: user.id, nickname: user.userName, phone: user.phone, status: user.isPhoneConfirmed,
+		id: user.id, nickname: user.userName, phone: user.phone,
 		discount: "—", group: "—", lastVisit: "—", registration: "—",
 		deposit: { label: formatMoney(user.balance, false), tone: "purple" }, depositAmount: user.balance,
 	})));
