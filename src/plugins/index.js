@@ -11,6 +11,7 @@ import { PiniaColada } from "@pinia/colada";
 import router from "@/router";
 import { createRulesPlugin } from "vuetify/labs/rules";
 import { deviceOperationsI18n } from "./deviceOperationsI18n";
+import { languagePlugin } from "./language";
 
 export function registerPlugins(app) {
 	app
@@ -30,5 +31,6 @@ export function registerPlugins(app) {
 		.use(pinia)
 		.use(PiniaColada)
 		.use(deviceOperationsI18n)
+		.use(languagePlugin, vuetify.locale, deviceOperationsI18n)
 		.use(router);
 }

@@ -2,7 +2,7 @@
 	<s-mask-input
 		v-model="model"
 		mask="######"
-		placeholder="Введите код"
+		:placeholder="$t('auth.fields.code')"
 		prepend-inner-icon="textbox"
 	/>
 </template>

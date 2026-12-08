@@ -175,11 +175,11 @@ export const useAuthStore = defineStore("auth", () => {
 				return { isAuthenticated: true, user: localUser };
 			} catch (error) {
 				throw new Error(error.message === "Auth.InvalidCredentials"
-					? "Неверный логин или пароль, либо Admin ещё не сохранил доступ для этой учётной записи."
-					: "Не удалось выполнить вход через Admin");
+					? "auth.errors.offlineCredentials"
+					: "auth.errors.offlineLogin");
 			}
 		}
-		if (!result.response?.ok || !result.data) throw new Error(result.error?.message || "Не удалось выполнить вход");
+		if (!result.response?.ok || !result.data) throw new Error(result.error?.message || "auth.errors.login");
 		const response = result.data;
 
 		if (response.requiresPhoneConfirmation) {
@@ -213,7 +213,7 @@ export const useAuthStore = defineStore("auth", () => {
 
 	async function resendPhoneCode() {
 		if (!pendingPhone.value) {
-			throw new Error("Не найден номер телефона для подтверждения");
+			throw new Error("auth.errors.missingPhone");
 		}
 
 		const response = await resendPhoneCodeMutation.mutateAsync({

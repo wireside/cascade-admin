@@ -1,7 +1,7 @@
 ﻿<template>
 	<s-text-field
 		v-model="model"
-		placeholder="Введите имя пользователя"
+		:placeholder="$t('auth.fields.username')"
 		prepend-inner-icon="user"
 	/>
 </template>

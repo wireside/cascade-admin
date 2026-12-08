@@ -41,7 +41,7 @@
 			<template #footer="{ page: currentPage, totalPages, setPage, previousPage, nextPage }">
 				<div class="d-flex align-center justify-space-between ga-4 mt-3 flex-wrap">
 					<div class="text-white opacity-50">
-						Сумма депозитов на странице:
+						{{ t('clients.pageDepositTotal') }}
 						<span class="text-white opacity-100 font-weight-bold">{{ formattedTotalDeposit }}</span>
 					</div>
 
@@ -114,16 +114,16 @@
 	let searchTimer;
 	const paginationDivider = "divider";
 
-	const columns = [
-		{ key: "nickname", label: "Никнейм", width: "12%", strong: true },
-		{ key: "status", label: "Статус", width: "11%", sortable: false },
-		{ key: "phone", label: "Телефон", width: "15%", strong: true },
-		{ key: "discount", label: "Скидка", width: "8%" },
-		{ key: "deposit", label: "Депозит", width: "10%", sortKey: "depositAmount" },
-		{ key: "group", label: "Группа", width: "10%" },
-		{ key: "lastVisit", label: "Посл. визит", width: "12%", strong: true },
-		{ key: "registration", label: "Регистрация", width: "16%" },
-	];
+	const columns = computed(() => [
+		{ key: "nickname", label: t("clients.columns.nickname"), width: "12%", strong: true },
+		{ key: "status", label: t("clients.columns.status"), width: "11%", sortable: false },
+		{ key: "phone", label: t("clients.columns.phone"), width: "15%", strong: true },
+		{ key: "discount", label: t("clients.columns.discount"), width: "8%" },
+		{ key: "deposit", label: t("clients.columns.deposit"), width: "10%", sortKey: "depositAmount" },
+		{ key: "group", label: t("clients.columns.group"), width: "10%" },
+		{ key: "lastVisit", label: t("clients.columns.lastVisit"), width: "12%", strong: true },
+		{ key: "registration", label: t("clients.columns.registration"), width: "16%" },
+	]);
 
 	const clients = computed(() => catalog.state.users.map(user => ({
 		id: user.id, nickname: user.userName, phone: user.phone,

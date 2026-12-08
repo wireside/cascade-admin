@@ -34,20 +34,20 @@
 									:class="{ 'text-disabled': currentTab !== 'auth' }"
 									@click="currentTab = 'auth'"
 								>
-									Авторизация
+									{{ $t('auth.title') }}
 								</div>
 								<div
 									class="ml-1 cursor-pointer transition-color text-body-large"
 									:class="{ 'text-disabled': currentTab !== 'registration' }"
 									@click="currentTab = 'registration'"
 								>
-									Регистрация
+									{{ $t('auth.registration') }}
 								</div>
 							</div>
 						</v-window-item>
 						<v-window-item>
 							<div class="d-flex align-center justify-center text-body-large">
-								<div>Подтверждение номера телефона</div>
+								<div>{{ $t('auth.phoneConfirmation') }}</div>
 							</div>
 						</v-window-item>
 					</v-window>
@@ -69,6 +69,7 @@
 							/>
 						</v-window-item>
 					</v-window>
+					<div class="d-flex justify-center mt-4"><language-select /></div>
 				</template>
 			</div>
 		</div>

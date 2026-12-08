@@ -62,6 +62,7 @@ declare module 'vue' {
     GamePreview: typeof import('./components/games/GamePreview.vue')['default']
     GamesGroup: typeof import('./components/games/GamesGroup.vue')['default']
     GamesToolbar: typeof import('./components/games/GamesToolbar.vue')['default']
+    LanguageSelect: typeof import('./components/menus/LanguageSelect.vue')['default']
     NavLink: typeof import('./components/navigation/NavLink.vue')['default']
     NavMenu: typeof import('./components/navigation/NavMenu.vue')['default']
     NavSubMenu: typeof import('./components/navigation/NavSubMenu.vue')['default']

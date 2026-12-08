@@ -5,34 +5,34 @@
 	>
 		<code-confirmation-field v-model="code" />
 		<div class="mt-2 text-caption text-disabled">
-			На номер {{ authStore.pendingPhone || "из регистрации" }} отправлен код подтверждения.
+			{{ $t('auth.codeSent', { phone: authStore.pendingPhone || $t('auth.registrationPhone') }) }}
 		</div>
 		<div class="text-caption">
-			Не получили код?
+			{{ $t('auth.noCode') }}
 			<span
 				class="cursor-pointer"
 				@click="resendCode"
 			>
-				{{ isResending ? "Отправка..." : "Отправить снова" }}
+				{{ $t(isResending ? 'auth.sending' : 'auth.resend') }}
 			</span>
 		</div>
 		<div
 			v-if="authStore.pendingDevConfirmationCode"
 			class="mt-1 text-caption text-medium-emphasis"
 		>
-			Код для разработки: {{ authStore.pendingDevConfirmationCode }}
+			{{ $t('auth.developmentCode', { code: authStore.pendingDevConfirmationCode }) }}
 		</div>
 		<div
 			v-if="successMessage"
 			class="mt-2 text-center text-medium-emphasis"
 		>
-			{{ successMessage }}
+			{{ translateServiceMessage(successMessage) }}
 		</div>
 		<div
 			v-if="errorMessage"
 			class="mt-2 text-center text-error"
 		>
-			{{ errorMessage }}
+			{{ translateServiceMessage(errorMessage, $te(errorMessage) ? errorMessage : 'common.errors.request') }}
 		</div>
 		<div class="mt-4 d-flex justify-center align-center">
 			<div class="w-50 pr-1">
@@ -41,7 +41,7 @@
 					type="button"
 					@click="emit('back')"
 				>
-					Назад
+					{{ $t('common.back') }}
 				</s-secondary-btn>
 			</div>
 			<div class="w-50 pl-1">
@@ -51,7 +51,7 @@
 					:loading="isSubmitting"
 					:disabled="!(typeof code === 'string' && code.length === 6)"
 				>
-					Подтвердить
+					{{ $t('common.confirm') }}
 				</s-btn>
 			</div>
 		</div>
@@ -59,6 +59,7 @@
 </template>
 
 <script setup>
+	import { translateServiceMessage } from "@/helpers/serviceMessage";
 	import SSecondaryBtn from "@/components/_s/buttons/SSecondaryBtn.vue";
 
 	const emit = defineEmits(["done", "back"]);
@@ -86,7 +87,7 @@
 			successMessage = response.message;
 			emit("done");
 		} catch (error) {
-			errorMessage = error.message || "Не удалось подтвердить номер телефона";
+			errorMessage = error.message || "auth.errors.confirmPhone";
 		} finally {
 			isSubmitting = false;
 		}
@@ -101,7 +102,7 @@
 			const response = await authStore.resendPhoneCode();
 			successMessage = response.message;
 		} catch (error) {
-			errorMessage = error.message || "Не удалось отправить код повторно";
+			errorMessage = error.message || "auth.errors.resendCode";
 		} finally {
 			isResending = false;
 		}

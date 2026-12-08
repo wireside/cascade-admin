@@ -41,7 +41,7 @@
 		>
 			<template v-for="(account, index) in accountsList" :key="account.userName">
 				<v-divider v-if="index === 1" class="my-1" />
-				<div v-if="index === 1" class="profile-menu__shift-title text-muted px-2 py-1">На смене</div>
+				<div v-if="index === 1" class="profile-menu__shift-title text-muted px-2 py-1">{{ $t('navigation.onShift') }}</div>
 				<div
 					class="profile-menu__account-list-item text-white rounded-md"
 					:class="{ 'bg-white bg-opacity-5': index === 0 }"
@@ -90,7 +90,7 @@
 							icon="megaphone"
 							size="16"
 						/>
-						<span>Блог</span>
+						<span>{{ $t('navigation.blog') }}</span>
 					</div>
 				</v-btn>
 
@@ -106,29 +106,38 @@
 							icon="book-bookmark"
 							size="16"
 						/>
-						<span>База знаний</span>
+						<span>{{ $t('navigation.knowledgeBase') }}</span>
 					</div>
 				</v-btn>
 
-				<v-btn
-					class="profile-menu__menu-btn font-weight-regular w-100 px-2 rounded-md text-white justify-start opacity-100"
-					color="white"
-					height="32"
-					variant="plain"
-					:ripple="false"
-				>
-					<div class="w-100 d-flex align-center ga-2">
-						<v-icon
-							icon="mdi:mdi-translate"
-							size="16"
-						/>
-						<span>Язык</span>
-						<div class="ml-auto d-flex align-center ga-1">
-							<span class="opacity-50">Русский</span>
-							<v-icon icon="right" size="14" color="muted" />
-						</div>
-					</div>
-				</v-btn>
+				<v-menu location="end" :offset="4">
+					<template #activator="{ props }">
+						<v-btn
+							v-bind="props"
+							class="profile-menu__menu-btn font-weight-regular w-100 px-2 rounded-md text-white justify-start opacity-100"
+							color="white"
+							height="32"
+							variant="plain"
+							:ripple="false"
+						>
+							<div class="w-100 d-flex align-center ga-2">
+								<v-icon
+									icon="mdi:mdi-translate"
+									size="16"
+								/>
+								<span>{{ $t('common.language') }}</span>
+								<div class="ml-auto d-flex align-center ga-1">
+									<span class="opacity-50">{{ supportedLanguages.find(option => option.value === language)?.title }}</span>
+									<v-icon icon="right" size="14" color="muted" />
+								</div>
+							</div>
+						</v-btn>
+					</template>
+					<v-list density="compact">
+						<v-list-item v-for="option in supportedLanguages" :key="option.value" :title="option.title"
+							:active="language === option.value" @click="setLanguage(option.value)" />
+					</v-list>
+				</v-menu>
 
 				<v-btn
 					class="profile-menu__menu-btn font-weight-regular w-100 px-2 rounded-md text-white justify-start text-none"
@@ -142,7 +151,7 @@
 							icon="gear"
 							size="16"
 						/>
-						<span>Настройки</span>
+						<span>{{ $t('navigation.settings') }}</span>
 					</div>
 				</v-btn>
 
@@ -159,7 +168,7 @@
 							icon="sign-out"
 							size="16"
 						/>
-						<span>Выйти из аккаунта</span>
+						<span>{{ $t('navigation.signOut') }}</span>
 					</div>
 				</v-btn>
 			</div>
@@ -169,9 +178,11 @@
 
 <script setup>
 	import { useRouter } from "vue-router";
+	import { supportedLanguages, useLanguage } from "@/plugins/language";
 
 	const authStore = useAuthStore();
 	const router = useRouter();
+	const { language, setLanguage } = useLanguage();
 
 	const user = $computed(() => authStore?.user);
 

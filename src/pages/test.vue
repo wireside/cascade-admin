@@ -19,17 +19,17 @@
 						prepend-icon="arrow-clockwise"
 						@click="reloadData"
 					>
-						Обновить
+						{{ $t('diagnostics.refresh') }}
 					</v-btn>
 				</div>
 			</div>
 
-			<v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4">{{ errorMessage }}</v-alert>
+			<v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4">{{ $t(errorMessage) }}</v-alert>
 			<div class="test-page__sections">
 				<section class="test-section">
 					<div class="test-section__header">
 						<div>
-							<div class="test-section__title">Онлайн</div>
+							<div class="test-section__title">{{ $t('diagnostics.online') }}</div>
 						</div>
 					</div>
 
@@ -64,7 +64,7 @@
 								<v-card-text class="machine-card__body">
 									<div class="machine-card__meta">
 										<div class="machine-card__meta-row">
-											<span>Устройство</span>
+											<span>{{ $t('diagnostics.device') }}</span>
 											<strong>{{ machine.clientName }}</strong>
 										</div>
 										<div class="machine-card__meta-row">
@@ -72,18 +72,18 @@
 											<strong class="machine-card__mono">{{ machine.fingerprint }}</strong>
 										</div>
 										<div class="machine-card__meta-row">
-											<span>Локация</span>
+											<span>{{ $t('diagnostics.location') }}</span>
 											<strong>{{ machine.locationName }}</strong>
 										</div>
 										<div class="machine-card__meta-row">
-											<span>Последний пинг</span>
+											<span>{{ $t('diagnostics.lastPing') }}</span>
 											<strong>{{ formatDateTime(machine.lastPingAtUtc) }}</strong>
 										</div>
 										<div
 											v-if="machine.session"
 											class="machine-card__meta-row"
 										>
-											<span>Остаток</span>
+											<span>{{ $t('diagnostics.remaining') }}</span>
 											<strong>{{ formatSessionRemaining(machine.session) }}</strong>
 										</div>
 									</div>
@@ -100,7 +100,7 @@
 										:loading="actionKey === `bind:${machine.fingerprint}`"
 										@click="openBindDialog(machine)"
 									>
-										Привязать
+										{{ $t('diagnostics.bind') }}
 									</v-btn>
 
 									<template v-else>
@@ -111,7 +111,7 @@
 											:loading="actionKey === `unbind:${machine.device.id}`"
 											@click="unbindDevice(machine.device.id)"
 										>
-											Отвязать
+											{{ $t('diagnostics.unbind') }}
 										</v-btn>
 
 										<v-btn
@@ -122,7 +122,7 @@
 											:disabled="!machine.device || !sessionsAvailable"
 											@click="openSessionDialog(machine)"
 										>
-											Новая сессия
+											{{ $t('diagnostics.newSession') }}
 										</v-btn>
 
 										<v-btn
@@ -133,7 +133,7 @@
 											:loading="actionKey === `pause:${machine.session.id}`"
 											@click="pauseSession(machine.session.id)"
 										>
-											Пауза
+											{{ $t('diagnostics.pause') }}
 										</v-btn>
 
 										<v-btn
@@ -144,7 +144,7 @@
 											:loading="actionKey === `resume:${machine.session.id}`"
 											@click="resumeSession(machine.session.id)"
 										>
-											Продолжить
+											{{ $t('diagnostics.resume') }}
 										</v-btn>
 
 										<v-btn
@@ -155,7 +155,7 @@
 											:loading="actionKey === `session-delete:${machine.session.id}`"
 											@click="deleteSession(machine.session.id)"
 										>
-											Удалить сессию
+											{{ $t('diagnostics.deleteSession') }}
 										</v-btn>
 									</template>
 								</v-card-actions>
@@ -174,7 +174,7 @@
 				<section class="test-section">
 					<div class="test-section__header">
 						<div>
-							<div class="test-section__title">Оффлайн</div>
+							<div class="test-section__title">{{ $t('diagnostics.offline') }}</div>
 						</div>
 					</div>
 
@@ -212,14 +212,14 @@
 											<strong>{{ machine.device.id }}</strong>
 										</div>
 										<div class="machine-card__meta-row">
-											<span>Создан</span>
+											<span>{{ $t('diagnostics.created') }}</span>
 											<strong>{{ formatDateTime(machine.device.createdAt) }}</strong>
 										</div>
 										<div
 											v-if="machine.session"
 											class="machine-card__meta-row"
 										>
-											<span>Сессия</span>
+											<span>{{ $t('diagnostics.session') }}</span>
 											<strong>{{ formatSessionRemaining(machine.session) }}</strong>
 										</div>
 									</div>
@@ -236,7 +236,7 @@
 										:loading="actionKey === `session-delete:${machine.session.id}`"
 										@click="deleteSession(machine.session.id)"
 									>
-										Удалить сессию
+										{{ $t('diagnostics.deleteSession') }}
 									</v-btn>
 
 									<v-btn
@@ -246,7 +246,7 @@
 										:loading="actionKey === `unbind:${machine.device.id}`"
 										@click="unbindDevice(machine.device.id)"
 									>
-										Отвязать
+										{{ $t('diagnostics.unbind') }}
 									</v-btn>
 								</v-card-actions>
 							</v-card>
@@ -257,8 +257,8 @@
 							cols="12"
 						>
 							<v-sheet class="test-empty">
-								<div class="test-empty__title">Оффлайн-устройств нет</div>
-								<div class="test-empty__text">Все `Device` сейчас представлены живыми `Client`.</div>
+								<div class="test-empty__title">{{ $t('diagnostics.noOffline') }}</div>
+								<div class="test-empty__text">{{ $t('diagnostics.allConnected') }}</div>
 							</v-sheet>
 						</v-col>
 					</v-row>
@@ -271,7 +271,7 @@
 			max-width="440"
 		>
 			<v-card>
-				<v-card-title>Привязать устройство</v-card-title>
+				<v-card-title>{{ $t('diagnostics.registerDevice') }}</v-card-title>
 				<v-card-text>
 					<div class="mb-4 text-medium-emphasis">
 						Fingerprint:
@@ -279,7 +279,7 @@
 					</div>
 					<v-text-field
 						v-model="bindDialog.name"
-						label="Название устройства"
+						:label="$t('diagnostics.deviceName')"
 						variant="outlined"
 						hide-details="auto"
 					/>
@@ -290,7 +290,7 @@
 						variant="text"
 						@click="bindDialog.open = false"
 					>
-						Отмена
+						{{ $t('diagnostics.cancel') }}
 					</v-btn>
 					<v-btn
 						color="warning"
@@ -298,7 +298,7 @@
 						:loading="actionKey === `bind:${bindDialog.fingerprint}`"
 						@click="submitBind"
 					>
-						Привязать
+						{{ $t('diagnostics.bind') }}
 					</v-btn>
 				</v-card-actions>
 			</v-card>
@@ -309,7 +309,7 @@
 			max-width="440"
 		>
 			<v-card>
-				<v-card-title>Новая сессия</v-card-title>
+				<v-card-title>{{ $t('diagnostics.newSession') }}</v-card-title>
 				<v-card-text>
 					<div class="mb-4 text-medium-emphasis">
 						{{ sessionDialog.title }}
@@ -318,7 +318,7 @@
 						v-model="sessionDialog.durationMinutes"
 						type="number"
 						min="1"
-						label="Длительность, минут"
+						:label="$t('diagnostics.duration')"
 						variant="outlined"
 						hide-details="auto"
 					/>
@@ -329,7 +329,7 @@
 						variant="text"
 						@click="sessionDialog.open = false"
 					>
-						Отмена
+						{{ $t('diagnostics.cancel') }}
 					</v-btn>
 					<v-btn
 						color="primary"
@@ -337,7 +337,7 @@
 						:loading="actionKey === `start:${sessionDialog.deviceId}`"
 						@click="submitSession"
 					>
-						Запустить
+						{{ $t('diagnostics.start') }}
 					</v-btn>
 				</v-card-actions>
 			</v-card>
@@ -352,6 +352,7 @@ meta:
 </route>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
 	import { getDiagnosticDevices, getDiagnosticSessions } from "@/api/diagnostics";
 	import { durationFromMinutes, durationToMilliseconds } from "@/api/deviceOperations";
 	import {
@@ -369,6 +370,7 @@ meta:
 	} from "@/client/@pinia/colada.gen";
 	import { useMutation, useQuery, useQueryCache } from "@pinia/colada";
 
+	const { t } = useI18n();
 	const { data: adminsData, refetch: adminsRefetch } = useQuery(getAdminIndexQuery());
 
 	const { data: clientsData, refetch: clientsRefetch } = useQuery(getClientIndexQuery());
@@ -426,7 +428,7 @@ meta:
 		return clients.value.map((client) => ({
 			key: `online:${client.fingerprint}`,
 			title: client.device?.name || client.clientName,
-			subtitle: client.device ? "Привязанное устройство" : "Новый клиент",
+			subtitle: client.device ? t("diagnostics.linked") : t("diagnostics.newClient"),
 			clientName: client.clientName,
 			fingerprint: client.fingerprint,
 			locationName: client.locationName,
@@ -444,7 +446,7 @@ meta:
 			.map((device) => ({
 				key: `offline:${device.id}`,
 				title: device.name,
-				subtitle: "Устройство из базы",
+				subtitle: t("diagnostics.savedDevice"),
 				device,
 				session: sessionByDeviceId.value.get(device.id) || null,
 			}));
@@ -486,7 +488,7 @@ meta:
 			errorMessage.value = "";
 		} catch {
 			sessionsAvailable.value = false;
-			errorMessage.value = "Не удалось загрузить тестовые данные";
+			errorMessage.value = "diagnostics.loadFailed";
 		} finally {
 			loading.value = false;
 		}
@@ -518,10 +520,10 @@ meta:
 
 	function sessionLabel(session) {
 		if (!session) {
-			return "Без сессии";
+			return t("diagnostics.noSession");
 		}
 
-		return session.status === 1 ? "Сессия активна" : "На паузе";
+		return session.status === 1 ? t("diagnostics.active") : t("diagnostics.paused");
 	}
 
 	function sessionTone(session) {
@@ -605,7 +607,7 @@ meta:
 		try {
 			duration = durationFromMinutes(sessionDialog.durationMinutes);
 		} catch {
-			errorMessage.value = "Укажите допустимую длительность сессии в целых минутах.";
+			errorMessage.value = "diagnostics.invalidDuration";
 			return;
 		}
 		await runAction(`start:${deviceId}`, async () => {
@@ -691,7 +693,7 @@ meta:
 		try {
 			await action();
 		} catch {
-			errorMessage.value = "Операция завершилась с ошибкой. Обновите данные.";
+			errorMessage.value = "diagnostics.operationFailed";
 		} finally {
 			actionKey.value = "";
 		}

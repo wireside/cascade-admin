@@ -12,7 +12,7 @@
 					size="16"
 					class="mr-2"
 				/>
-				<span>Клиенты</span>
+				<span>{{ $t('clients.title') }}</span>
 				<s-badge
 					:label="clientsCount"
 					tone="primary"
@@ -32,7 +32,7 @@
 					size="16"
 					class="mr-2"
 				/>
-				<span>Заблокированные</span>
+				<span>{{ $t('clients.blocked') }}</span>
 				<s-badge
 					label="—"
 					tone="red"
@@ -43,7 +43,7 @@
 
 			<s-search-bar
 				v-model="search"
-				placeholder="Найти клиента"
+				:placeholder="$t('clients.search')"
 				width="300"
 				height="44"
 			/>
@@ -51,7 +51,7 @@
 
 		<div class="d-flex align-center ga-2 flex-wrap">
 			<v-btn v-if="hasSelectedClients" color="primary" height="44" :disabled="depositDisabled" @click="emit('deposit')">
-				Пополнить баланс
+				{{ $t('clients.deposit.action') }}
 			</v-btn>
 			<template v-if="hasSelectedClients">
 				<v-btn
@@ -67,7 +67,7 @@
 						size="16"
 						class="mr-2"
 					/>
-					Исключить из группы
+					{{ $t('clients.removeFromGroup') }}
 				</v-btn>
 
 				<v-btn
@@ -98,7 +98,7 @@
 				size="40"
 				rounded="md"
 				class="text-white bg-white bg-opacity-5"
-				aria-label="Обновить список клиентов"
+				:aria-label="$t('clients.refresh')"
 				@click="emit('refresh')"
 			/>
 		</div>

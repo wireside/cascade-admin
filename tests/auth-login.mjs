@@ -24,13 +24,14 @@ const bundle = await rolldown({
 			if (!id.endsWith(".vue")) return;
 			const source = transformVueSFC(code, id)?.code ?? code;
 			const result = compileScript(parse(source, { filename: id }).descriptor, { id: "login-form-test", inlineTemplate: true });
-			return "const useAuthStore = () => globalThis.loginFormTestStore;\n" + result.content;
+			return 'export { deviceOperationsI18n as i18n } from "@/plugins/deviceOperationsI18n";\n'
+				+ "const useAuthStore = () => globalThis.loginFormTestStore;\n" + result.content;
 		},
 	}],
 });
 const { output } = await bundle.generate({ format: "esm", paths: id => import.meta.resolve(id) });
 await bundle.close();
-const { default: AuthForm } = await import(`data:text/javascript;base64,${Buffer.from(output[0].code).toString("base64")}`);
+const { default: AuthForm, i18n } = await import(`data:text/javascript;base64,${Buffer.from(output[0].code).toString("base64")}`);
 const phoneBundle = await rolldown({
 	input: path.join(root, "src/components/inputs/PhoneField.vue"),
 	external: ["vue"],
@@ -64,6 +65,7 @@ const renderer = createRenderer({
 });
 const field = type => ({ inheritAttrs: false, setup: (_, { attrs }) => () => h("input", { type, ...attrs }) });
 const app = renderer.createApp(AuthForm);
+app.use(i18n);
 app.component("STextField", field("text"));
 app.component("SMaskInput", field("tel"));
 app.component("PhoneField", PhoneField);
@@ -83,7 +85,9 @@ try {
 	const value = scenario === "email" ? "  PLAYER@EXAMPLE.TEST  " : "+7 (900) 123-45-67";
 	identifier.props["onUpdate:modelValue"](value);
 	password.props["onUpdate:modelValue"]("test-password");
+	i18n.global.locale.value = "en";
 	await nextTick();
+	assert.equal(identifier.props.placeholder, "Enter phone or email");
 	const form = find(container, target => target.type === "form");
 	await form.props.onSubmit(Object.assign(Promise.resolve({ valid: scenario !== "invalid-form" }), { preventDefault() {} }));
 	assert.deepEqual(calls, scenario === "invalid-form" ? [] : [{ phone: value.trim(), password: "test-password" }]);

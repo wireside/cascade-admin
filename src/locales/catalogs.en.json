@@ -1,4 +1,104 @@
 {
+  "auth": {
+    "title": "Sign in",
+    "registration": "Registration",
+    "phoneConfirmation": "Phone confirmation",
+    "authenticated": "You are signed in",
+    "login": "Sign in",
+    "register": "Register",
+    "forgotPassword": "Forgot your password?",
+    "recoverPassword": "Recover",
+    "fields": {
+      "login": "Enter phone or email",
+      "username": "Enter username",
+      "birthday": "Enter date of birth",
+      "phone": "Enter phone number",
+      "password": "Enter password",
+      "repeatPassword": "Repeat password",
+      "email": "Enter email",
+      "code": "Enter code"
+    },
+    "personalDataConsent": "I accept the Personal Data Processing Policy",
+    "mailingConsent": "I agree to receive informational emails",
+    "codeSent": "A confirmation code has been sent to {phone}.",
+    "registrationPhone": "the phone number used for registration",
+    "noCode": "Didn't receive the code?",
+    "sending": "Sending...",
+    "resend": "Send again",
+    "developmentCode": "Development code: {code}",
+    "errors": {
+      "offlineCredentials": "Invalid credentials, or Admin has not saved access for this account yet.",
+      "offlineLogin": "Unable to sign in through Admin",
+      "login": "Unable to sign in",
+      "register": "Unable to complete registration",
+      "confirmPhone": "Unable to confirm phone number",
+      "resendCode": "Unable to resend code",
+      "sessionExpired": "Your session has expired. Please sign in again.",
+      "profileForbidden": "You do not have permission to retrieve the user profile.",
+      "centralUnavailable": "Unable to verify sign-in: Central is unavailable. Please try again later.",
+      "missingPhone": "No phone number found for confirmation",
+      "logoutUnconfirmed": "You are signed out on this device. Unable to confirm sign-out on the server."
+    }
+  },
+  "navigation": {
+    "main": "Main",
+    "dashboard": "Dashboard",
+    "devices": "Devices",
+    "clubMap": "Club map",
+    "connectionMode": {
+      "title": "Connection mode",
+      "primary": "Primary",
+      "fallback": "Fallback",
+      "offline": "Offline"
+    },
+    "bookings": "Bookings",
+    "shop": "Shop",
+    "analytics": "Analytics",
+    "clientManagement": "Clients and sales",
+    "groups": "Groups",
+    "productsAndServices": "Products and services",
+    "loyaltyProgram": "Loyalty program",
+    "clientReviews": "Client reviews",
+    "branchSettings": "Branch",
+    "activity": "Activity",
+    "logs": "Logs",
+    "payments": "Payments",
+    "applications": "Applications",
+    "games": "Games",
+    "programs": "Programs",
+    "staff": "Staff",
+    "settings": "Settings",
+    "mainNavigation": "Main navigation",
+    "home": "Cascade home",
+    "quickAccess": "Quick access",
+    "favorites": "Favorites",
+    "recent": "Recent",
+    "empty": "Nothing here yet",
+    "user": "User",
+    "onShift": "On shift",
+    "shiftUnavailable": "Shift information unavailable",
+    "profilePicture": "Default profile picture",
+    "blog": "Blog",
+    "knowledgeBase": "Knowledge base",
+    "signOut": "Sign out",
+    "toggle": "Toggle navigation",
+    "addFavorite": "Add page to favorites",
+    "search": "Search",
+    "appearance": "Appearance",
+    "darkTheme": "Dark theme",
+    "history": "Page history",
+    "notifications": "Notifications",
+    "noNotifications": "No new notifications",
+    "closePanel": "Close panel",
+    "favoritesHint": "Use the star button to add pages to favorites.",
+    "removeFavorite": "Remove page from favorites"
+  },
+  "validation": {
+    "required": "Required field",
+    "phone": "Enter a valid phone number",
+    "email": "Enter a valid email",
+    "passwordMismatch": "Passwords do not match"
+  },
   "clients": {
     "title": "Clients",
     "blocked": "Blocked",
@@ -26,7 +126,9 @@
       "unauthorized": "Please sign in again.",
       "forbidden": "You do not have permission to deposit balance."
     },
+    "pageDepositTotal": "Total deposits on this page:",
     "columns": {
+      "deposit": "Deposit",
       "nickname": "Username",
       "status": "Status",
       "phone": "Phone",
@@ -400,6 +502,9 @@
     "Purchased": "Tariff activated."
   },
   "diagnostics": {
+    "loadFailed": "Unable to load diagnostic data",
+    "invalidDuration": "Enter a valid session duration in whole minutes.",
+    "operationFailed": "The operation failed. Refresh the data.",
     "hint": "Diagnostic page. Session start is manual and does not purchase a tariff or charge a balance. Unlinking deletes the saved device; deleting a session removes its current record. Use test data. Command delivery to Widget or Shell must be checked separately.",
     "refresh": "Refresh",
     "online": "Online",
@@ -439,11 +544,6 @@
       "deleted": "Session deleted"
     },
     "id": "ID"
-  },
-  "common": {
-    "errors": {
-      "request": "Unable to complete the request. Please try again."
-    }
   },
   "Auth": {
     "PhoneInvalid": "Enter a valid phone number.",

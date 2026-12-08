@@ -1,7 +1,7 @@
 ﻿<template>
 	<s-date-input
 		v-model="model"
-		placeholder="Введите дату рождения"
+		:placeholder="$t('auth.fields.birthday')"
 		prepend-inner-icon="calendar-blank"
 	/>
 </template>

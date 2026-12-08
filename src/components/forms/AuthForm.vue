@@ -19,29 +19,30 @@
 				type="submit"
 				:loading="isSubmitting"
 			>
-				Войти
+				{{ $t('auth.login') }}
 			</s-btn>
 			<div
 				v-if="successMessage"
 				class="mt-2 text-center text-medium-emphasis"
 			>
-				{{ successMessage }}
+				{{ translateServiceMessage(successMessage) }}
 			</div>
 			<div
 				v-if="errorMessage"
 				class="mt-2 text-center text-error"
 			>
-				{{ errorMessage }}
+				{{ translateServiceMessage(errorMessage, $te(errorMessage) ? errorMessage : 'common.errors.request') }}
 			</div>
 			<div class="mt-4 d-flex justify-center">
-				<div class="text-disabled">Забыли свой пароль?</div>
-				<div class="ml-1 cursor-pointer">Восстановить</div>
+				<div class="text-disabled">{{ $t('auth.forgotPassword') }}</div>
+				<div class="ml-1 cursor-pointer">{{ $t('auth.recoverPassword') }}</div>
 			</div>
 		</div>
 	</v-form>
 </template>
 
 <script setup>
+	import { translateServiceMessage } from "@/helpers/serviceMessage";
 	import { useRules } from "vuetify/labs/rules";
 
 	const emit = defineEmits(["done", "confirmation"]);
@@ -88,7 +89,7 @@
 
 			emit("done");
 		} catch (error) {
-			errorMessage = error.message || "Не удалось выполнить вход";
+			errorMessage = error.message || "auth.errors.login";
 		} finally {
 			isSubmitting = false;
 		}

@@ -2,7 +2,7 @@
 	<s-text-field
 		v-if="allowEmail"
 		v-model="model"
-		placeholder="Введите номер телефона или email"
+		:placeholder="$t('auth.fields.login')"
 		prepend-inner-icon="phone"
 		autocomplete="username"
 		@paste="formatPastedPhone"
@@ -12,7 +12,7 @@
 		v-else
 		v-model="model"
 		mask="+7 (###) ###-##-##"
-		placeholder="Введите номер телефона"
+		:placeholder="$t('auth.fields.phone')"
 		prepend-inner-icon="phone"
 	/>
 </template>
