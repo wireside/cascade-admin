@@ -6,7 +6,6 @@ const STATUS = {
 	maintenance: { label: "devices.maintenance", tone: "warning" },
 	active: { label: "devices.active", tone: "success" },
 	paused: { label: "devices.paused", tone: "warning" },
-	completed: { label: "devices.completed", tone: "secondary" },
 	error: { label: "devices.error", tone: "error" },
 	unknown: { label: "devices.unknown", tone: "secondary" },
 };
@@ -59,7 +58,7 @@ function resolveDeviceStatus(device) {
 	const power = devicePowerState(device);
 	if (power === "off") return STATUS.offline;
 
-	if (device?.sessionCompleted) return STATUS.completed;
+	if (device?.sessionCompleted) return power === "on" ? STATUS.online : STATUS.unknown;
 	const sessionStatus = device?.session?.status;
 	if (sessionStatus === 0) return STATUS.paused;
 	if (sessionStatus === 1) return STATUS.active;

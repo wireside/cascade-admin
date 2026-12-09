@@ -156,6 +156,9 @@ if (dashboard) {
 	assert.match(englishMap, /title="Straight wall"/);
 	assert.equal(((await renderDashboard(clientsRoute)).match(/>Clients</g) ?? []).length, 2);
 	assert.deepEqual(compiled.deviceStatus({ online: false }), { label: "Powered off", tone: "secondary" });
+	assert.deepEqual(compiled.deviceStatus({ online: true, sessionCompleted: true, session: { status: 1 } }), { label: "Powered on", tone: "success" });
+	assert.deepEqual(compiled.deviceStatus({ online: false, sessionCompleted: true, session: { status: 1 } }), { label: "Powered off", tone: "secondary" });
+	assert.deepEqual(compiled.deviceStatus({ online: null, sessionCompleted: true, session: { status: 1 } }), { label: "No data", tone: "secondary" });
 	assert.equal(compiled.deviceDisks([{ capacityGb: 128, freeGb: 64 }])[0].caption, "64 GB free of 128 GB");
 	assert.doesNotMatch(english, /Дашборд|Выручка/);
 	select.choose("ru");
@@ -173,6 +176,7 @@ if (dashboard) {
 	assert.match(russianMap, /title="Прямая стена"/);
 	assert.equal(((await renderDashboard(clientsRoute)).match(/>Клиенты</g) ?? []).length, 2);
 	assert.deepEqual(compiled.deviceStatus({ online: false }), { label: "Выключен", tone: "secondary" });
+	assert.deepEqual(compiled.deviceStatus({ online: true, sessionCompleted: true, session: { status: 1 } }), { label: "Включен", tone: "success" });
 	assert.deepEqual([0, 1, 2, 5, 21].map(count => compiled.i18n.global.t("devices.deviceCount", count)),
 		["0 устройств", "1 устройство", "2 устройства", "5 устройств", "21 устройство"]);
 }

@@ -75,7 +75,6 @@
     "maintenance": "Maintenance",
     "active": "In session",
     "paused": "Session paused",
-    "completed": "Session ended",
     "error": "Error",
     "unknown": "No data",
     "hasBooking": "Booked",
