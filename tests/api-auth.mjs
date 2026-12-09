@@ -16,7 +16,7 @@ const authHomeScenario = scenario.startsWith("auth-home-");
 const logoutOnDevices = scenario === "profile-logout-device";
 const loginFormScenario = ["auth-home-login", "auth-home-email"].includes(scenario);
 const values = new Map(scenario === "anonymous" || scenario.startsWith("admin-") ? [] : [["auth-token", "previous-user-token"]]);
-if (scenario.endsWith("-cached")) values.set("auth-user", JSON.stringify({ id: "cached-user" }));
+if (scenario.endsWith("-cached") || scenario === "retry-restore") values.set("auth-user", JSON.stringify({ id: "cached-user" }));
 globalThis.localStorage = {
 	getItem: (key) => values.get(key) ?? null,
 	setItem: (key, value) => values.set(key, String(value)),
@@ -262,7 +262,8 @@ try {
 		expectLastAuthorization("Bearer previous-user-token");
 		if (scenario === "retry-restore") {
 			assert.equal(values.get("auth-token"), "previous-user-token");
-			assert.equal(store.isAuthenticated, false);
+			assert.equal(store.isAuthenticated, true, "Temporary unavailability must preserve the open account");
+			assert.equal(store.user?.id, "cached-user");
 			await store.bootstrap();
 			assert.equal(requests.length, 2);
 		}

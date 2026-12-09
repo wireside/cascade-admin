@@ -29,12 +29,10 @@
 		if (!props.monitor || !auth.isAuthenticated || refreshing) return;
 		refreshing = true;
 		try {
-			if (auth.offline) {
-				await auth.bootstrap();
-				if (!auth.offline) {
-					await router.replace("/auth");
-					return;
-				}
+			await auth.bootstrap();
+			if (!auth.isAuthenticated) {
+				await router.replace("/auth");
+				return;
 			}
 			await catalog.refreshAvailability();
 		} finally {

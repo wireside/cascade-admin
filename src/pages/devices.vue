@@ -205,9 +205,8 @@ meta:
 		void store.initialize();
 	});
 	useTimeoutPoll(async () => {
-		const offline = authStore.offline;
-		if (offline) await authStore.bootstrap();
-		if (offline && !authStore.offline) {
+		await authStore.bootstrap();
+		if (!authStore.isAuthenticated) {
 			await router.replace("/auth");
 			return;
 		}

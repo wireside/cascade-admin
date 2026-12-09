@@ -83,9 +83,8 @@ meta:
 
 	useTimeoutPoll(async () => {
 		if (saving) return;
-		const wasOffline = auth.offline;
-		if (wasOffline) await auth.bootstrap();
-		if (wasOffline && !auth.offline) {
+		await auth.bootstrap();
+		if (!auth.isAuthenticated) {
 			await router.replace("/auth");
 			return;
 		}

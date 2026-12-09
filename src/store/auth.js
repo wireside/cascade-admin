@@ -62,12 +62,14 @@ export const useAuthStore = defineStore("auth", () => {
 
 	const isAuthenticated = computed(() => Boolean(initialized.value && (token.value || offline.value) && user.value));
 	let bootstrapRequest;
+	let restorePending = false;
 
 	const registerMutation = useMutation(postAuthRegisterMutation());
 	const confirmPhoneMutation = useMutation(postAuthConfirmPhoneMutation());
 	const resendPhoneCodeMutation = useMutation(postAuthResendPhoneCodeMutation());
 
 	function setSession(tokenValue, userValue) {
+		restorePending = false;
 		if (tokenValue !== token.value || userValue?.id !== user.value?.id) adminApi.clear();
 		token.value = tokenValue;
 		user.value = userValue;
@@ -84,6 +86,7 @@ export const useAuthStore = defineStore("auth", () => {
 	}
 
 	function clearSession() {
+		restorePending = false;
 		adminApi.clear();
 		token.value = null;
 		user.value = null;
@@ -114,7 +117,7 @@ export const useAuthStore = defineStore("auth", () => {
 
 	function bootstrap() {
 		if (offline.value && !adminApi.offlineUser()) clearSession();
-		if (initialized.value) {
+		if (initialized.value && !restorePending) {
 			return;
 		}
 
@@ -136,12 +139,14 @@ export const useAuthStore = defineStore("auth", () => {
 			setSession(savedToken, data);
 		} else if (response?.status === 401) {
 			clearSession();
-		} else if (centralUnavailable(response) && user.value?.id && adminApi.location()) {
+		} else if (centralUnavailable(response) && user.value?.id) {
 			initialized.value = true;
+			restorePending = true;
 		}
 	}
 
 	function setOfflineSession(localUser) {
+		restorePending = false;
 		localStorage.removeItem(authTokenKey);
 		localStorage.removeItem(authUserKey);
 		token.value = null;
