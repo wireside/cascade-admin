@@ -70,7 +70,7 @@
 					<v-list class="control-menu__content control-menu__content--nested">
 						<v-list-item :title="t(row.shellRunning === false ? 'devices.enableShell' : 'devices.disableShell')" prepend-icon="sidebar" disabled />
 						<v-list-item :title="t(row.highAccess ? 'devices.disableAccess' : 'devices.enableAccess')" prepend-icon="gear" disabled />
-						<v-list-item :title="$t('devices.moveDevice')" prepend-icon="move" :disabled="reserve" @click="onAction('move')" />
+						<v-list-item :title="$t('devices.moveDevice')" prepend-icon="move" :disabled="moveDisabled" @click="onAction('move')" />
 						<v-list-item :title="$t('devices.rename')" prepend-icon="pencil" :disabled="readOnly" @click="onAction('rename')" />
 						<v-list-item v-if="editing" :title="$t('devices.remove')" prepend-icon="trash" class="text-red" :disabled="reserve" @click="onAction('remove-device')" />
 					</v-list>
@@ -101,6 +101,7 @@
 	const { t } = useI18n();
 	const props = defineProps({
 		reserve: Boolean,
+		moveDisabled: Boolean,
 		readOnly: Boolean,
 		editing: Boolean,
 		visible: {

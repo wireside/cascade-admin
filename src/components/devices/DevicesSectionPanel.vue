@@ -99,6 +99,7 @@
 			:editing="editing"
 			@show-details="emit('show-details', menuDevice)"
 			:reserve="devicesStore.mode !== 'primary'"
+			:move-disabled="devicesStore.mode === 'offline' || devicesStore.centralLoginRequired"
 			:read-only="devicesStore.centralLoginRequired"
 			@action="emit('device-action', $event)"
 		/>

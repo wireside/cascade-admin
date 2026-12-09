@@ -30,7 +30,7 @@
 			<div v-if="selection.length" class="d-flex align-center ga-2 flex-wrap">
 				<v-menu>
 					<template #activator="{ props }">
-						<v-btn v-bind="props" prepend-icon="move" append-icon="down" height="28" :disabled="centralOnlyDisabled || selection.length !== 1">{{ $t('devices.move') }}</v-btn>
+						<v-btn v-bind="props" prepend-icon="move" append-icon="down" height="28" :disabled="moveDisabled || selection.length !== 1">{{ $t('devices.move') }}</v-btn>
 					</template>
 					<v-list density="compact">
 						<v-list-item :title="$t('devices.ungrouped')" @click="emit('move', UNGROUPED_ID)" />
@@ -63,6 +63,8 @@
 	const editing = defineModel("editing", { type: Boolean, default: false });
 	const devicesStore = useDeviceCatalogStore();
 	const centralOnlyDisabled = $computed(() => devicesStore.mode !== "primary" || devicesStore.loading || devicesStore.saving);
+	const moveDisabled = $computed(() => !devicesStore.mode || devicesStore.mode === "offline" || devicesStore.centralLoginRequired ||
+		devicesStore.loading || devicesStore.saving);
 	const groups = $computed(() => devicesStore.bootcamps.filter((group) => group.id !== UNGROUPED_ID));
 	const filterOptions = [
 		{ value: "all", label: "devices.all", icon: "mdi:mdi-monitor" },

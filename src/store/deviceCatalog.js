@@ -308,7 +308,7 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 			const location = locations.value.find(club => club.id === targetId);
 			if (!location) throw new Error("Unknown club");
 			return devicesApi.moveDevice(id, { organizationId: location.organizationId, locationId: targetId, zoneId });
-		}),
+		}, targetId === locationId.value ? () => adminApi.moveDevice(targetId, id, zoneId ?? null) : undefined),
 		renameDevice: (id, name) => save(() => devicesApi.renameDevice(id, name.trim()), () => adminApi.rename(locationId.value, id, name.trim())),
 		removeDevice: id => save(() => devicesApi.removeDevice(id)),
 	};

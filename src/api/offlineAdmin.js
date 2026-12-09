@@ -134,6 +134,7 @@ export const adminApi = {
 		{ method: "POST", query: { locationId }, body: plan, timeout: 8000 }),
 	details: (locationId, id, signal) => authorized("DeviceNetwork", locationId, { query: { id }, signal }),
 	rename: (locationId, id, name) => authorized("RenameDevice", locationId, { method: "POST", query: { id }, body: { name } }),
+	moveDevice: (locationId, id, zoneId) => authorized("MoveDevice", locationId, { method: "POST", query: { id }, body: { zoneId } }),
 	async session(device, body) {
 		const data = await authorized("", device.locationId, { query: { deviceId: device.id, fingerprint: device.fingerprint },
 			method: body ? "POST" : "GET", body, timeout: 8000 });

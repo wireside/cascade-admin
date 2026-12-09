@@ -108,7 +108,7 @@
 						</template>
 						<template v-else>
 							<v-select v-model="targetClub" :items="store.locations" item-title="title" item-value="id" :label="$t('devices.club')"
-								:disabled="store.saving" />
+								:disabled="store.usingAdmin || store.saving" />
 							<v-select v-model="targetZone" :items="moveGroups" :label="$t('devices.group')" :loading="loadingZones"
 								:disabled="loadingZones || store.saving" />
 						</template>
@@ -191,7 +191,8 @@ meta:
 	const canSaveAction = $computed(() => {
 		if (actionKind === "booking") return Boolean(actionValue);
 		if (actionKind === "rename") return Boolean(actionValue.trim() && actionValue.trim() !== actionDevice?.name);
-		return Boolean(targetClub && zonesReady && !loadingZones);
+		return Boolean(targetClub && zonesReady && !loadingZones && !store.centralLoginRequired &&
+			(store.mode === "primary" || store.usingAdmin && targetClub === store.locationId));
 	});
 
 	useEventListener("keydown", event => {
@@ -280,7 +281,8 @@ meta:
 			return;
 		}
 		if (!Object.hasOwn(deviceActions, action)) return;
-		if (action !== "booking" && (store.centralLoginRequired || store.usingAdmin && action !== "rename")) return;
+		if (action !== "booking" && (store.centralLoginRequired || store.mode === "offline" ||
+			store.usingAdmin && action !== "rename" && action !== "move")) return;
 		store.error = "";
 		actionKind = action;
 		actionDeviceId = id;
@@ -318,6 +320,14 @@ meta:
 		targetZone = UNGROUPED_ID;
 		targetZones = [];
 		zonesReady = false;
+		if (store.usingAdmin) {
+			if (id === store.locationId) {
+				targetZones = store.zones;
+				zonesReady = true;
+			}
+			loadingZones = false;
+			return;
+		}
 		loadingZones = true;
 		try {
 			const zones = await devicesApi.zones(id);

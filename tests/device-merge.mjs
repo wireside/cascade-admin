@@ -143,6 +143,11 @@ globalThis.fetch = async (input, options) => {
 		cachedDevice = { ...cachedDevice, locationId: cachedClub };
 		return Response.json(currentGrant());
 	}
+	if (url.pathname.endsWith("/MoveDevice")) {
+		assert.equal(url.searchParams.get("id"), "pc");
+		cachedDevice.zoneId = body.zoneId;
+		return new Response(null, { status: 204 });
+	}
 	const locations = [{ id: "club", title: "Cached Club" }, { id: "other", title: "Cached Other" }];
 	const connections = [{ fingerprint: device.fingerprint, locationId: cachedClub }];
 	if (url.pathname.endsWith("/Catalog")) return Response.json({ location: locations.find(club => club.id === cachedClub),
@@ -186,6 +191,12 @@ await store.loadDetails("pc");
 assert.equal(store.getDeviceById("pc").processor, "Cached CPU");
 assert.equal(await store.renameDevice("pc", "Offline name"), true);
 assert.equal(store.getDeviceById("pc").name, "Offline name");
+assert.equal(await store.moveDevice("pc", "other", "zone"), true);
+assert.equal(store.getDeviceById("pc").zoneId, "zone");
+assert.equal(await store.moveDevice("pc", "club", null), false);
+assert.equal(await store.moveDevice("pc", "other", null), true);
+assert.equal(store.getDeviceById("pc").zoneId, null);
+assert.deepEqual(adminCalls.filter(call => call.path.endsWith("/MoveDevice")).map(call => call.body), [{ zoneId: "zone" }, { zoneId: null }]);
 const started = await store.changeSession(store.getDeviceById("pc"), "start", null, "60");
 assert.equal(started.id, "session");
 assert.equal(started.duration, "01:00:00");
