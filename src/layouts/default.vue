@@ -32,7 +32,6 @@
 					<span class="py-1 text-truncate">{{ pageTitle }}</span>
 				</div>
 				<v-spacer />
-				<connection-status :monitor="!showClubContext" />
 				<div v-if="showClubContext" ref="clubSelectorTarget" class="default-layout__club-selector" />
 				<s-search-bar
 					ref="headerSearch"
@@ -70,7 +69,9 @@
 							<v-list-item :title="t('navigation.darkTheme')" prepend-icon="check" />
 						</v-list>
 					</v-menu>
-					<profile-menu />
+					<connection-status v-slot="{ label, tone }" :monitor="!showClubContext">
+						<profile-menu :connection-label="label" :connection-tone="tone" />
+					</connection-status>
 				</div>
 			</header>
 			<div

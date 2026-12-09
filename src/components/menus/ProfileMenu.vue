@@ -16,13 +16,22 @@
 			>
 				<div class="flex-grow-1 d-flex align-center text-white justify-start">
 					<div class="d-flex align-center ga-2 mr-2 w-100 flex-grow-1">
-						<v-avatar size="24">
-							<v-img
-								color="secondary"
-								alt=""
-								src="../../assets/images/profile-avatar.png"
+						<span class="position-relative d-inline-flex flex-shrink-0" :title="connectionLabel">
+							<v-avatar size="24">
+								<v-img
+									color="secondary"
+									alt=""
+									src="../../assets/images/profile-avatar.png"
+								/>
+							</v-avatar>
+							<span
+								v-if="connectionLabel"
+								role="img"
+								:aria-label="connectionLabel"
+								class="profile-menu__connection-dot"
+								:class="`bg-${connectionTone}`"
 							/>
-						</v-avatar>
+						</span>
 						<span>{{ user?.userName }}</span>
 					</div>
 					<v-icon
@@ -46,11 +55,12 @@
 					class="profile-menu__account-list-item text-white rounded-md"
 					:class="{ 'bg-white bg-opacity-5': index === 0 }"
 				>
-					<div class="flex-grow-1 d-flex justify-space-between align-center">
+					<div class="flex-grow-1 d-flex justify-space-between align-center ga-2">
 						<div class="d-flex align-center profile-menu__account-identity justify-start">
 							<v-avatar
 								color="secondary"
 								size="32"
+								class="flex-shrink-0"
 							>
 								<v-img
 									alt=""
@@ -58,8 +68,11 @@
 								/>
 							</v-avatar>
 
-							<div class="d-flex flex-column justify-space-between align-start">
-								<span :class="{ 'font-weight-semibold': index === 0 }">{{ account.name }}</span>
+							<div class="d-flex flex-column min-width-0 justify-space-between align-start">
+								<div class="d-flex align-center ga-2 w-100">
+									<span class="text-truncate" :class="{ 'font-weight-semibold': index === 0 }">{{ account.name }}</span>
+									<span v-if="index === 0 && connectionLabel" role="status" class="text-caption text-no-wrap">{{ connectionLabel }}</span>
+								</div>
 								<span class="profile-menu__phone">{{ account.phone }}</span>
 							</div>
 						</div>
@@ -180,6 +193,8 @@
 	import { useRouter } from "vue-router";
 	import { supportedLanguages, useLanguage } from "@/plugins/language";
 
+	defineProps({ connectionLabel: String, connectionTone: String });
+
 	const authStore = useAuthStore();
 	const router = useRouter();
 	const { language, setLanguage } = useLanguage();
@@ -231,7 +246,16 @@
 			line-height: 20px;
 		}
 
-		&__account-identity { gap: 10px; }
+		&__account-identity { gap: 10px; min-width: 0; }
+
+		&__connection-dot {
+			position: absolute;
+			inset: auto -1px -1px auto;
+			width: 9px;
+			height: 9px;
+			border: 1px solid rgb(var(--v-theme-surface));
+			border-radius: 50%;
+		}
 
 		&__actions { gap: 2px; }
 

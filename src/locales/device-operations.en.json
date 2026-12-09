@@ -91,7 +91,7 @@
   },
   "connection": {
     "primary": "Online",
-    "fallback": "Backup",
+    "fallback": "Reserve",
     "offline": "Offline",
     "signIn": "Central is available again.",
     "signInAction": "Sign in to Central"

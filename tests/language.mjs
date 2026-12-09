@@ -47,6 +47,7 @@ const build = async () => {
 					export { configureCentralClient } from "@/../tests/central-client-test";
 					export { getAdminIndex, postAuthLogin } from "@/client/sdk.gen";
 					${dashboard ? `export { default as Layout } from "@/layouts/default.vue";
+						export { default as ProfileMenu } from "@/components/menus/ProfileMenu.vue";
 						export { default as DevicesToolbar } from "@/components/devices/DevicesToolbar.vue";
 						export { default as ClubLayoutToolbar } from "@/components/club-layout/ClubLayoutToolbar.vue";
 						export { deviceStatus, deviceDisks } from "@/utils/device";
@@ -54,7 +55,7 @@ const build = async () => {
 				`;
 				if (id === "vuetify") return "export const useDisplay = () => ({ lgAndUp: { value: true } });";
 				if (id === "@/store/deviceCatalog") return "export const useDeviceCatalogStore = () => ({ bootcamps: [], devices: [], mode: globalThis.languageTestConnectionMode });";
-				if (id === "@/store/auth") return "export const useAuthStore = () => ({ isAuthenticated: true });";
+				if (id === "@/store/auth") return 'export const useAuthStore = () => ({ isAuthenticated: true, user: { userName: "Developer Name", phone: "8887777777" } });';
 			},
 			transform(source, id) {
 				if (!id.endsWith(".vue")) return;
@@ -62,6 +63,8 @@ const build = async () => {
 				const compiled = compileScript(parse(code, { filename: id }).descriptor, { id: "language-select", inlineTemplate: true }).content;
 				return dashboard && !id.endsWith("ConnectionStatus.vue") ? `
 					import { watch } from "vue";
+					import { useAuthStore as mockAuthStore } from "@/store/auth";
+					const useAuthStore = mockAuthStore;
 					const useRoute = () => globalThis.languageTestRoute ?? ({ path: "/", meta: { title: "Дашборд" } });
 					const useEventListener = () => {};
 					const useTestStore = () => ({ loading: false });
@@ -110,12 +113,15 @@ if (dashboard) {
 		const page = createSSRApp(compiled.Layout);
 		page.use(compiled.i18n);
 		page.provide(routerKey, {});
-		for (const name of ["VMain", "VNavigationDrawer", "VBtn", "VIcon", "VMenu", "VRow", "VCol", "SBadge", "SFinanceTile",
+		for (const name of ["VMain", "VNavigationDrawer", "VBtn", "VIcon", "VAvatar", "VImg", "VRow", "VCol", "SBadge", "SFinanceTile",
 			"VSheet", "VList", "VListItem", "VListSubheader", "VTextField", "VSelect", "VBtnToggle", "VDivider", "ClubLayoutWall",
-			"VSkeletonLoader", "SDashboardPanel", "SSearchBar", "RouterLink", "NavMenu", "ProfileMenu"]) {
+			"VSkeletonLoader", "SDashboardPanel", "SSearchBar", "RouterLink", "NavMenu", "VSpacer"]) {
 			page.component(name, { setup: (_, { attrs, slots }) => () => h("div", attrs, slots.default?.()) });
 		}
-		page.component("VSpacer", { render: () => h("div", { "data-header-spacer": "" }) });
+		page.component("ProfileMenu", compiled.ProfileMenu);
+		page.component("VMenu", { setup: (_, { attrs, slots }) => () => h("div", attrs, [
+			slots.activator?.({ props: {} }), slots.default?.(),
+		]) });
 		page.component("RouterView", { setup: (_, { slots }) => () => route?.path === "/club-map"
 			? slots.default({ Component: h(compiled.ClubLayoutToolbar, { activeTool: { mode: "select" } }) }) : [
 			slots.default({ Component: compiled.Summary }), h(compiled.DevicesToolbar),
@@ -123,14 +129,17 @@ if (dashboard) {
 		return renderToString(page);
 	};
 	const english = await renderDashboard();
-	for (const [mode, label] of [["primary", "Online"], ["fallback", "Backup"], ["offline", "Offline"]]) {
+	for (const [mode, label, tone] of [["primary", "Online", "success"], ["fallback", "Reserve", "warning"], ["offline", "Offline", "error"]]) {
 		globalThis.languageTestConnectionMode = mode;
 		for (const path of ["/", "/clients", "/games", "/apps", "/rates", "/payments", "/devices", "/club-map"]) {
 			const html = await renderDashboard({ path, meta: {} });
-			assert.match(html, new RegExp(`role="status"[^>]*>.*?</span>\\s*${label}\\s*</span>`, "s"), path);
-			const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
-			const adjacentControl = ["/devices", "/club-map"].includes(path) ? "default-layout__club-selector" : "default-layout__search";
-			assert.match(header, new RegExp(`data-header-spacer[^>]*></div><span role="status".*?</span>(?:<!--v-if-->)?<div[^>]*${adjacentControl}`, "s"), path);
+			const profileStart = html.indexOf("profile-menu__dropdown");
+			assert.ok(profileStart >= 0, path);
+			const header = html.slice(0, profileStart);
+			const profile = html.slice(profileStart, html.indexOf("</header>"));
+			assert.doesNotMatch(header, /role="status"/, path);
+			assert.match(profile, new RegExp(`title="${label}"[^>]*>.*?profile-menu__connection-dot bg-${tone}`, "s"), path);
+			assert.match(profile, new RegExp(`Developer Name</span><span role="status"[^>]*>${label}</span>`), path);
 		}
 	}
 	globalThis.languageTestConnectionMode = "fallback";
@@ -150,8 +159,11 @@ if (dashboard) {
 	assert.equal(compiled.deviceDisks([{ capacityGb: 128, freeGb: 64 }])[0].caption, "64 GB free of 128 GB");
 	assert.doesNotMatch(english, /Дашборд|Выручка/);
 	select.choose("ru");
+	for (const [mode, label] of [["primary", "Онлайн"], ["fallback", "Резерв"], ["offline", "Оффлайн"]]) {
+		globalThis.languageTestConnectionMode = mode;
+		assert.match(await renderDashboard(), new RegExp(`role="status"[^>]*>${label}</span>`));
+	}
 	const russian = await renderDashboard();
-	assert.match(russian, /role="status"[^>]*>.*?Резервный/s);
 	assert.equal((russian.match(/>Дашборд</g) ?? []).length, 2);
 	assert.match(russian, /label="Выручка"/);
 	assert.match(russian, />Устройства<.*Все устройства/s);

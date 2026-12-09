@@ -1,13 +1,16 @@
 <template>
-	<span v-if="catalog.mode" role="status" class="d-inline-flex align-center ga-1 text-caption text-no-wrap">
-		<span class="connection-status__dot" :class="`bg-${modeColors[catalog.mode]}`" aria-hidden="true" />
-		{{ $t(`connection.${catalog.mode}`) }}
-	</span>
+	<slot :label="label" :tone="tone">
+		<span v-if="label" role="status" class="d-inline-flex align-center ga-1 text-caption text-no-wrap">
+			<span class="connection-status__dot" :class="`bg-${tone}`" aria-hidden="true" />
+			{{ label }}
+		</span>
+	</slot>
 </template>
 
 <script setup>
-	import { onMounted, watch } from "vue";
+	import { computed, onMounted, watch } from "vue";
 	import { useTimeoutPoll } from "@vueuse/core";
+	import { useI18n } from "vue-i18n";
 	import { useRouter } from "vue-router";
 	import { useAuthStore } from "@/store/auth";
 	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
@@ -16,7 +19,10 @@
 	const catalog = useDeviceCatalogStore();
 	const auth = useAuthStore();
 	const router = useRouter();
-	const modeColors = { primary: "primary", fallback: "warning", offline: "error" };
+	const { t } = useI18n();
+	const modeColors = { primary: "success", fallback: "warning", offline: "error" };
+	const label = computed(() => catalog.mode ? t(`connection.${catalog.mode}`) : undefined);
+	const tone = computed(() => modeColors[catalog.mode]);
 	let refreshing = false;
 
 	async function refresh() {

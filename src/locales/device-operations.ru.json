@@ -91,7 +91,7 @@
   },
   "connection": {
     "primary": "Онлайн",
-    "fallback": "Резервный",
+    "fallback": "Резерв",
     "offline": "Оффлайн",
     "signIn": "Central снова доступен.",
     "signInAction": "Войти через Central"
