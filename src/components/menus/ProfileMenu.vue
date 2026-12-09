@@ -206,7 +206,7 @@
 		return [
 			{ name: user.userName, userName: user.userName, phone: user.phone },
 			{
-				name: "Алексей Федоренко",
+				name: "Алексей Топоров",
 				userName: "alexeykillov",
 				phone: "+7 (999) 999-67-67",
 				role: "dashboard.cashier",

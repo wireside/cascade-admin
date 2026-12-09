@@ -129,6 +129,7 @@ if (dashboard) {
 		return renderToString(page);
 	};
 	const english = await renderDashboard();
+	assert.match(english, /Алексей Топоров/);
 	for (const [mode, label, tone] of [["primary", "Online", "success"], ["fallback", "Reserve", "warning"], ["offline", "Offline", "error"]]) {
 		globalThis.languageTestConnectionMode = mode;
 		for (const path of ["/", "/clients", "/games", "/apps", "/rates", "/payments", "/devices", "/club-map"]) {
