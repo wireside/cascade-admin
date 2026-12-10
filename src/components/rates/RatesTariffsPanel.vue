@@ -44,7 +44,7 @@
 								</div>
 							</td>
 							<td class="text-right text-no-wrap">
-								<v-btn data-tariff-editor-trigger class="me-2" :disabled="state.reserve || actionBlocked || Boolean(editor.state.deleteTarget) || state.loadingOrganizations || Boolean(state.organizationError)" :aria-label="t('rates.catalog.editLabel', { name: tariff.name })" color="button" variant="flat" @click="editor.open(tariff)">{{ t('rates.actions.edit') }}</v-btn>
+								<v-btn data-tariff-editor-trigger class="me-2" :disabled="actionBlocked || Boolean(editor.state.deleteTarget) || (state.reserve ? !state.restrictions[tariff.id]?.canEdit : state.loadingOrganizations || Boolean(state.organizationError))" :aria-label="t('rates.catalog.editLabel', { name: tariff.name })" color="button" variant="flat" @click="editTariff(tariff)">{{ t('rates.actions.edit') }}</v-btn>
 								<v-btn :disabled="state.reserve || actionBlocked || Boolean(editor.state.deleteTarget)" :aria-label="t('rates.catalog.deleteLabel', { name: tariff.name })" color="button" variant="flat" @click="askDelete(tariff)">{{ t('rates.actions.delete') }}</v-btn>
 							</td>
 						</tr>
@@ -95,6 +95,10 @@
 		if (!state.reserve && !locked.value && !state.organizationError) return editor.open(null, state.organizationId);
 	}
 	defineExpose({ addTariff });
+
+	function editTariff(tariff) {
+		return state.reserve ? editor.openCached(tariff, state.restrictions[tariff.id]) : editor.open(tariff);
+	}
 
 	function askDelete(tariff) {
 		const result = editor.askDelete(tariff);

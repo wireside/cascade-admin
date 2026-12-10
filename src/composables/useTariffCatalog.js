@@ -82,7 +82,8 @@ export function createTariffCatalogModel(api = tariffApi) {
 						state.page = Math.min(page, Math.max(1, state.pages));
 						const visible = cached.items.slice((state.page - 1) * 20, state.page * 20);
 						state.tariffs = visible.map(({ tariff }) => tariff);
-						state.restrictions = Object.fromEntries(visible.map(({ tariff, enabled, weekdays }) => [tariff.id, { enabled, weekdays, error: "" }]));
+						state.restrictions = Object.fromEntries(visible.map(({ tariff, enabled, weekdays, canEdit }) =>
+							[tariff.id, { enabled, weekdays, canEdit, error: "" }]));
 						return;
 					}
 				} catch {

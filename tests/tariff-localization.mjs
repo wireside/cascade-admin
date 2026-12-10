@@ -240,16 +240,25 @@ try {
 	}
 	if (scenario === "reserve") {
 		const cached = { organization: { id: tariff.organizationId, name: "Cached organization" },
-			items: [{ tariff, enabled: true, weekdays: [1, 7] }] };
+			items: [{ tariff: { ...tariff, locationId: "club" }, enabled: true, weekdays: [1, 7], canEdit: true }] };
 		const grant = { token: "test-grant", locationId: "club", userId: "operator", user: { id: "operator" },
 			expiresAtUtc: new Date(Date.now() + 60_000).toISOString() };
 		globalThis.sessionStorage = { getItem: () => JSON.stringify(grant) };
 		let loads = 0;
+		const edits = [];
 		const centralFetch = globalThis.fetch;
 		globalThis.fetch = async (input, options) => {
 			if (typeof input !== "string") return centralFetch(input);
-			assert.equal(input, "http://127.0.0.1:5246/OfflineSessions/Tariffs");
 			assert.equal(options.headers.Authorization, "Bearer test-grant");
+			const url = new URL(input);
+			if (url.pathname === "/OfflineSessions/UpdateTariff") {
+				assert.equal(url.searchParams.get("id"), tariff.id);
+				const body = JSON.parse(options.body);
+				edits.push(body);
+				cached.items[0].tariff.price = body.price;
+				return new Response(null, { status: 204 });
+			}
+			assert.equal(input, "http://127.0.0.1:5246/OfflineSessions/Tariffs");
 			loads++;
 			return Response.json(cached);
 		};
@@ -270,15 +279,27 @@ try {
 		await new Promise(setImmediate);
 		await nextTick();
 		assert.ok(view.text().includes("Mon, Sun"));
-		assert.ok(view.text().includes("Cached tariffs for the current club"));
-		assert.ok(view.find(node => node.props["aria-label"] === `Edit tariff: ${tariff.name}` && node.props.disabled).length);
+		assert.ok(view.text().includes("Club tariff edits are saved in Admin"));
+		const editButton = view.find(node => node.props["aria-label"] === `Edit tariff: ${tariff.name}` && !node.props.disabled)[0];
+		assert.ok(editButton);
 		assert.ok(view.find(node => node.props["aria-label"] === `Delete tariff: ${tariff.name}` && node.props.disabled).length);
 		assert.equal(loads, 2);
+		editButton.props.onClick();
+		await nextTick();
+		const priceField = view.find(node => node.type === "VTextField" && node.props.label === "Price *")[0];
+		priceField.props["onUpdate:modelValue"]("200");
+		await nextTick();
+		const form = view.find(node => node.props.id === "tariff-form")[0];
+		await form.props.onSubmit({ preventDefault() {} });
+		await new Promise(setImmediate);
+		assert.deepEqual(edits, [{ name: tariff.name, price: 200, duration: tariff.duration, enabled: true, weekdays: [1, 7] }]);
+		assert.ok(view.text().includes("200"));
+		assert.equal(loads, 3);
 		responseStatus = 403;
 		await model.loadCatalog();
 		assert.ok(model.state.catalogError);
 		assert.equal(model.state.tariffs.length, 0);
-		assert.equal(loads, 2);
+		assert.equal(loads, 3);
 		responseStatus = 200;
 		await model.loadCatalog();
 		assert.equal(model.state.reserve, false);

@@ -13,7 +13,7 @@
 				</v-col>
 				<v-col cols="12" sm="6" lg="4">
 					<v-select :model-value="state.form.organizationId" :items="organizations" item-title="name" item-value="id"
-						:label="t('rates.fields.organizationRequired')" density="compact" hide-details :menu-props="menuProps" @update:model-value="model.changeOrganization" />
+						:label="t('rates.fields.organizationRequired')" :disabled="state.reserve" density="compact" hide-details :menu-props="menuProps" @update:model-value="model.changeOrganization" />
 				</v-col>
 				<v-col cols="12" sm="6" lg="2">
 					<v-text-field v-model="state.form.price" :label="t('rates.fields.priceRequired')" inputmode="decimal" density="compact" hide-details />
@@ -22,6 +22,7 @@
 					<v-text-field v-model="model.durationInput.value" :label="t('rates.fields.durationRequired')" :placeholder="t('rates.fields.durationPlaceholder')" density="compact" hide-details @blur="model.normalizeDuration" />
 				</v-col>
 			</v-row>
+			<template v-if="!state.reserve">
 			<h3 class="text-subtitle-2">{{ t('rates.fields.scope') }}</h3>
 			<v-alert v-if="state.scopeError" type="error" variant="tonal" role="alert">
 				{{ state.scopeError }}
@@ -46,6 +47,7 @@
 						:label="t('rates.fields.device')" density="compact" :disabled="scopeDisabled" hide-details :menu-props="menuProps" />
 				</v-col>
 			</v-row>
+			</template>
 			<h3 class="text-subtitle-2">{{ t('rates.weekdays.title') }}</h3>
 			<v-progress-linear v-if="state.loadingSchedule" indeterminate :aria-label="t('rates.editor.loadingDays')" />
 			<rates-weekdays-fields v-if="state.ready" :form="state.form" :disabled="state.saving" />

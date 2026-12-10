@@ -573,7 +573,7 @@
       "groupNameSaveError": "Unable to save the group name in this browser.",
       "title": "Tariff catalog",
       "allOrganizations": "All organizations",
-      "reserve": "Cached tariffs for the current club are available for viewing.",
+      "reserve": "Club tariff edits are saved in Admin and synced when Central returns. Shared tariffs are read-only.",
       "organizationsFailed": "Unable to load organizations: {error}",
       "loading": "Loading tariffs",
       "emptyOrganization": "There are no tariffs in the selected organization yet.",
@@ -651,6 +651,9 @@
       "network": "Unable to reach Central. Check your connection and try again.",
       "request": "Unable to complete the request to Central. Please try again.",
       "scheduleMissing": "Central did not return the restriction state.",
+      "invalidReserveEdit": "Check the name, duration, weekdays and price with up to two decimal places.",
+      "centralRestored": "Central is back online. Reload the tariff list.",
+      "reserveTariffNotFound": "This tariff cannot be edited in this club.",
       "notFound": "Tariff not found. Refresh the list and select another tariff.",
       "http": "Central returned error {status}.",
       "partialSave": "Tariff details were saved, but availability days were not. Try saving again. {error}"

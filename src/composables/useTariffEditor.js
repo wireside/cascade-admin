@@ -36,7 +36,7 @@ export function createTariffEditorModel(api = tariffApi) {
 	const state = reactive({
 		open: false, id: "", form: {}, scope: emptyScope(), loadingTariff: false, loadingScope: false, loadingSchedule: false,
 		ready: false, saving: false, error: tariffMessage(), scopeError: tariffMessage(), savedCore: null, savedSchedule: null,
-		changed: false, deleteTarget: null, deleting: false, deleteError: tariffMessage(),
+		changed: false, deleteTarget: null, deleting: false, deleteError: tariffMessage(), reserve: false,
 	});
 	let scopeRequest = 0;
 	let lifetime = 0;
@@ -89,6 +89,7 @@ export function createTariffEditorModel(api = tariffApi) {
 	async function open(selectedTariff = null, organizationId = "") {
 		if (disposed || state.saving || state.deleting) return;
 		const request = ++lifetime;
+		state.reserve = false;
 		++scopeRequest;
 		state.id = selectedTariff?.id || "";
 		state.form = { organizationId, clusterId: null, locationId: null, zoneId: null, deviceId: null,
@@ -124,6 +125,18 @@ export function createTariffEditorModel(api = tariffApi) {
 		}
 	}
 
+	function openCached(tariff, schedule) {
+		if (disposed || state.saving || state.deleting || !schedule?.canEdit) return;
+		++lifetime;
+		++scopeRequest;
+		state.form = { ...tariff, ...scheduleBody(schedule) };
+		Object.assign(state, {
+			id: tariff.id, reserve: true, open: true, ready: true, changed: false, error: "", scopeError: "",
+			loadingTariff: false, loadingScope: false, loadingSchedule: false, scope: emptyScope(),
+			savedCore: coreBody(state.form), savedSchedule: scheduleBody(state.form),
+		});
+	}
+
 	function close() {
 		if (!state.open || state.saving) return null;
 		const result = state.changed ? { id: state.id, organizationId: state.savedCore.organizationId } : null;
@@ -153,6 +166,7 @@ export function createTariffEditorModel(api = tariffApi) {
 		if (!body.name || body.name.length > 255) return "rates.validation.name";
 		if (!String(state.form.price).trim() || !Number.isFinite(body.price) || body.price < 0) return "rates.validation.price";
 		if (!positiveDuration(body.duration)) return "rates.validation.duration";
+		if (state.reserve) return "";
 		for (const [key, items] of [["clusterId", state.scope.clusters], ["locationId", locations.value], ["zoneId", zones.value], ["deviceId", devices.value]]) {
 			if (body[key] && !items.some((item) => item.id === body[key])) return "rates.validation.scope";
 		}
@@ -173,6 +187,11 @@ export function createTariffEditorModel(api = tariffApi) {
 		state.saving = true;
 		let coreSaved = false;
 		try {
+			if (state.reserve) {
+				await api.updateCachedTariff(state.id, { name: body.name, price: body.price, duration: body.duration, ...schedule });
+				state.open = false;
+				return { id: state.id, organizationId: body.organizationId };
+			}
 			if (!state.id || !equal(body, state.savedCore)) {
 				const tariff = state.id ? await api.updateTariff(state.id, body) : await api.createTariff(body);
 				state.id = tariff.id;
@@ -226,6 +245,6 @@ export function createTariffEditorModel(api = tariffApi) {
 		++lifetime;
 		++scopeRequest;
 	}
-	return { state, dirty, canSave, durationInput, locations, zones, devices, open, close, loadScope, reloadSchedule,
+	return { state, dirty, canSave, durationInput, locations, zones, devices, open, openCached, close, loadScope, reloadSchedule,
 		changeOrganization, changeCluster, changeLocation, changeZone, normalizeDuration, save, askDelete, cancelDelete, remove, dispose };
 }

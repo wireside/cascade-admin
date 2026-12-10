@@ -36,6 +36,7 @@ async function allPages(endpoint, query) {
 
 export const tariffApi = {
 	getCachedTariffs: adminApi.tariffs,
+	updateCachedTariff: adminApi.updateTariff,
 	async getTariff(id) {
 		let page = 1;
 		let response;
