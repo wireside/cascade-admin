@@ -2,20 +2,21 @@
 	<section class="d-flex flex-column ga-4" :aria-label="t('rates.catalog.title')">
 		<div class="d-flex align-center flex-wrap ga-3">
 			<v-select
-				:model-value="state.organizationId"
+				:model-value="state.reserve ? state.organizations[0]?.id : state.organizationId"
 				:items="organizationOptions"
 				item-title="name"
 				item-value="id"
 				:label="t('rates.fields.organization')"
 				hide-details
 				:loading="state.loadingOrganizations"
-				:disabled="locked || state.loadingOrganizations"
+				:disabled="state.reserve || locked || state.loadingOrganizations"
 				class="flex-grow-1"
 				@update:model-value="loadCatalog($event, 1)"
 			/>
 			<v-btn :disabled="busy || actionBlocked || Boolean(editor.state.deleteTarget)" :loading="state.loadingCatalog" @click="refresh">{{ t('rates.actions.refresh') }}</v-btn>
 		</div>
-		<v-alert v-if="state.organizationError" type="warning" variant="tonal">
+		<v-alert v-if="state.reserve && !state.catalogError" type="info" variant="tonal">{{ t('rates.catalog.reserve') }}</v-alert>
+		<v-alert v-if="!state.reserve && state.organizationError" type="warning" variant="tonal">
 			{{ t('rates.catalog.organizationsFailed', { error: state.organizationError }) }}
 			<v-btn variant="text" :disabled="state.loadingOrganizations" @click="loadOrganizations">{{ t('rates.actions.retry') }}</v-btn>
 		</v-alert>
@@ -43,8 +44,8 @@
 								</div>
 							</td>
 							<td class="text-right text-no-wrap">
-								<v-btn data-tariff-editor-trigger class="me-2" :disabled="actionBlocked || Boolean(editor.state.deleteTarget) || state.loadingOrganizations || Boolean(state.organizationError)" :aria-label="t('rates.catalog.editLabel', { name: tariff.name })" color="button" variant="flat" @click="editor.open(tariff)">{{ t('rates.actions.edit') }}</v-btn>
-								<v-btn :disabled="actionBlocked || Boolean(editor.state.deleteTarget)" :aria-label="t('rates.catalog.deleteLabel', { name: tariff.name })" color="button" variant="flat" @click="askDelete(tariff)">{{ t('rates.actions.delete') }}</v-btn>
+								<v-btn data-tariff-editor-trigger class="me-2" :disabled="state.reserve || actionBlocked || Boolean(editor.state.deleteTarget) || state.loadingOrganizations || Boolean(state.organizationError)" :aria-label="t('rates.catalog.editLabel', { name: tariff.name })" color="button" variant="flat" @click="editor.open(tariff)">{{ t('rates.actions.edit') }}</v-btn>
+								<v-btn :disabled="state.reserve || actionBlocked || Boolean(editor.state.deleteTarget)" :aria-label="t('rates.catalog.deleteLabel', { name: tariff.name })" color="button" variant="flat" @click="askDelete(tariff)">{{ t('rates.actions.delete') }}</v-btn>
 							</td>
 						</tr>
 					</tbody>
@@ -77,7 +78,7 @@
 	import { createTariffCatalogModel } from "@/composables/useTariffCatalog";
 	const { t, n } = useI18n();
 
-	const emit = defineEmits(["lock-change"]);
+	const emit = defineEmits(["lock-change", "reserve-change"]);
 	const route = useRoute();
 	const router = useRouter();
 	const model = createTariffCatalogModel();
@@ -85,13 +86,13 @@
 	const { state, busy, loadOrganizations, loadCatalog } = model;
 	const actionBlocked = computed(() => editor.state.saving || editor.state.deleting);
 	const locked = computed(() => busy.value || editor.state.open || Boolean(editor.state.deleteTarget));
-	const organizationOptions = computed(() => [{ id: "", name: t("rates.catalog.allOrganizations") }, ...state.organizations]);
+	const organizationOptions = computed(() => state.reserve ? state.organizations : [{ id: "", name: t("rates.catalog.allOrganizations") }, ...state.organizations]);
 	const organizationName = (id) => state.organizations.find((organization) => organization.id === id)?.name || t("rates.fields.organization");
 	const formatPrice = (price) => n(price, "price");
 	const refresh = () => loadCatalog();
 
 	function addTariff() {
-		if (!locked.value && !state.organizationError) return editor.open(null, state.organizationId);
+		if (!state.reserve && !locked.value && !state.organizationError) return editor.open(null, state.organizationId);
 	}
 	defineExpose({ addTariff });
 
@@ -109,6 +110,7 @@
 	}
 
 	watch(locked, (value) => emit("lock-change", value), { immediate: true });
+	watch(() => state.reserve, value => emit("reserve-change", value));
 	watch(() => [state.organizationId, state.page, state.loadingCatalog], () => {
 		if (state.loadingCatalog) return;
 		router.replace({ query: {
@@ -127,5 +129,6 @@
 		model.dispose();
 		editor.dispose();
 		emit("lock-change", false);
+		emit("reserve-change", false);
 	});
 </script>

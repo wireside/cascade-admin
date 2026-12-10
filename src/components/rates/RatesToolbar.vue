@@ -8,7 +8,7 @@
 			rounded="md"
 			height="44"
 			variant="flat"
-			:disabled="disabled"
+			:disabled="disabled || (activeView === 'rates' && reserve)"
 			data-tariff-editor-trigger
 			@click="addItem"
 		>
@@ -25,7 +25,7 @@
 <script setup>
 	import { useI18n } from "vue-i18n";
 	const { t } = useI18n();
-	defineProps({ disabled: Boolean });
+	defineProps({ disabled: Boolean, reserve: Boolean });
 	const activeView = defineModel({ type: String, default: "calendar" });
 	const emit = defineEmits(["add-type", "add-rate"]);
 

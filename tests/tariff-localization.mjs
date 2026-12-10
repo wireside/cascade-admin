@@ -9,8 +9,8 @@ import { createPinia } from "pinia";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 const scenario = process.argv[2];
-assert.ok(["en", "ru", "switch", "validation", "errors", "partial-save", "calendar", "http-errors"].includes(scenario));
-globalThis.localStorage = { getItem: () => "en" };
+assert.ok(["en", "ru", "switch", "validation", "errors", "partial-save", "calendar", "http-errors", "reserve"].includes(scenario));
+globalThis.localStorage = { getItem: key => key === "app-language" ? "en" : null };
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const names = ["RatesTariffsPanel", "RatesTariffEditor", "RatesTariffRestriction", "RatesWeekdaysFields", "RatesDayTypeRow", "RatesMonthCalendar", "RatesDayTypesPanel", "RatesYearCalendar", "RatesToolbar"];
 const bundle = await rolldown({
@@ -33,6 +33,9 @@ const bundle = await rolldown({
 			`;
 		},
 		transform(code, id) {
+			if (scenario === "reserve" && id.endsWith("offlineAdmin.js")) {
+				return code.replace("import.meta.env?.VITE_OFFLINE_ADMIN_URL", JSON.stringify("http://127.0.0.1:5246"));
+			}
 			if (!id.endsWith(".vue")) return;
 			const source = transformVueSFC(code, id)?.code ?? code;
 			return compileScript(parse(source, { filename: id }).descriptor, { id: "tariff-localization", inlineTemplate: true }).content;
@@ -234,6 +237,52 @@ try {
 		assert.ok(row.text().includes("Мой тип"));
 		assert.ok(row.text().includes("Дней: 7"));
 		assert.ok(toolbar.text().includes("Добавить тип"));
+	}
+	if (scenario === "reserve") {
+		const cached = { organization: { id: tariff.organizationId, name: "Cached organization" },
+			items: [{ tariff, enabled: true, weekdays: [1, 7] }] };
+		const grant = { token: "test-grant", locationId: "club", userId: "operator", user: { id: "operator" },
+			expiresAtUtc: new Date(Date.now() + 60_000).toISOString() };
+		globalThis.sessionStorage = { getItem: () => JSON.stringify(grant) };
+		let loads = 0;
+		const centralFetch = globalThis.fetch;
+		globalThis.fetch = async (input, options) => {
+			if (typeof input !== "string") return centralFetch(input);
+			assert.equal(input, "http://127.0.0.1:5246/OfflineSessions/Tariffs");
+			assert.equal(options.headers.Authorization, "Bearer test-grant");
+			loads++;
+			return Response.json(cached);
+		};
+		const model = c.createTariffCatalogModel();
+		responseStatus = 503;
+		responseBody = {};
+		await model.loadCatalog();
+		assert.equal(model.state.catalogError, "");
+		assert.equal(model.state.reserve, true);
+		assert.equal(model.state.organizationId, "", "Reserve must preserve the Central organization filter");
+		assert.equal(model.state.tariffs[0]?.id, tariff.id);
+		assert.equal(model.state.restrictions[tariff.id]?.enabled, true);
+		assert.equal(model.state.organizations[0]?.name, "Cached organization");
+		assert.equal(loads, 1);
+		const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/rates", component: c.RatesPage }] });
+		await router.push("/rates?view=rates");
+		const view = mount(c.RatesPage, {}, router);
+		await new Promise(setImmediate);
+		await nextTick();
+		assert.ok(view.text().includes("Mon, Sun"));
+		assert.ok(view.text().includes("Cached tariffs for the current club"));
+		assert.ok(view.find(node => node.props["aria-label"] === `Edit tariff: ${tariff.name}` && node.props.disabled).length);
+		assert.ok(view.find(node => node.props["aria-label"] === `Delete tariff: ${tariff.name}` && node.props.disabled).length);
+		assert.equal(loads, 2);
+		responseStatus = 403;
+		await model.loadCatalog();
+		assert.ok(model.state.catalogError);
+		assert.equal(model.state.tariffs.length, 0);
+		assert.equal(loads, 2);
+		responseStatus = 200;
+		await model.loadCatalog();
+		assert.equal(model.state.reserve, false);
+		assert.equal(model.state.tariffs[0]?.id, tariff.id);
 	}
 	console.log(`PASS tariff_localization_${scenario}`);
 } finally { for (const app of apps) app.unmount(); }

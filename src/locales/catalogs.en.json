@@ -573,6 +573,7 @@
       "groupNameSaveError": "Unable to save the group name in this browser.",
       "title": "Tariff catalog",
       "allOrganizations": "All organizations",
+      "reserve": "Cached tariffs for the current club are available for viewing.",
       "organizationsFailed": "Unable to load organizations: {error}",
       "loading": "Loading tariffs",
       "emptyOrganization": "There are no tariffs in the selected organization yet.",

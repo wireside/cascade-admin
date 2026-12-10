@@ -129,6 +129,7 @@ export const adminApi = {
 		return data;
 	},
 	connections: locationId => authorized("Connections", locationId),
+	tariffs: () => authorized("Tariffs", grant()?.locationId),
 	mapState: (locationId, signal) => authorized("Catalog", locationId, { signal }),
 	saveMap: (locationId, plan) => authorized("SaveClubMap", locationId,
 		{ method: "POST", query: { locationId }, body: plan, timeout: 8000 }),
