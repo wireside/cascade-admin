@@ -30,6 +30,8 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 	let bookingStorageKey;
 	const loading = ref(false), saving = ref(false), error = ref("");
 	const mode = ref(null);
+	const adminReachable = ref(false);
+	const connectionMode = computed(() => mode.value === "offline" && adminReachable.value ? "fallback" : mode.value);
 	const centralLoginRequired = ref(false);
 	const usingAdmin = computed(() => mode.value === "fallback");
 	let catalogRequest = 0, connectionRequest = 0;
@@ -163,6 +165,7 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 			const catalog = await adminApi.catalog(id);
 			if (request !== catalogRequest) return;
 			error.value = "";
+			adminReachable.value = true;
 			mode.value = "fallback";
 			locationId.value = catalog.location.id;
 			locations.value = [catalog.location, ...catalog.locations.filter(club => club.id !== catalog.location.id)];
@@ -175,6 +178,9 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 				error.value = operationError(failure);
 				return;
 			}
+			const reachable = await adminApi.isReachable();
+			if (request !== catalogRequest) return;
+			adminReachable.value = reachable;
 			mode.value = "offline";
 			error.value = failure.message === "OfflineSession.OperatorDenied" ? operationError(failure) : "";
 			zones.value = [];
@@ -289,6 +295,7 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 		records.value = [];
 		connections.value = null;
 		mode.value = null;
+		adminReachable.value = false;
 		centralLoginRequired.value = false;
 		error.value = "";
 		loading.value = saving.value = false;
@@ -296,6 +303,7 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 
 	return {
 		locations, locationId, selectedOrganizationId, zones, devices, bootcamps, loading, saving, error, unregisteredClients, mode, usingAdmin, centralLoginRequired,
+		connectionMode,
 		initialize, loadLocation, refreshConnections, refreshAvailability, loadDetails, getDeviceById, setDeviceSession, loadLocalBookings, setLocalBooking, validateGroupTitle, reset,
 		readSession: device => usingAdmin.value ? adminApi.session(device) : deviceOperations.session(device.id),
 		changeSession,

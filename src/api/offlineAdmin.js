@@ -72,6 +72,15 @@ async function authorized(path, locationId, options) {
 
 export const adminApi = {
 	configured: Boolean(origin),
+	async isReachable() {
+		if (!origin) return false;
+		try {
+			const response = await fetch(`${origin}/`, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3500) });
+			return response.ok;
+		} catch {
+			return false;
+		}
+	},
 	location: () => grant()?.locationId,
 	offlineUser: () => !authToken() ? grant()?.user ?? null : null,
 	clear,

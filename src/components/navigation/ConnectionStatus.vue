@@ -21,8 +21,8 @@
 	const router = useRouter();
 	const { t } = useI18n();
 	const modeColors = { primary: "success", fallback: "warning", offline: "error" };
-	const label = computed(() => catalog.mode ? t(`connection.${catalog.mode}`) : undefined);
-	const tone = computed(() => modeColors[catalog.mode]);
+	const label = computed(() => catalog.connectionMode ? t(`connection.${catalog.connectionMode}`) : undefined);
+	const tone = computed(() => modeColors[catalog.connectionMode]);
 	let refreshing = false;
 
 	async function refresh() {

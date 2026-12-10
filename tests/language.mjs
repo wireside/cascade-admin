@@ -54,7 +54,7 @@ const build = async () => {
 						export { default as Summary } from "@/components/dashboard/DashboardSummaryMetrics.vue";` : ""}
 				`;
 				if (id === "vuetify") return "export const useDisplay = () => ({ lgAndUp: { value: true } });";
-				if (id === "@/store/deviceCatalog") return "export const useDeviceCatalogStore = () => ({ bootcamps: [], devices: [], mode: globalThis.languageTestConnectionMode });";
+				if (id === "@/store/deviceCatalog") return "export const useDeviceCatalogStore = () => ({ bootcamps: [], devices: [], mode: 'offline', connectionMode: globalThis.languageTestConnectionMode });";
 				if (id === "@/store/auth") return 'export const useAuthStore = () => ({ isAuthenticated: true, user: { userName: "Developer Name", phone: "8887777777" } });';
 			},
 			transform(source, id) {
