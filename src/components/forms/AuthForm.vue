@@ -87,7 +87,7 @@
 				return;
 			}
 
-			emit("done");
+			if (response.isAuthenticated) emit("done");
 		} catch (error) {
 			errorMessage = error.message || "auth.errors.login";
 		} finally {

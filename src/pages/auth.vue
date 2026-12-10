@@ -22,7 +22,7 @@
 						/>
 					</div>
 				</div>
-				<template v-if="!authStore.isAuthenticated || centralSignIn">
+				<template v-if="!authStore.isAuthenticated || centralSignIn || reserveTariffSignIn">
 					<v-window
 						v-model="currentStep"
 						class="mt-4"
@@ -58,6 +58,7 @@
 						<v-window-item value="auth">
 							<auth-form
 								@confirmation="openConfirmation()"
+								@done="finishSignIn"
 							/>
 						</v-window-item>
 						<v-window-item value="registration">
@@ -66,6 +67,7 @@
 						<v-window-item value="confirmation">
 							<phone-confirmation-form
 								@back="goBackToRegistration()"
+								@done="finishSignIn"
 							/>
 						</v-window-item>
 					</v-window>
@@ -90,13 +92,14 @@ meta:
 	const router = useRouter();
 	const route = useRoute();
 	const centralSignIn = $computed(() => authStore.offline && route.query.central === "1");
+	const reserveTariffSignIn = $computed(() => route.query.admin === "tariffs");
 	let currentStep = $ref(0);
 	let currentTab = $ref("auth");
 
 	watch(
-		() => [authStore.isAuthenticated, authStore.pendingPhone, centralSignIn],
-		async ([authenticated, , signingInToCentral]) => {
-			if (authenticated && !signingInToCentral) {
+		() => [authStore.isAuthenticated, authStore.pendingPhone, centralSignIn, reserveTariffSignIn],
+		async ([authenticated, , signingInToCentral, signingInForTariffs]) => {
+			if (authenticated && !signingInToCentral && !signingInForTariffs) {
 				await router.replace("/");
 				return;
 			}
@@ -104,6 +107,10 @@ meta:
 		},
 		{ immediate: true }
 	);
+
+	function finishSignIn() {
+		if (reserveTariffSignIn && authStore.isAuthenticated) return router.replace("/rates?view=rates");
+	}
 
 	function syncStep() {
 		if (authStore.pendingPhone) {

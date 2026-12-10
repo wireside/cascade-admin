@@ -16,13 +16,14 @@
 			<v-btn :disabled="busy || actionBlocked || Boolean(editor.state.deleteTarget)" :loading="state.loadingCatalog" @click="refresh">{{ t('rates.actions.refresh') }}</v-btn>
 		</div>
 		<v-alert v-if="state.reserve && !state.catalogError" type="info" variant="tonal">{{ t('rates.catalog.reserve') }}</v-alert>
-		<v-alert v-if="!state.reserve && state.organizationError" type="warning" variant="tonal">
+		<v-alert v-if="!state.reserve && !busy && !state.catalogError && state.organizationError" type="warning" variant="tonal">
 			{{ t('rates.catalog.organizationsFailed', { error: state.organizationError }) }}
 			<v-btn variant="text" :disabled="state.loadingOrganizations" @click="loadOrganizations">{{ t('rates.actions.retry') }}</v-btn>
 		</v-alert>
 		<v-alert v-if="state.catalogError" type="error" variant="tonal" role="alert">
 			{{ state.catalogError }}
-			<v-btn variant="text" :disabled="busy" @click="refresh">{{ t('rates.actions.reload') }}</v-btn>
+			<v-btn v-if="state.reserveGrantRequired" to="/auth?admin=tariffs" variant="text">{{ t('rates.actions.signInToAdmin') }}</v-btn>
+			<v-btn v-else variant="text" :disabled="busy" @click="refresh">{{ t('rates.actions.reload') }}</v-btn>
 		</v-alert>
 		<v-progress-linear v-if="state.loadingCatalog" indeterminate :aria-label="t('rates.catalog.loading')" />
 		<template v-else-if="!state.catalogError">

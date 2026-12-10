@@ -85,7 +85,7 @@
 		try {
 			const response = await authStore.confirmPhone(code);
 			successMessage = response.message;
-			emit("done");
+			if (response.isAuthenticated) emit("done");
 		} catch (error) {
 			errorMessage = error.message || "auth.errors.confirmPhone";
 		} finally {

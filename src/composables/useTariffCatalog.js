@@ -6,6 +6,7 @@ export function createTariffCatalogModel(api = tariffApi) {
 	const state = reactive({
 		organizations: [], organizationId: "", page: 1, pages: 0, total: 0, tariffs: [], restrictions: {},
 		loadingOrganizations: false, loadingCatalog: false, organizationError: tariffMessage(), catalogError: tariffMessage(), reserve: false,
+		reserveGrantRequired: false,
 	});
 	let catalogRequest = 0;
 	let organizationRequest = 0;
@@ -43,11 +44,12 @@ export function createTariffCatalogModel(api = tariffApi) {
 		state.pages = 0;
 		state.total = 0;
 		state.catalogError = "";
+		state.reserveGrantRequired = false;
 		state.loadingCatalog = true;
 		try {
 			const response = await api.getTariffs(state.organizationId, page);
 			if (disposed || request !== catalogRequest) return;
-			if (state.reserve) {
+			if (state.reserve || state.organizationError) {
 				state.reserve = false;
 				void loadOrganizations();
 			}
@@ -74,20 +76,27 @@ export function createTariffCatalogModel(api = tariffApi) {
 				try {
 					const cached = await api.getCachedTariffs();
 					if (disposed || request !== catalogRequest) return;
-					if (cached?.organization?.id && Array.isArray(cached.items)) {
-						state.reserve = true;
-						state.organizations = [cached.organization];
-						state.total = cached.items.length;
-						state.pages = Math.ceil(cached.items.length / 20);
-						state.page = Math.min(page, Math.max(1, state.pages));
-						const visible = cached.items.slice((state.page - 1) * 20, state.page * 20);
-						state.tariffs = visible.map(({ tariff }) => tariff);
-						state.restrictions = Object.fromEntries(visible.map(({ tariff, enabled, weekdays, canEdit }) =>
-							[tariff.id, { enabled, weekdays, canEdit, error: "" }]));
-						return;
-					}
-				} catch {
+					if (!cached?.organization?.id || !Array.isArray(cached.items)) throw new Error("Invalid cached tariff catalog");
+					state.reserve = true;
+					state.organizations = [cached.organization];
+					state.total = cached.items.length;
+					state.pages = Math.ceil(cached.items.length / 20);
+					state.page = Math.min(page, Math.max(1, state.pages));
+					const visible = cached.items.slice((state.page - 1) * 20, state.page * 20);
+					state.tariffs = visible.map(({ tariff }) => tariff);
+					state.restrictions = Object.fromEntries(visible.map(({ tariff, enabled, weekdays, canEdit }) =>
+						[tariff.id, { enabled, weekdays, canEdit, error: "" }]));
+				} catch (reserveError) {
+					if (disposed || request !== catalogRequest) return;
+					state.reserve = true;
+					state.organizations = [];
+					state.reserveGrantRequired = reserveError.message === "grantRequired" && reserveError.status !== 403;
+					state.catalogError = state.reserveGrantRequired ? "rates.errors.reserveGrantRequired" : ({
+						403: "devices.clubDenied",
+						404: "rates.errors.reserveCatalogMissing",
+					})[reserveError.status] || "rates.errors.reserveUnavailable";
 				}
+				return;
 			}
 			if (!disposed && request === catalogRequest) state.catalogError = tariffError(error);
 		} finally {

@@ -9,12 +9,13 @@ import { disposePinia } from "pinia";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scenario = process.argv[2];
-const scenarios = ["saved-token", "login-switch", "confirm-switch", "logout", "logout-error", "clear-session", "public-auth", "anonymous", "restore-cached", "expired-cached", "retry-restore", "profile-logout", "profile-logout-error", "profile-logout-device", "auth-home-login", "auth-home-email", "auth-home-confirmation", "auth-home-restored", "admin-login", "admin-restore", "admin-no-fallback-on-denial", "admin-prepare-after-login"];
+const scenarios = ["saved-token", "login-switch", "confirm-switch", "logout", "logout-error", "clear-session", "public-auth", "anonymous", "restore-cached", "expired-cached", "retry-restore", "profile-logout", "profile-logout-error", "profile-logout-device", "auth-home-login", "auth-home-email", "auth-home-confirmation", "auth-home-restored", "admin-login", "admin-restore", "admin-no-fallback-on-denial", "admin-prepare-after-login", "admin-reauth-tariffs"];
 assert.ok(scenarios.includes(scenario), `Unknown scenario: ${scenario}`);
 
-const authHomeScenario = scenario.startsWith("auth-home-");
+const reauthTariffs = scenario === "admin-reauth-tariffs";
+const authHomeScenario = scenario.startsWith("auth-home-") || reauthTariffs;
 const logoutOnDevices = scenario === "profile-logout-device";
-const loginFormScenario = ["auth-home-login", "auth-home-email"].includes(scenario);
+const loginFormScenario = ["auth-home-login", "auth-home-email"].includes(scenario) || reauthTariffs;
 const values = new Map(scenario === "anonymous" || scenario.startsWith("admin-") ? [] : [["auth-token", "previous-user-token"]]);
 if (scenario.endsWith("-cached") || scenario === "retry-restore") values.set("auth-user", JSON.stringify({ id: "cached-user" }));
 globalThis.localStorage = {
@@ -32,6 +33,7 @@ globalThis.sessionStorage = {
 };
 const requests = [];
 const navigation = [];
+globalThis.testAuthQuery = reauthTariffs ? { admin: "tariffs" } : {};
 globalThis.testProfileRouter = { replace: async (target) => navigation.push({ target, token: values.get("auth-token") }) };
 const user = { id: "next-user", userName: "Test User" };
 globalThis.fetch = async (input, init) => {
@@ -40,7 +42,9 @@ globalThis.fetch = async (input, init) => {
 	if (url.origin === "http://127.0.0.1:5246") {
 		requests.push({ path: url.pathname, authorization: request.headers.get("Authorization") });
 		if (url.pathname === "/OfflineSessions/Login") {
-			assert.deepEqual(await request.json(), { login: "operator@example.test", password: "test-password" });
+			const credentials = await request.json();
+			if (reauthTariffs && credentials.password === "incorrect") return Response.json({ message: "Auth.InvalidCredentials" }, { status: 401 });
+			assert.deepEqual(credentials, { login: "operator@example.test", password: "test-password" });
 			assert.equal(request.headers.get("Authorization"), null);
 			return Response.json(grant);
 		}
@@ -62,7 +66,7 @@ globalThis.fetch = async (input, init) => {
 		if (scenario.endsWith("logout-error")) throw new TypeError("Simulated network failure");
 		return new Response(null, { status: 204 });
 	}
-	if (url.pathname === "/Auth/Login" && loginFormScenario) {
+	if (url.pathname === "/Auth/Login" && loginFormScenario && !reauthTariffs) {
 		const expectedLogin = scenario === "auth-home-email" ? "operator@example.test" : "+7 (900) 000-00-00";
 		assert.deepEqual(await request.json(), { phone: expectedLogin, password: "test-password" });
 	}
@@ -120,7 +124,7 @@ const bundle = await rolldown({
 			if (id === "test-profile-router" && logoutOnDevices) return `
 				export { createRouter, createMemoryHistory as createWebHistory } from "vue-router-real";
 				export const useRouter = () => globalThis.testProfileRouter;`;
-			if (id === "test-profile-router") return "export const useRouter = () => globalThis.testProfileRouter; export const useRoute = () => ({ query: {} });";
+			if (id === "test-profile-router") return "export const useRouter = () => globalThis.testProfileRouter; export const useRoute = () => ({ query: globalThis.testAuthQuery });";
 			if (id === "test-rules") return "export const useRules = () => ({});";
 			if (id === "test-auth-asset") return 'export default "";';
 			if (id === "test-app") return "export default {};";
@@ -161,7 +165,29 @@ const store = appContext.runWithContext(() => useAuthStore());
 const expectLastAuthorization = (expected) => assert.equal(requests.at(-1)?.authorization, expected, "The request must use the current session token");
 
 try {
-	if (scenario === "admin-prepare-after-login") {
+	if (reauthTariffs) {
+		store.setSession("central-token", offlineUser);
+		await new Promise(setImmediate);
+		requests.length = 0;
+		const page = appContext.runWithContext(() => AuthPage.setup({}, { expose() {} }));
+		assert.deepEqual(navigation, [], "The authenticated user must be able to open the Admin sign-in form");
+		const form = proxyRefs(appContext.runWithContext(() => AuthForm.setup({}, { expose() {}, emit: event => {
+			if (event === "done") return page.finishSignIn();
+		} })));
+		form.phone = "operator@example.test";
+		form.password = "incorrect";
+		await form.submit({ valid: true });
+		assert.equal(form.errorMessage, "auth.errors.offlineCredentials");
+		assert.equal(store.token, "central-token");
+		assert.deepEqual(navigation, []);
+		form.password = "test-password";
+		await form.submit({ valid: true });
+		assert.equal(store.isAuthenticated, true);
+		assert.equal(store.offline, true);
+		assert.equal(JSON.parse(tabValues.get("offline-session-grant")).token, grant.token);
+		assert.deepEqual(navigation, [{ target: "/rates?view=rates", token: undefined }]);
+		assert.deepEqual(requests.map(item => item.path), ["/Auth/Login", "/OfflineSessions/Login", "/Auth/Login", "/OfflineSessions/Login"]);
+	} else if (scenario === "admin-prepare-after-login") {
 		await store.login({ phone: "operator@example.test", password: "test-password" });
 		await new Promise(setImmediate);
 		assert.ok(tabValues.has("offline-session-grant"));

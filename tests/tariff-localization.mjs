@@ -240,15 +240,21 @@ try {
 	}
 	if (scenario === "reserve") {
 		const cached = { organization: { id: tariff.organizationId, name: "Cached organization" },
-			items: [{ tariff: { ...tariff, locationId: "club" }, enabled: true, weekdays: [1, 7], canEdit: true }] };
+			items: [{ tariff: { ...tariff, locationId: null }, enabled: true, weekdays: [1, 7], canEdit: true }] };
 		const grant = { token: "test-grant", locationId: "club", userId: "operator", user: { id: "operator" },
 			expiresAtUtc: new Date(Date.now() + 60_000).toISOString() };
-		globalThis.sessionStorage = { getItem: () => JSON.stringify(grant) };
+		let currentGrant = grant;
+		globalThis.sessionStorage = { getItem: () => JSON.stringify(currentGrant) };
 		let loads = 0;
+		let cacheStatus = 200;
+		let centralDisconnected = false;
 		const edits = [];
 		const centralFetch = globalThis.fetch;
 		globalThis.fetch = async (input, options) => {
-			if (typeof input !== "string") return centralFetch(input);
+			if (typeof input !== "string") {
+				if (centralDisconnected) throw new TypeError("Failed to fetch");
+				return centralFetch(input);
+			}
 			assert.equal(options.headers.Authorization, "Bearer test-grant");
 			const url = new URL(input);
 			if (url.pathname === "/OfflineSessions/UpdateTariff") {
@@ -260,6 +266,7 @@ try {
 			}
 			assert.equal(input, "http://127.0.0.1:5246/OfflineSessions/Tariffs");
 			loads++;
+			if (cacheStatus !== 200) return new Response(null, { status: cacheStatus });
 			return Response.json(cached);
 		};
 		const model = c.createTariffCatalogModel();
@@ -279,7 +286,7 @@ try {
 		await new Promise(setImmediate);
 		await nextTick();
 		assert.ok(view.text().includes("Mon, Sun"));
-		assert.ok(view.text().includes("Club tariff edits are saved in Admin"));
+		assert.ok(view.text().includes("Changes to a shared tariff apply to every club where it is available."));
 		const editButton = view.find(node => node.props["aria-label"] === `Edit tariff: ${tariff.name}` && !node.props.disabled)[0];
 		assert.ok(editButton);
 		assert.ok(view.find(node => node.props["aria-label"] === `Delete tariff: ${tariff.name}` && node.props.disabled).length);
@@ -304,6 +311,28 @@ try {
 		await model.loadCatalog();
 		assert.equal(model.state.reserve, false);
 		assert.equal(model.state.tariffs[0]?.id, tariff.id);
+		const refresh = () => view.find(n => n.type === "VBtn" && all(n, child => child.text === "Refresh list").length)[0].props.onClick();
+		await refresh();
+		assert.ok(view.text().includes("1,234.5"));
+		centralDisconnected = true;
+		await refresh();
+		assert.equal(loads, 4);
+		assert.ok(view.text().includes("200"), "Refresh after a network outage must show the Admin snapshot");
+		currentGrant = null;
+		await refresh();
+		assert.equal(loads, 4, "Missing grant must prevent reading Admin's protected data");
+		assert.ok(!view.text().includes(tariff.name));
+		assert.ok(!view.text().includes("Unable to reach Central"));
+		assert.ok(view.find(n => n.type === "VBtn" && n.props.to === "/auth?admin=tariffs").length, "Refresh must offer to renew the Admin grant");
+		assert.equal(view.find(n => n.type === "VBtn" && "data-tariff-editor-trigger" in n.props)[0]?.props.disabled, true);
+		currentGrant = grant;
+		cacheStatus = 404;
+		await refresh();
+		assert.ok(view.text().includes("Admin has no cached tariffs for this club yet"));
+		cacheStatus = 200;
+		await refresh();
+		assert.equal(loads, 6);
+		assert.ok(view.text().includes(tariff.name));
 	}
 	console.log(`PASS tariff_localization_${scenario}`);
 } finally { for (const app of apps) app.unmount(); }
