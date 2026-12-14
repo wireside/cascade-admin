@@ -52,7 +52,7 @@ export const tariffApi = {
 		query: { organizationId: organizationId || undefined, page, pageSize: 20 }, cache: "no-store",
 		signal: AbortSignal.timeout(4000), throwOnError: false,
 	}), true),
-	getSchedule: (id) => readResponse(getTariffSchedule({ query: { id }, throwOnError: false })),
+	getSchedule: (id) => readResponse(getTariffSchedule({ query: { id }, cache: "no-store", throwOnError: false })),
 	saveSchedule: (id, body) => readResponse(postTariffSchedule({ query: { id }, body, throwOnError: false })),
 	createTariff: (body) => readResponse(postTariffCreate({ body, throwOnError: false })),
 	updateTariff: (id, body) => readResponse(postTariffUpdate({ query: { id }, body, throwOnError: false })),

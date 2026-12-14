@@ -71,6 +71,7 @@
 
 <script setup>
 	import { useI18n } from "vue-i18n";
+	import { useTimeoutPoll } from "@vueuse/core";
 	import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 	import { useRoute, useRouter } from "vue-router";
 	import RatesTariffRestriction from "./RatesTariffRestriction.vue";
@@ -91,6 +92,9 @@
 	const organizationName = (id) => state.organizations.find((organization) => organization.id === id)?.name || t("rates.fields.organization");
 	const formatPrice = (price) => n(price, "price");
 	const refresh = () => loadCatalog();
+	useTimeoutPoll(async () => {
+		if (state.reserve && !locked.value) await loadCatalog(state.organizationId, state.page, { background: true });
+	}, 5000);
 
 	function addTariff() {
 		if (!state.reserve && !locked.value && !state.organizationError) return editor.open(null, state.organizationId);

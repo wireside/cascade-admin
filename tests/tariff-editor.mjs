@@ -22,7 +22,10 @@ const bundle = await rolldown({
 		name: "tariff-test-entry",
 		resolveId: (id) => id === "@vueuse/core" ? "tariff-outside-hook" : ["tariff-test-entry", "tariff-outside-hook"].includes(id) ? id : undefined,
 		load: (id) => id === "tariff-outside-hook"
-			? "export const outsideHooks = []; export const keyHooks = []; export function onClickOutside(target, handler, options) { outsideHooks.push({ target, handler, options }); } export function onKeyStroke(key, handler, options) { keyHooks.push({ key, handler, options }); }"
+			? `export const outsideHooks = []; export const keyHooks = [];
+				export function onClickOutside(target, handler, options) { outsideHooks.push({ target, handler, options }); }
+				export function onKeyStroke(key, handler, options) { keyHooks.push({ key, handler, options }); }
+				export function useTimeoutPoll() {}`
 			: id === "tariff-test-entry"
 			? 'export { createTariffCatalogModel } from "@/composables/useTariffCatalog"; export { createTariffEditorModel } from "@/composables/useTariffEditor"; export { default as TariffEditor } from "@/components/rates/RatesTariffEditor.vue"; export { default as TariffsPanel } from "@/components/rates/RatesTariffsPanel.vue"; export { default as TariffRestriction } from "@/components/rates/RatesTariffRestriction.vue"; export { formatTariffDuration } from "@/helpers/tariffDuration"; export { deviceOperationsI18n as i18n } from "@/plugins/deviceOperationsI18n"; export { client } from "@/client/client.gen"; export { outsideHooks, keyHooks } from "tariff-outside-hook";'
 			: undefined,

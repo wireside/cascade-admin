@@ -20,7 +20,8 @@ const bundle = await rolldown({
 		name: "tariff-localization-test",
 		resolveId: id => ["tariff-localization-entry", "@vueuse/core"].includes(id) ? id : undefined,
 		load(id) {
-			if (id === "@vueuse/core") return "export function onClickOutside() {} export function onKeyStroke() {}";
+			if (id === "@vueuse/core") return `export function onClickOutside() {} export function onKeyStroke() {}
+				export function useTimeoutPoll(callback) { globalThis.refreshTariffsOnTick = callback; }`;
 			if (id === "tariff-localization-entry") return `
 				export { deviceOperationsI18n as i18n } from "@/plugins/deviceOperationsI18n";
 				export { createTariffEditorModel } from "@/composables/useTariffEditor";
@@ -306,7 +307,7 @@ try {
 		await model.loadCatalog();
 		assert.ok(model.state.catalogError);
 		assert.equal(model.state.tariffs.length, 0);
-		assert.equal(loads, 3);
+		assert.equal(loads, 4);
 		responseStatus = 200;
 		await model.loadCatalog();
 		assert.equal(model.state.reserve, false);
@@ -316,11 +317,11 @@ try {
 		assert.ok(view.text().includes("1,234.5"));
 		centralDisconnected = true;
 		await refresh();
-		assert.equal(loads, 4);
+		assert.equal(loads, 7);
 		assert.ok(view.text().includes("200"), "Refresh after a network outage must show the Admin snapshot");
 		currentGrant = null;
 		await refresh();
-		assert.equal(loads, 4, "Missing grant must prevent reading Admin's protected data");
+		assert.equal(loads, 7, "Missing grant must prevent reading Admin's protected data");
 		assert.ok(!view.text().includes(tariff.name));
 		assert.ok(!view.text().includes("Unable to reach Central"));
 		assert.ok(view.find(n => n.type === "VBtn" && n.props.to === "/auth?admin=tariffs").length, "Refresh must offer to renew the Admin grant");
@@ -331,8 +332,28 @@ try {
 		assert.ok(view.text().includes("Admin has no cached tariffs for this club yet"));
 		cacheStatus = 200;
 		await refresh();
-		assert.equal(loads, 6);
+		assert.equal(loads, 9);
 		assert.ok(view.text().includes(tariff.name));
+		cached.pending = true;
+		centralDisconnected = false;
+		await globalThis.refreshTariffsOnTick?.();
+		assert.ok(view.text().includes("200"), "The saved price must stay visible until Admin has replayed the edit");
+		assert.ok(!view.text().includes("1,234.5"));
+		await refresh();
+		assert.ok(view.text().includes("200"), "Manual refresh must also keep the pending edit visible");
+		const schedule = { enabled: true, weekdays: [2, 4] };
+		const syncedTariff = { ...tariff, price: 200 };
+		c.client.setConfig({ fetch: async request => {
+			const url = new URL(request.url);
+			if (url.pathname === "/Tariff/Schedule") return Response.json(schedule);
+			if (url.pathname === "/Tariff/Index") return Response.json({ items: [syncedTariff], total: 1, pages: 1 });
+			return centralFetch(request);
+		} });
+		cached.pending = false;
+		await globalThis.refreshTariffsOnTick?.();
+		assert.ok(view.text().includes("200"));
+		assert.ok(view.text().includes("Tue, Thu"), "The open page must read the Central schedule after sync");
+		assert.ok(!view.text().includes("Changes to a shared tariff apply"), "The page must leave reserve mode after sync");
 	}
 	console.log(`PASS tariff_localization_${scenario}`);
 } finally { for (const app of apps) app.unmount(); }
