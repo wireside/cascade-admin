@@ -1,5 +1,5 @@
 import { computed, reactive } from "vue";
-import { softwareApi, softwareError } from "@/api/software";
+import { softwareApi, softwareActionError, softwareError } from "@/api/software";
 
 const emptyScope = () => ({ clusters: [], locations: [], zones: [], devices: [] });
 const emptyForm = () => ({ category: 0, organizationId: "", clusterId: null, locationId: null, zoneId: null, deviceId: null,
@@ -88,7 +88,7 @@ export function createSoftwareEditorModel(api = softwareApi, defaultCategory = 0
 			if (disposed || current !== request) return null;
 			state.id = item.id;
 			return item;
-		} catch (error) { if (!disposed && current === request) state.error = softwareError(error); return null; }
+		} catch (error) { if (!disposed && current === request) state.error = softwareActionError(error); return null; }
 		finally { if (!disposed && current === request) state.saving = false; }
 	}
 	async function lookupSteam() {
@@ -101,7 +101,7 @@ export function createSoftwareEditorModel(api = softwareApi, defaultCategory = 0
 			const result = await api.lookupSteam(state.steamValue.trim());
 			if (disposed || current !== request) return;
 			importSteam(result);
-		} catch (error) { if (!disposed && current === request) state.steamError = softwareError(error); }
+		} catch (error) { if (!disposed && current === request) state.steamError = softwareActionError(error); }
 		finally { if (!disposed && current === request) state.lookingUp = false; }
 	}
 	function importSteam(result) {

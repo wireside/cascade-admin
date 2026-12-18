@@ -34,7 +34,7 @@ globalThis.fetch = async (input, init) => {
 	const body = request.method === "POST" ? await request.json() : null;
 	requests.push({ method: request.method, url, body });
 	if (fail) {
-		if (scenario === "network") throw new TypeError("Network failed");
+		if (scenario === "network" || catalogueUi || appGroupsUi) throw new TypeError("Network failed");
 		const status = ({ unauthorized: 401, forbidden: 403, "steam-error": 404, "delete-error": 500 })[scenario] || 503;
 		return Response.json({ message: "Internal details must not leak" }, { status });
 	}
@@ -208,8 +208,23 @@ if (catalogueUi || appIconUi || appGroupsUi) {
 	const find = predicate => descendants(rootNode).filter(predicate);
 	const cards = () => find(item => item.type === "article");
 	const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(setImmediate); };
+	const connection = reactive({ mode: "fallback" });
+	app.provide("centralMode", () => connection.mode);
+	fail = catalogueUi || appGroupsUi;
 	app.mount(rootNode);
 	try {
+		if (catalogueUi || appGroupsUi) {
+			await settle();
+			assert.equal(find(item => item.type === "VAlert").length, 0);
+			const before = requests.length;
+			fail = false;
+			connection.mode = "primary";
+			await settle();
+			const retried = requests.slice(before);
+			assert.equal(retried.filter(r => r.url.pathname === "/SoftwareGroup/Index").length, 1);
+			if (catalogueUi) assert.equal(retried.filter(r => r.url.pathname === "/Software/Index").length, 1);
+			assert.equal(writes().length, 0);
+		}
 		if (catalogueUi || appGroupsUi) {
 			const english = appGroupsUi ? "Application name" : programsUi ? "Add application" : "Add game";
 			const russian = appGroupsUi ? "Название приложения" : programsUi ? "Добавить приложение" : "Добавить игру";

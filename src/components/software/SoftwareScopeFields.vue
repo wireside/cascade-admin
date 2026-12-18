@@ -1,7 +1,7 @@
 <template>
 	<section class="d-flex flex-column ga-3">
 		<h2 class="text-subtitle-1">{{ t('software.scope.title') }}</h2>
-		<v-alert v-if="state.scopeError" type="error" variant="tonal" role="alert">
+		<v-alert v-if="showSoftwareError(state.scopeError)" type="error" variant="tonal" role="alert">
 			{{ t(state.scopeError) }}
 			<v-btn variant="text" :disabled="state.loadingScope" @click="model.loadScope">{{ t('software.actions.retry') }}</v-btn>
 		</v-alert>
@@ -21,6 +21,7 @@
 </template>
 
 <script setup>
+	import { showSoftwareError } from "@/api/software";
 	import { computed } from "vue";
 	import { useI18n } from "vue-i18n";
 	const props = defineProps({ model: { type: Object, required: true }, disabled: Boolean });

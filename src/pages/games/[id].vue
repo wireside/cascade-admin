@@ -2,7 +2,7 @@
 	<s-editor-layout :title="state.form.name || t('software.gameEditor.settings')" tone="red">
 		<template #form>
 			<v-progress-linear v-if="state.loading || loadingGroups" indeterminate />
-			<v-alert v-if="state.error || groupsError" type="error" variant="tonal" density="compact">{{ t(state.error || groupsError) }}</v-alert>
+			<v-alert v-if="showSoftwareError(state.error || groupsError)" type="error" variant="tonal" density="compact">{{ t(state.error || groupsError) }}</v-alert>
 			<game-edit-form v-if="state.ready" v-model:name="state.form.name" v-model:description="description"
 				v-model:group-ids="gameGroupIds" :groups="groups"
 				v-model:cover="state.form.imageUrl" v-model:icon="state.form.logoUrl" v-model:paths="paths"
@@ -26,11 +26,12 @@
 </template>
 
 <script setup>
+	import { useCentralRecovery } from "@/composables/useCentralRecovery";
 	import { computed, onBeforeUnmount, ref, watch } from "vue";
 	import { useI18n } from "vue-i18n";
 	import { useRoute, useRouter } from "vue-router";
 	import dotaImage from "@/assets/images/games/dota.png";
-	import { softwareApi, softwareError } from "@/api/software";
+	import { softwareApi, softwareActionError, softwareError, showSoftwareError } from "@/api/software";
 	import { createSoftwareEditorModel } from "@/composables/useSoftwareEditor";
 	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 
@@ -52,7 +53,8 @@
 		set: ([path]) => { state.form.relativePath = path; },
 	});
 
-	watch(() => route.params.id, async (id, _, onCleanup) => {
+	const retry = ref(0);
+	watch([() => route.params.id, retry], async ([id], _, onCleanup) => {
 		description.value = "";
 		chooseOrganization.value = false;
 		if (typeof id !== "string") return;
@@ -65,11 +67,18 @@
 	onBeforeUnmount(model.dispose);
 
 	async function loadGroups() {
+		loadingGroups.value = true;
+		groupsError.value = "";
 		try { groups.value = await softwareApi.getGroups(1); }
 		catch (error) { groupsError.value = softwareError(error); }
 		finally { loadingGroups.value = false; }
 	}
 	void loadGroups();
+	useCentralRecovery(() => {
+		if (!state.ready) retry.value++;
+		else if (state.scopeError) void model.loadScope();
+		void loadGroups();
+	}, () => state.loading || state.loadingScope || state.saving || loadingGroups.value);
 
 	watch([() => state.form.name, () => state.ready], ([name, ready], _, onCleanup) => {
 		steamResult.value = null;
@@ -84,7 +93,7 @@
 				const result = await softwareApi.lookupSteam(title, request.signal);
 				if (!request.signal.aborted) steamResult.value = result;
 			} catch (error) {
-				const errorKey = softwareError(error);
+				const errorKey = softwareActionError(error);
 				if (!request.signal.aborted) steamMessageKey.value = errorKey === "software.errors.notFound" ? "software.steam.noTitleMatch" : errorKey;
 			} finally {
 				if (!request.signal.aborted) steamLoading.value = false;

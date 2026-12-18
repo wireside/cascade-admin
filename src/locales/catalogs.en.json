@@ -442,7 +442,6 @@
     },
     "errors": {
       "request": "Unable to complete the request. Please try again.",
-      "network": "Cannot reach Central. Check the connection and try again.",
       "unauthorized": "Authentication is required. Sign in again.",
       "forbidden": "You do not have permission to perform this action.",
       "notFound": "The requested entry was not found. For Steam lookup, check the App ID.",

@@ -90,6 +90,7 @@
 	import { provide, useTemplateRef } from "vue";
 	import { useI18n } from "vue-i18n";
 	import ConnectionStatus from "@/components/navigation/ConnectionStatus.vue";
+	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 	import { useDisplay } from "vuetify";
 
 	const { lgAndUp } = useDisplay();
@@ -97,6 +98,8 @@
 	const showClubContext = $computed(() => ["/devices", "/club-map"].includes(route.path));
 	const { t } = useI18n();
 	provide("clubSelectorTarget", useTemplateRef("clubSelectorTarget"));
+	const deviceCatalog = useDeviceCatalogStore();
+	provide("centralMode", () => deviceCatalog.mode);
 
 	let navOpen = $ref(lgAndUp.value);
 

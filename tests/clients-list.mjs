@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { rolldown } from "rolldown";
 import { compileScript, parse } from "@vue/compiler-sfc";
-import { createRenderer, h } from "vue";
+import { createRenderer, h, ref } from "vue";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scenario=process.argv[2];
 const actionsUi = scenario === "actions-ui";
@@ -100,6 +100,8 @@ if (actionsUi) {
 		remove(item) { item.parent.children.splice(item.parent.children.indexOf(item), 1); },
 	});
 	const app = renderer.createApp(ClientsList);
+	const mode = ref("offline");
+	app.provide("centralMode", () => mode.value);
 	app.use(i18n);
 	app.component("ClientsToolbar", ClientsToolbar);
 	for (const name of ["VBtn", "VIcon", "VAlert", "SBadge", "SSearchBar", "SStatus", "ClientBalanceDialog"]) {
@@ -117,6 +119,13 @@ if (actionsUi) {
 	try {
 		await settle();
 		assert.equal(addButton(), undefined);
+		const before = requests.length;
+		mode.value = "fallback";
+		await settle();
+		assert.equal(requests.length, before);
+		mode.value = "primary";
+		await settle();
+		assert.equal(requests.length, before + 1);
 		const table = find("table")[0];
 		table.props["onUpdate:modelValue"]([table.props.rows[0]]);
 		await settle();

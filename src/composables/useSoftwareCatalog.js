@@ -1,5 +1,5 @@
 import { reactive } from "vue";
-import { softwareApi, softwareError } from "@/api/software";
+import { softwareApi, softwareActionError, softwareError } from "@/api/software";
 
 export function createSoftwareCatalogModel(api = softwareApi, category = null) {
 	const state = reactive({ items: [], organizations: [], organizationId: "", category, page: 1, pageSize: 25, pages: 0, total: 0,
@@ -72,7 +72,7 @@ export function createSoftwareCatalogModel(api = softwareApi, category = null) {
 					removed.push(...ids);
 				} catch (error) {
 					failed.push(...state.deleteTargets);
-					if (!disposed) state.deleteError = softwareError(error);
+					if (!disposed) state.deleteError = softwareActionError(error);
 				}
 			} else {
 				for (const item of state.deleteTargets) {
@@ -81,7 +81,7 @@ export function createSoftwareCatalogModel(api = softwareApi, category = null) {
 						removed.push(item.id);
 					} catch (error) {
 						failed.push(item);
-						if (!disposed) state.deleteError ||= softwareError(error);
+						if (!disposed) state.deleteError ||= softwareActionError(error);
 					}
 				}
 			}

@@ -98,6 +98,7 @@
 </template>
 
 <script setup>
+	import { useCentralRecovery } from "@/composables/useCentralRecovery";
 	import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue";
 	import { useI18n } from "vue-i18n";
 	import { useClientsCatalog } from "@/composables/useClientsCatalog";
@@ -161,6 +162,7 @@
 		if (serverKey || catalog.state.page !== 1) void loadPage();
 	});
 	onMounted(() => loadPage());
+	useCentralRecovery(() => loadPage(catalog.state.page), () => catalog.state.loading || deposit.state.saving);
 	onBeforeUnmount(() => { clearTimeout(searchTimer); catalog.dispose(); deposit.dispose(); });
 
 	function formatMoney(value, withCurrency = true) {

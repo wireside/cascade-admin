@@ -76,3 +76,11 @@ export function softwareError(error) {
 	if (error instanceof TypeError) return "software.errors.network";
 	return /^software\.(?:errors|gameGroups)\.[a-zA-Z]+$/.test(error?.message) ? error.message : "software.errors.request";
 }
+
+export function showSoftwareError(key) {
+	return Boolean(key && key !== "software.errors.network");
+}
+
+export function softwareActionError(error) {
+	return error instanceof TypeError ? "software.errors.request" : softwareError(error);
+}

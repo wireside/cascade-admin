@@ -199,6 +199,7 @@
     "useBroadcastChannel": true,
     "useBrowserLocation": true,
     "useCached": true,
+    "useCentralRecovery": true,
     "useClientDeposit": true,
     "useClientsCatalog": true,
     "useClipboard": true,

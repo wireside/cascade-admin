@@ -38,7 +38,7 @@
 <script setup>
 	import { computed, ref } from "vue";
 	import { useI18n } from "vue-i18n";
-	import { softwareApi, softwareError } from "@/api/software";
+	import { softwareApi, softwareActionError } from "@/api/software";
 	import { defaultGameGroup } from "@/helpers/gameGroups";
 
 	const props = defineProps({ selected: { type: Array, required: true }, programs: Boolean });
@@ -73,7 +73,7 @@
 				: [...groups.value, group];
 			groupDialog.value = false;
 			emit("saved");
-		} catch (error) { groupError.value = softwareError(error); }
+		} catch (error) { groupError.value = softwareActionError(error); }
 		finally { savingGroup.value = false; }
 	}
 
@@ -93,7 +93,7 @@
 			await move(ids, groupId);
 			emit("moved", ids, groupId);
 			moveDialog.value = false;
-		} catch (error) { moveError.value = softwareError(error); }
+		} catch (error) { moveError.value = softwareActionError(error); }
 		finally { moving.value = false; }
 	}
 

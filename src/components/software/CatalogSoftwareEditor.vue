@@ -3,8 +3,8 @@
 		<template #form>
 			<div class="d-flex flex-column ga-3">
 				<v-progress-linear v-if="state.loading || loadingGroups" indeterminate />
-				<v-alert v-if="state.error" type="error" variant="tonal" density="compact">{{ t(state.error) }}</v-alert>
-				<v-alert v-if="groupsError" type="error" variant="tonal" density="compact">
+				<v-alert v-if="showSoftwareError(state.error)" type="error" variant="tonal" density="compact">{{ t(state.error) }}</v-alert>
+				<v-alert v-if="showSoftwareError(groupsError)" type="error" variant="tonal" density="compact">
 					{{ t(groupsError) }}
 					<v-btn variant="text" :loading="loadingGroups" @click="loadGroups">{{ t('software.actions.retry') }}</v-btn>
 				</v-alert>
@@ -49,12 +49,13 @@
 </template>
 
 <script setup>
+	import { useCentralRecovery } from "@/composables/useCentralRecovery";
 	import { computed, onBeforeUnmount, ref, watch } from "vue";
 	import { useI18n } from "vue-i18n";
 	import { useRoute, useRouter } from "vue-router";
 	import SoftwareScopeFields from "./SoftwareScopeFields.vue";
 	import { createSoftwareEditorModel } from "@/composables/useSoftwareEditor";
-	import { softwareApi, softwareError } from "@/api/software";
+	import { softwareApi, softwareError, showSoftwareError } from "@/api/software";
 	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 
 	const route = useRoute(), router = useRouter();
@@ -81,7 +82,8 @@
 		set: ([path]) => { state.form.relativePath = path; },
 	});
 
-	watch(() => route.params.id, id => {
+	const retry = ref(0);
+	watch([() => route.params.id, retry], ([id]) => {
 		if (typeof id === "string") void model.open(id, { organizationId: organizationId.value });
 	}, { immediate: true });
 	watch([organizationId, () => state.ready], ([id, ready]) => {
@@ -99,6 +101,11 @@
 		finally { loadingGroups.value = false; }
 	}
 	void loadGroups();
+	useCentralRecovery(() => {
+		if (!state.ready) retry.value++;
+		else if (state.scopeError) void model.loadScope();
+		void loadGroups();
+	}, () => state.loading || state.loadingScope || state.saving || loadingGroups.value);
 
 	async function save() {
 		if (!loadingGroups.value && !groupsError.value && await model.save(groupIds.value, programCategory)) await router.push("/apps");

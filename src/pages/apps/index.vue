@@ -36,11 +36,11 @@
 				/>
 			</div>
 		</div>
-		<v-alert v-if="catalog.state.error || catalog.state.loadMoreError" type="error" variant="tonal" density="compact">
+		<v-alert v-if="showSoftwareError(catalog.state.error || catalog.state.loadMoreError)" type="error" variant="tonal" density="compact">
 			{{ t(catalog.state.error || catalog.state.loadMoreError) }}
 		</v-alert>
 		<v-progress-linear v-if="catalog.state.loading" indeterminate />
-		<v-alert v-if="groupsLoadError" type="error" variant="tonal" density="compact">
+		<v-alert v-if="showSoftwareError(groupsLoadError)" type="error" variant="tonal" density="compact">
 			{{ t(groupsLoadError) }}
 			<v-btn variant="text" :loading="loadingGroups" @click="loadGroups">{{ t('software.actions.retry') }}</v-btn>
 		</v-alert>
@@ -68,10 +68,11 @@
 </template>
 
 <script setup>
+	import { useCentralRecovery } from "@/composables/useCentralRecovery";
 	import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue";
 	import { useI18n } from "vue-i18n";
 	import SoftwareGroupDialogs from "@/components/software/SoftwareGroupDialogs.vue";
-	import { softwareApi, softwareError } from "@/api/software";
+	import { softwareApi, softwareError, showSoftwareError } from "@/api/software";
 	import { createSoftwareCatalogModel } from "@/composables/useSoftwareCatalog";
 	import { useGroupedOrder } from "@/composables/useGroupedOrder";
 	import { defaultGameGroup, groupPrograms } from "@/helpers/gameGroups";
@@ -97,7 +98,12 @@
 		replaceGroups(value);
 		if (showDraftGroupFirst) moveGroupToStart(defaultGameGroup);
 	});
-	onMounted(() => { void loadGroups(); void catalog.load(); });
+	function reloadCatalog() {
+		void loadGroups();
+		void catalog.load(catalog.state.organizationId, 1);
+	}
+	onMounted(reloadCatalog);
+	useCentralRecovery(reloadCatalog, () => loadingGroups.value || catalog.state.loading || catalog.state.deleting || Boolean(catalog.state.deleteTarget));
 	onBeforeUnmount(catalog.dispose);
 
 	function addApp() {

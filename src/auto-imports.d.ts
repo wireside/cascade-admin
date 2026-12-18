@@ -204,6 +204,7 @@ declare global {
   const useBroadcastChannel: typeof import('@vueuse/core').useBroadcastChannel
   const useBrowserLocation: typeof import('@vueuse/core').useBrowserLocation
   const useCached: typeof import('@vueuse/core').useCached
+  const useCentralRecovery: typeof import('./composables/useCentralRecovery.js').useCentralRecovery
   const useClientDeposit: typeof import('./composables/useClientDeposit.js').useClientDeposit
   const useClientsCatalog: typeof import('./composables/useClientsCatalog.js').useClientsCatalog
   const useClipboard: typeof import('@vueuse/core').useClipboard
@@ -575,6 +576,7 @@ declare module 'vue' {
     readonly useBroadcastChannel: UnwrapRef<typeof import('@vueuse/core')['useBroadcastChannel']>
     readonly useBrowserLocation: UnwrapRef<typeof import('@vueuse/core')['useBrowserLocation']>
     readonly useCached: UnwrapRef<typeof import('@vueuse/core')['useCached']>
+    readonly useCentralRecovery: UnwrapRef<typeof import('./composables/useCentralRecovery.js')['useCentralRecovery']>
     readonly useClientDeposit: UnwrapRef<typeof import('./composables/useClientDeposit.js')['useClientDeposit']>
     readonly useClientsCatalog: UnwrapRef<typeof import('./composables/useClientsCatalog.js')['useClientsCatalog']>
     readonly useClipboard: UnwrapRef<typeof import('@vueuse/core')['useClipboard']>
