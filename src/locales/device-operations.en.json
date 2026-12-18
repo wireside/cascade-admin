@@ -86,7 +86,7 @@
     "deleteRecordWarning": "The completed session record will be permanently deleted.",
     "adminDuration": "Duration from Admin",
     "adminDisconnected": "The PC is not connected to Admin.",
-    "adminFinishWarning": "Admin will end the session on the PC. The change will sync to Central when the connection is restored.",
+    "adminFinishWarning": "The session on the PC will end.",
     "adminNotice": "Admin accepted the session change."
   },
   "connection": {

@@ -86,7 +86,7 @@
     "deleteRecordWarning": "Запись завершённой сессии будет удалена без архива.",
     "adminDuration": "Время по данным Admin",
     "adminDisconnected": "ПК не подключён к Admin.",
-    "adminFinishWarning": "Admin завершит сессию на клиентском ПК. Изменение будет передано в Central после восстановления связи.",
+    "adminFinishWarning": "Сессия на клиентском ПК завершится.",
     "adminNotice": "Admin принял изменение сессии."
   },
   "connection": {

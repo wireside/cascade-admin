@@ -288,6 +288,11 @@ try {
 		await nextTick();
 		assert.ok(view.text().includes("Mon, Sun"));
 		assert.ok(view.text().includes("Changes to a shared tariff apply to every club where it is available."));
+		assert.ok(!view.text().includes("Tariff edits are saved in Admin"));
+		await locale("ru");
+		assert.ok(!view.text().includes("Правки сохраняются в Admin"));
+		assert.ok(view.text().includes("Изменения общего тарифа"));
+		await locale("en");
 		const editButton = view.find(node => node.props["aria-label"] === `Edit tariff: ${tariff.name}` && !node.props.disabled)[0];
 		assert.ok(editButton);
 		assert.ok(view.find(node => node.props["aria-label"] === `Delete tariff: ${tariff.name}` && node.props.disabled).length);

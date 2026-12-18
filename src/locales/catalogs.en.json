@@ -573,7 +573,7 @@
       "groupNameSaveError": "Unable to save the group name in this browser.",
       "title": "Tariff catalog",
       "allOrganizations": "All organizations",
-      "reserve": "Tariff edits are saved in Admin and synced when Central returns. Changes to a shared tariff apply to every club where it is available.",
+      "reserve": "Changes to a shared tariff apply to every club where it is available.",
       "organizationsFailed": "Unable to load organizations: {error}",
       "loading": "Loading tariffs",
       "emptyOrganization": "There are no tariffs in the selected organization yet.",
