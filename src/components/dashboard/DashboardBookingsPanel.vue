@@ -1,6 +1,6 @@
 <template>
 	<s-dashboard-panel
-		title="Ближайшие бронирования"
+		:title="$t('dashboard.upcomingBookings')"
 		icon="magnifying-glass"
 		width="752"
 		class="dashboard-bookings-panel"
@@ -43,6 +43,8 @@
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
+	const { t } = useI18n();
 	import DashboardBookingsTimeline from "./bookings/DashboardBookingsTimeline.vue";
 
 	const testStore = useTestStore();
@@ -80,23 +82,23 @@
 
 	const bookingRows = computed(() => [
 		{
-			name: "Компьютер 1",
-			subtitle: "Общий зал",
+			name: t("dashboard.computer", { number: 1 }),
+			subtitle: t("dashboard.mainHall"),
 			bookings: [createBooking("pappy", -60, 120)],
 		},
 		{
-			name: "Компьютер 2",
-			subtitle: "Общий зал",
+			name: t("dashboard.computer", { number: 2 }),
+			subtitle: t("dashboard.mainHall"),
 			bookings: [createBooking("french", 0, 60)],
 		},
 		{
-			name: "Компьютер 3",
-			subtitle: "Общий зал",
+			name: t("dashboard.computer", { number: 3 }),
+			subtitle: t("dashboard.mainHall"),
 			bookings: [createBooking("wii337", 45, 180, { muted: true })],
 		},
 		{
-			name: "Компьютер 4",
-			subtitle: "Общий зал",
+			name: t("dashboard.computer", { number: 4 }),
+			subtitle: t("dashboard.mainHall"),
 			bookings: [createBooking("asim2002", -30, 150)],
 		},
 	]);

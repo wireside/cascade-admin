@@ -41,7 +41,7 @@
 							width="28"
 							height="28"
 							rounded="sm"
-							aria-label="Закрыть сведения об устройстве"
+							:aria-label="t('devices.closeDetails')"
 							class="bg-opacity-10 text-white"
 							@click="modalOpen = false"
 						>
@@ -67,7 +67,7 @@
 					</div>
 
 					<div class="devices-details-panel__disks d-flex flex-column py-2">
-						<div class="devices-details-panel__label"><v-icon icon="mdi:mdi-harddisk" size="14" /> Диски</div>
+						<div class="devices-details-panel__label"><v-icon icon="mdi:mdi-harddisk" size="14" /> {{ t("devices.disks") }}</div>
 
 						<div
 							v-for="(disk, index) in deviceDetails.disks"
@@ -76,7 +76,7 @@
 						>
 							<div class="d-flex justify-space-between ga-2 text-secondary text-caption">
 								<span>{{ disk.name }} {{ disk.caption }}</span>
-								<span v-if="disk.usedPercent !== null" class="text-no-wrap">занято {{ disk.usedPercent }}%</span>
+								<span v-if="disk.usedPercent !== null" class="text-no-wrap">{{ t("devices.diskUsage", { percent: disk.usedPercent }) }}</span>
 							</div>
 							<v-progress-linear v-if="disk.usedPercent !== null" :model-value="disk.usedPercent" :color="disk.tone" height="8" rounded rounded-bar />
 
@@ -85,12 +85,12 @@
 					</div>
 
 					<div class="py-2">
-						<div class="devices-details-panel__label mb-1"><v-icon icon="sidebar" size="14" /> Активное приложение</div>
+						<div class="devices-details-panel__label mb-1"><v-icon icon="sidebar" size="14" /> {{ t("devices.activeApp") }}</div>
 						<div class="devices-details-panel__value font-weight-medium">{{ deviceDetails.app }}</div>
 					</div>
 
 					<div class="py-2">
-						<div class="devices-details-panel__label mb-1"><v-icon icon="mdi:mdi-lan" size="14" /> Сеть</div>
+						<div class="devices-details-panel__label mb-1"><v-icon icon="mdi:mdi-lan" size="14" /> {{ t("devices.network") }}</div>
 						<div class="devices-details-panel__value font-weight-medium">{{ deviceDetails.network.ip }}</div>
 						<div v-if="deviceDetails.network.mac" class="devices-details-panel__mac text-content-secondary font-weight-semibold">
 							{{ deviceDetails.network.mac }}
@@ -98,8 +98,8 @@
 					</div>
 				</div>
 				<div v-if="inline" class="d-flex flex-column ga-2 pt-2 pb-3">
-					<v-btn :disabled="!powered" prepend-icon="arrow-clockwise" color="device-button" class="text-white" height="36" @click="emit('action', 'reboot')">Перезагрузить</v-btn>
-					<v-btn :disabled="powerState === 'unknown'" :prepend-icon="powered ? 'power' : 'lightning'" :color="powered ? 'red' : 'primary'" variant="tonal" height="36" @click="emit('action', powered ? 'power-off' : 'power-on')">{{ powered ? "Выключить" : "Включить" }}</v-btn>
+					<v-btn :disabled="!allowPower || !powered" prepend-icon="arrow-clockwise" color="device-button" class="text-white" height="36" @click="emit('action', 'reboot')">{{ $t('power.restart') }}</v-btn>
+					<v-btn :disabled="!allowPower || powerState === 'unknown'" :prepend-icon="powered ? 'power' : 'lightning'" :color="powered ? 'red' : 'primary'" variant="tonal" height="36" @click="emit('action', powered ? 'power-off' : 'power-on')">{{ t(powered ? "power.shutdown" : "power.wake") }}</v-btn>
 				</div>
 			</template>
 		</v-sheet>
@@ -107,8 +107,10 @@
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
+	const { t } = useI18n();
 	import { VDialog } from "vuetify/components";
-	import { deviceDisks, devicePowerState, deviceStatus, deviceText } from "@/utils/device";
+	import { deviceDisks, deviceMemoryModules, devicePowerState, deviceStatus, deviceText } from "@/utils/device";
 	const modalOpen = defineModel("modalOpen", {
 		type: Boolean,
 		default: false,
@@ -117,6 +119,7 @@
 
 	const props = defineProps({
 		inline: Boolean,
+		allowPower: { type: Boolean, default: true },
 		device: {
 			type: Object,
 			default: null,
@@ -146,11 +149,11 @@
 	const powered = $computed(() => powerState === "on");
 
 	const deviceDetails = $computed(() => ({
-		name: deviceText(props.device?.name) || "Без названия",
+		name: deviceText(props.device?.name) || t("devices.unnamed"),
 		status: deviceStatus(props.device),
 		processor: deviceText(props.device?.processor) || "—",
-		memory: deviceText(props.device?.memory) || "—",
-		gpu: deviceText(props.device?.gpu) || "—",
+		memory: deviceMemoryModules(props.device?.rams) || deviceText(props.device?.memory) || "—",
+		gpu: deviceMemoryModules(props.device?.gpus) || deviceText(props.device?.gpu) || "—",
 		disks: deviceDisks(props.device?.disks),
 		app: deviceText(props.device?.app) || "—",
 		network: {
@@ -161,17 +164,17 @@
 
 	const specItems = $computed(() => [
 		{
-			label: "Процессор",
+			label: t("devices.processor"),
 			icon: "mdi:mdi-cpu-64-bit",
 			value: deviceDetails.processor,
 		},
 		{
-			label: "Оперативная память",
+			label: t("devices.ram"),
 			icon: "mdi:mdi-memory",
 			value: deviceDetails.memory,
 		},
 		{
-			label: "Видеокарта",
+			label: t("devices.gpu"),
 			icon: "mdi:mdi-monitor",
 			value: deviceDetails.gpu,
 		},

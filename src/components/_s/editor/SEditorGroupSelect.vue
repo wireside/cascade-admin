@@ -8,17 +8,17 @@
 		height="40"
 		hide-details
 		menu-icon="down"
-		no-data-text="Группы пока не созданы"
+		:no-data-text="$t('software.catalog.noGroups')"
 		class="s-editor-group-select rounded-md overflow-hidden bg-white bg-opacity-2 text-white"
 	>
-		<template #selection>
-			<span class="text-white opacity-40 text-truncate">{{ model }}</span>
+		<template #selection="{ internalItem }">
+			<span class="text-white opacity-40 text-truncate">{{ internalItem.title }}</span>
 		</template>
 	</v-select>
 </template>
 
 <script setup>
-	const model = defineModel({ type: String, default: "Без группы" });
+	const model = defineModel({ type: [String, Array], default: "Без группы" });
 
 	defineProps({
 		items: {

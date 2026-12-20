@@ -24,8 +24,8 @@
 		/>
 		<password-field
 			v-model="repeatPassword"
-			:rules="[rules.required(), passwordsEqual]"
-			placeholder="Повторите пароль"
+			:rules="[rules.required(), () => passwordsEqual($t('validation.passwordMismatch'))]"
+			:placeholder="$t('auth.fields.repeatPassword')"
 			class="mt-2"
 		/>
 		<email-field
@@ -40,7 +40,7 @@
 				hide-details="auto"
 			>
 				<template #label>
-					<span>Я принимаю Политику обработки персональных данных</span>
+					<span>{{ $t('auth.personalDataConsent') }}</span>
 				</template>
 			</v-checkbox>
 			<v-checkbox
@@ -49,7 +49,7 @@
 				hide-details
 			>
 				<template #label>
-					<span>Я даю согласие на получение информационных рассылок</span>
+					<span>{{ $t('auth.mailingConsent') }}</span>
 				</template>
 			</v-checkbox>
 		</template>
@@ -59,25 +59,26 @@
 				type="submit"
 				:loading="isSubmitting"
 			>
-				Зарегистрироваться
+				{{ $t('auth.register') }}
 			</s-btn>
 			<div
 				v-if="successMessage"
 				class="mt-4 text-center text-medium-emphasis"
 			>
-				{{ successMessage }}
+				{{ translateServiceMessage(successMessage) }}
 			</div>
 			<div
 				v-if="errorMessage"
 				class="mt-4 text-center text-error"
 			>
-				{{ errorMessage }}
+				{{ translateServiceMessage(errorMessage, $te(errorMessage) ? errorMessage : 'common.errors.request') }}
 			</div>
 		</div>
 	</v-form>
 </template>
 
 <script setup>
+	import { translateServiceMessage } from "@/helpers/serviceMessage";
 	import { useRules } from "vuetify/labs/rules";
 
 	const emit = defineEmits(["done"]);
@@ -97,8 +98,8 @@
 	let successMessage = $ref("");
 	let isSubmitting = $ref(false);
 
-	function passwordsEqual() {
-		return String(password) === String(repeatPassword) || "Пароли не совпадают";
+	function passwordsEqual(message) {
+		return String(password) === String(repeatPassword) || message;
 	}
 
 	async function submit(event) {
@@ -127,7 +128,7 @@
 			successMessage = response.message;
 			emit("done");
 		} catch (error) {
-			errorMessage = error.message || "Не удалось завершить регистрацию";
+			errorMessage = error.message || "auth.errors.register";
 		} finally {
 			isSubmitting = false;
 		}

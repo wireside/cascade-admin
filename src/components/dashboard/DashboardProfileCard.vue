@@ -44,28 +44,30 @@
 
 <script setup>
 	const testStore = useTestStore();
-	import { ref, onMounted, onUnmounted } from "vue";
+	import { computed, ref, onMounted, onUnmounted } from "vue";
+	import { useI18n } from "vue-i18n";
+	const { locale } = useI18n();
 
-	function formatNow(date = new Date()) {
-		const dayMonth = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "short" }).format(date);
-		const time = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
+	const currentDate = ref(new Date());
+	const now = computed(() => {
+		const date = currentDate.value;
+		const dayMonth = new Intl.DateTimeFormat(locale.value, { day: "2-digit", month: "short" }).format(date);
+		const time = new Intl.DateTimeFormat(locale.value, { hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
 
 		return `${dayMonth} ${time}`;
-	}
-
-	const now = ref(formatNow());
+	});
 
 	let timer = null;
 	onMounted(() => {
 		const msToNextMinute = (60 - new Date().getSeconds()) * 1000;
 
 		timer = setTimeout(() => {
-			now.value = formatNow();
-			timer = setInterval(() => (now.value = formatNow()), 60_000);
+			currentDate.value = new Date();
+			timer = setInterval(() => (currentDate.value = new Date()), 60_000);
 		}, msToNextMinute);
 	});
 	onUnmounted(() => {
-		if (timer) clearInterval(timer);
+		if (timer) clearTimeout(timer);
 	});
 </script>
 

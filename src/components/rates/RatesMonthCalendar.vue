@@ -28,7 +28,7 @@
 					variant="text"
 					size="16"
 					class="text-white"
-					aria-label="Предыдущий год"
+					:aria-label="t('rates.calendar.previousYear')"
 					@click="emit('previous-year')"
 				>
 					<v-icon
@@ -47,7 +47,7 @@
 					variant="text"
 					size="16"
 					class="text-white"
-					aria-label="Следующий год"
+					:aria-label="t('rates.calendar.nextYear')"
 					@click="emit('next-year')"
 				>
 					<v-icon
@@ -70,14 +70,14 @@
 			class="d-flex align-center justify-space-between flex-shrink-0"
 		>
 			<v-sheet
-				v-for="weekday in WEEKDAYS"
+				v-for="weekday in 7"
 				:key="weekday"
 				width="35"
 				height="32"
 				color="transparent"
 				class="d-flex align-center justify-center flex-0-0 text-caption text-white opacity-30"
 			>
-				{{ weekday }}
+				{{ t(`rates.weekdays.short.${weekday}`) }}
 			</v-sheet>
 		</v-sheet>
 
@@ -128,8 +128,10 @@
 </template>
 
 <script setup>
-	import { useDayTypesStore } from "@/store/dayTypes";
+	import { useI18n } from "vue-i18n";
+	import { getDayTypeName, useDayTypesStore } from "@/store/dayTypes";
 
+	const { t, d } = useI18n();
 	const props = defineProps({
 		year: {
 			type: Number,
@@ -149,28 +151,7 @@
 	const emit = defineEmits(["previous-year", "next-year", "day-click"]);
 	const dayTypesStore = useDayTypesStore();
 
-	const MONTHS = [
-		"Январь",
-		"Февраль",
-		"Март",
-		"Апрель",
-		"Май",
-		"Июнь",
-		"Июль",
-		"Август",
-		"Сентябрь",
-		"Октябрь",
-		"Ноябрь",
-		"Декабрь",
-	];
-	const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-	const dateFormatter = new Intl.DateTimeFormat("ru-RU", {
-		day: "numeric",
-		month: "long",
-		year: "numeric",
-	});
-
-	const monthName = $computed(() => MONTHS[props.month]);
+	const monthName = $computed(() => t(`rates.calendar.months.${props.month}`));
 	const calendarWeeks = $computed(() => {
 		const firstDay = new Date(props.year, props.month, 1, 12);
 		const firstDayOffset = (firstDay.getDay() + 6) % 7;
@@ -208,8 +189,8 @@
 	};
 
 	const getDayAriaLabel = (calendarDay) => {
-		const typeNames = calendarDay.dayTypes.map(({ name }) => name).join(", ");
-		const dateLabel = dateFormatter.format(calendarDay.date);
+		const typeNames = calendarDay.dayTypes.map(dayType => getDayTypeName(dayType, t)).join(", ");
+		const dateLabel = d(calendarDay.date, "calendarDay");
 
 		return typeNames ? `${dateLabel} — ${typeNames}` : dateLabel;
 	};

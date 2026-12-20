@@ -12,7 +12,7 @@
 					size="16"
 					class="mr-2"
 				/>
-				<span>Клиенты</span>
+				<span>{{ $t('clients.title') }}</span>
 				<s-badge
 					:label="clientsCount"
 					tone="primary"
@@ -32,9 +32,9 @@
 					size="16"
 					class="mr-2"
 				/>
-				<span>Заблокированные</span>
+				<span>{{ $t('clients.blocked') }}</span>
 				<s-badge
-					:label="blockedClientsCount"
+					label="—"
 					tone="red"
 					class="ml-2"
 					bg-opacity="25"
@@ -43,17 +43,21 @@
 
 			<s-search-bar
 				v-model="search"
-				placeholder="Найти клиента"
+				:placeholder="$t('clients.search')"
 				width="300"
 				height="44"
 			/>
 		</div>
 
 		<div class="d-flex align-center ga-2 flex-wrap">
+			<v-btn v-if="hasSelectedClients" color="primary" height="44" :disabled="depositDisabled" @click="emit('deposit')">
+				{{ $t('clients.deposit.action') }}
+			</v-btn>
 			<template v-if="hasSelectedClients">
 				<v-btn
 					variant="flat"
 					color="red"
+					disabled
 					height="44"
 					rounded="md"
 					class="px-4 bg-opacity-25 text-red"
@@ -63,7 +67,7 @@
 						size="16"
 						class="mr-2"
 					/>
-					Исключить из группы
+					{{ $t('clients.removeFromGroup') }}
 				</v-btn>
 
 				<v-btn
@@ -72,13 +76,14 @@
 					height="44"
 					rounded="md"
 					class="px-4 text-background"
+				@click="emit('add-to-group')"
 				>
 					<v-icon
 						icon="plus"
 						size="16"
 						class="mr-2"
 					/>
-					Добавить в группу
+				{{ $t('clients.addToGroup') }}
 					<v-icon
 						icon="down"
 						size="16"
@@ -93,12 +98,15 @@
 				size="40"
 				rounded="md"
 				class="text-white bg-white bg-opacity-5"
+				:aria-label="$t('clients.refresh')"
+				@click="emit('refresh')"
 			/>
 		</div>
 	</div>
 </template>
 
 <script setup>
+	const emit = defineEmits(["deposit", "refresh", "add-to-group"]);
 	const search = defineModel("search", {
 		type: String,
 		default: "",
@@ -109,10 +117,7 @@
 			type: Number,
 			default: 0,
 		},
-		blockedClientsCount: {
-			type: Number,
-			default: 0,
-		},
+		depositDisabled: Boolean,
 		hasSelectedClients: {
 			type: Boolean,
 			default: false,

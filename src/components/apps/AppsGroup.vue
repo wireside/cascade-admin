@@ -18,12 +18,12 @@
 					{{ group.name }}
 				</div>
 
-				<v-icon
+				<v-btn
 					v-if="!group.isDefault"
-					icon="pencil"
-					size="18"
-					class="text-white opacity-50 flex-shrink-0"
-				/>
+					icon variant="text" size="26" class="text-white opacity-50 flex-shrink-0"
+					:aria-label="$t('software.gameGroups.edit')" :title="$t('software.gameGroups.edit')"
+					@click="emit('edit-group', group)"
+				><v-icon icon="pencil" size="18" /></v-btn>
 			</div>
 
 			<div class="d-flex align-center ga-2 flex-shrink-0">
@@ -34,7 +34,9 @@
 					size="34"
 					rounded="md"
 					class="bg-red bg-opacity-20 text-red"
-					:class="{ 'pointer-events-none': !selectedInGroup }"
+					@click="emit('delete-selected')"
+					:disabled="selectedInGroup === 0"
+					:aria-label="$t('software.actions.deleteSelectedPrograms')"
 				>
 					<v-icon
 						icon="trash"
@@ -60,7 +62,7 @@
 
 				<s-drag-handle
 					size="34"
-					aria-label="Изменить порядок группы"
+					:aria-label="$t('software.catalog.reorderGroup')"
 					class="bg-white bg-opacity-5"
 					@dragstart.stop="startGroupDrag"
 					@dragend.stop="endGroupDrag"
@@ -108,7 +110,7 @@
 								draggable="true"
 								class="apps-group__card position-relative rounded-md d-flex flex-column align-center px-5 bg-white bg-opacity-2"
 								@click="selectApp(app, $event)"
-								@dblclick="openApp"
+								@dblclick="openApp(app)"
 								@dragstart.stop="startAppDrag($event, app)"
 								@dragend.stop="endAppDrag"
 							>
@@ -165,7 +167,7 @@
 		},
 	});
 
-	const emit = defineEmits(["select-app", "reorder-apps", "group-drag-start", "group-drag-end"]);
+	const emit = defineEmits(["select-app", "reorder-apps", "group-drag-start", "group-drag-end", "delete-selected", "edit-group"]);
 	const router = useRouter();
 
 	const isExpanded = ref(props.expanded);
@@ -175,7 +177,7 @@
 	const skeletonCount = computed(() => Math.min(Math.max(appsCount.value, 1), 9));
 
 	const selectedInGroup = computed(() => {
-		return props.group.apps?.some((app) => isSelected(app));
+		return props.group.apps?.filter((app) => isSelected(app)).length;
 	});
 
 	const getAppId = (app) => {
@@ -190,8 +192,8 @@
 		emit("select-app", app, event);
 	};
 
-	const openApp = () => {
-		router.push("/apps/0");
+	const openApp = (app) => {
+		router.push(`/apps/${app.id}`);
 	};
 
 	const {

@@ -54,7 +54,7 @@
 							rounded="md"
 							size="16"
 							:class="selectedRowCount ? 'text-on-primary' : 'text-white opacity-40'"
-							:aria-label="allRowsSelected ? 'Снять выделение со всех строк' : 'Выделить все строки'"
+							:aria-label="$t(allRowsSelected ? 'common.table.unselectAll' : 'common.table.selectAll')"
 							@click.stop="toggleAllSelection"
 						>
 							<v-icon
@@ -127,7 +127,7 @@
 									rounded="lg"
 									size="16"
 									:class="isSelected(rowId) ? selectedButtonTextClass : 'text-white opacity-50'"
-									:aria-label="isSelected(rowId) ? 'Снять выделение со строки' : 'Выделить строку'"
+								:aria-label="$t(isSelected(rowId) ? 'common.table.unselect' : 'common.table.select')"
 									@click.stop="toggleRowSelection(row, rowId)"
 								>
 									<v-icon
@@ -242,6 +242,7 @@
 	});
 
 	const props = defineProps({
+		serverItemsLength: { type: Number, default: null },
 		columns: {
 			type: Array,
 			required: true,
@@ -468,6 +469,7 @@
 	});
 
 	const filteredTableRows = computed(() => {
+		if (props.serverItemsLength !== null) return sourceTableRows.value;
 		const query = normalizeValue(props.search);
 
 		if (!query) {
@@ -490,7 +492,7 @@
 	const sortedTableRows = computed(() => {
 		const sortColumn = activeSortColumn.value;
 
-		if (!sortColumn) {
+		if (props.serverItemsLength !== null || !sortColumn) {
 			return filteredTableRows.value;
 		}
 
@@ -505,7 +507,7 @@
 		});
 	});
 
-	const totalItems = computed(() => sortedTableRows.value.length);
+	const totalItems = computed(() => props.serverItemsLength ?? sortedTableRows.value.length);
 
 	const totalPages = computed(() => {
 		if (!props.pagination) {
@@ -532,7 +534,7 @@
 	});
 
 	const displayedTableRows = computed(() => {
-		if (!props.pagination) {
+		if (props.serverItemsLength !== null || !props.pagination) {
 			return sortedTableRows.value;
 		}
 
@@ -665,12 +667,12 @@
 		if (sortBy.value !== key) {
 			sortBy.value = key;
 			sortDirection.value = "asc";
-			page.value = 1;
+			if (props.serverItemsLength === null) page.value = 1;
 			return;
 		}
 
 		sortDirection.value = sortDirection.value === "asc" ? "desc" : "asc";
-		page.value = 1;
+		if (props.serverItemsLength === null) page.value = 1;
 	};
 
 	const getColumnSortIcon = (col) => {

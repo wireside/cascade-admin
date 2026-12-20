@@ -5,7 +5,7 @@
 			aria-level="2"
 			class="mb-4 text-body-2 text-white font-weight-medium"
 		>
-			Календарь дней
+			{{ t("rates.calendar.title") }}
 		</div>
 
 		<v-row
@@ -31,8 +31,10 @@
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
 	import { useDayTypesStore } from "@/store/dayTypes";
 
+	const { t } = useI18n();
 	const year = defineModel("year", {
 		type: Number,
 		default: () => new Date().getFullYear(),

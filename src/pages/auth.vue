@@ -22,7 +22,7 @@
 						/>
 					</div>
 				</div>
-				<template v-if="!authStore.isAuthenticated">
+				<template v-if="!authStore.isAuthenticated || centralSignIn || reserveTariffSignIn">
 					<v-window
 						v-model="currentStep"
 						class="mt-4"
@@ -34,20 +34,20 @@
 									:class="{ 'text-disabled': currentTab !== 'auth' }"
 									@click="currentTab = 'auth'"
 								>
-									Авторизация
+									{{ $t('auth.title') }}
 								</div>
 								<div
 									class="ml-1 cursor-pointer transition-color text-body-large"
 									:class="{ 'text-disabled': currentTab !== 'registration' }"
 									@click="currentTab = 'registration'"
 								>
-									Регистрация
+									{{ $t('auth.registration') }}
 								</div>
 							</div>
 						</v-window-item>
 						<v-window-item>
 							<div class="d-flex align-center justify-center text-body-large">
-								<div>Подтверждение номера телефона</div>
+								<div>{{ $t('auth.phoneConfirmation') }}</div>
 							</div>
 						</v-window-item>
 					</v-window>
@@ -58,7 +58,7 @@
 						<v-window-item value="auth">
 							<auth-form
 								@confirmation="openConfirmation()"
-								@done="handleAuthorized()"
+								@done="finishSignIn"
 							/>
 						</v-window-item>
 						<v-window-item value="registration">
@@ -67,31 +67,12 @@
 						<v-window-item value="confirmation">
 							<phone-confirmation-form
 								@back="goBackToRegistration()"
-								@done="handleAuthorized()"
+								@done="finishSignIn"
 							/>
 						</v-window-item>
 					</v-window>
+					<div class="d-flex justify-center mt-4"><language-select /></div>
 				</template>
-				<div
-					v-else
-					class="mt-6"
-				>
-					<div class="text-h5 text-center">Вы авторизованы</div>
-					<div class="mt-2 text-center">{{ authStore.user?.userName }}</div>
-					<div class="text-disabled text-center">{{ authStore.user?.phone }}</div>
-					<div
-						v-if="authStore.user?.email"
-						class="text-disabled text-center"
-					>
-						{{ authStore.user.email }}
-					</div>
-					<s-btn
-						class="w-100 mt-4"
-						@click="logout"
-					>
-						Выйти
-					</s-btn>
-				</div>
 			</div>
 		</div>
 	</div>
@@ -103,30 +84,35 @@ meta:
 </route>
 
 <script setup>
+	import { useRoute, useRouter } from "vue-router";
 	import background from "@/assets/images/auth-background.png";
 	import backgroundVideo from "@/assets/videos/auth-background.webm";
 
 	const authStore = useAuthStore();
+	const router = useRouter();
+	const route = useRoute();
+	const centralSignIn = $computed(() => authStore.offline && route.query.central === "1");
+	const reserveTariffSignIn = $computed(() => route.query.admin === "tariffs");
 	let currentStep = $ref(0);
 	let currentTab = $ref("auth");
 
-	onMounted(async () => {
-		await authStore.bootstrap();
-		syncStep();
-	});
-
 	watch(
-		() => [authStore.isAuthenticated, authStore.pendingPhone],
-		() => syncStep()
+		() => [authStore.isAuthenticated, authStore.pendingPhone, centralSignIn, reserveTariffSignIn],
+		async ([authenticated, , signingInToCentral, signingInForTariffs]) => {
+			if (authenticated && !signingInToCentral && !signingInForTariffs) {
+				await router.replace("/");
+				return;
+			}
+			syncStep();
+		},
+		{ immediate: true }
 	);
 
-	function syncStep() {
-		if (authStore.isAuthenticated) {
-			currentStep = 0;
-			currentTab = "auth";
-			return;
-		}
+	function finishSignIn() {
+		if (reserveTariffSignIn && authStore.isAuthenticated) return router.replace("/rates?view=rates");
+	}
 
+	function syncStep() {
 		if (authStore.pendingPhone) {
 			currentStep = 1;
 			currentTab = "confirmation";
@@ -148,16 +134,6 @@ meta:
 	function goBackToRegistration() {
 		currentStep = 0;
 		currentTab = "registration";
-	}
-
-	function handleAuthorized() {
-		syncStep();
-	}
-
-	async function logout() {
-		await authStore.logout();
-		currentStep = 0;
-		currentTab = "auth";
 	}
 </script>
 

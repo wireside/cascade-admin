@@ -73,35 +73,39 @@
 meta:
   layout: default
   title: Платежи
+  titleKey: navigation.payments
   icon: clock
   parentTitle: Детализация
+  parentTitleKey: payments.details
 </route>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
 	import PaymentDetailsPanel from "@/components/payments/PaymentDetailsPanel.vue";
 	import PaymentsToolbar from "@/components/payments/PaymentsToolbar.vue";
 	import SDataTable from "@/components/_s/tables/SDataTable.vue";
 
+	const { t, d, n } = useI18n();
 	const itemsPerPage = 16;
 	const searchKeys = ["number", "dateTime", "status", "category", "guest", "paymentMethod", "amountLabel"];
 
 	const columns = [
-		{ key: "number", label: "Номер", width: "12%", align: "start", strong: true },
-		{ key: "dateTime", label: "Дата и время", width: "19%", align: "start", sortKey: "timestamp" },
-		{ key: "status", label: "Статус", width: "13%", align: "start" },
-		{ key: "category", label: "Категория", width: "13%", align: "start" },
-		{ key: "guest", label: "Гость", width: "12%", align: "start", strong: true },
-		{ key: "paymentMethod", label: "Способ оплаты", width: "18%", align: "start" },
-		{ key: "amountLabel", label: "Сумма", width: "13%", align: "end", sortKey: "amount" },
+		{ key: "number", get label() { return t('payments.columns.number'); }, width: "12%", align: "start", strong: true },
+		{ key: "dateTime", get label() { return t('payments.columns.dateTime'); }, width: "19%", align: "start", sortKey: "timestamp" },
+		{ key: "status", get label() { return t('payments.columns.status'); }, width: "13%", align: "start" },
+		{ key: "category", get label() { return t('payments.columns.category'); }, width: "13%", align: "start" },
+		{ key: "guest", get label() { return t('payments.columns.guest'); }, width: "12%", align: "start", strong: true },
+		{ key: "paymentMethod", get label() { return t('payments.columns.method'); }, width: "18%", align: "start" },
+		{ key: "amountLabel", get label() { return t('payments.columns.amount'); }, width: "13%", align: "end", sortKey: "amount" },
 	];
 
 	const cardMethod = {
-		label: "Карта",
+		get label() { return t('payments.methods.card'); },
 		tone: "blue",
 		icon: "credit-card",
 	};
 	const cashMethod = {
-		label: "Наличные",
+		get label() { return t('payments.methods.cash'); },
 		tone: "primary",
 		icon: "money",
 	};
@@ -109,56 +113,55 @@ meta:
 	const receiptTemplates = [
 		[
 			{ name: "Lit Energy Citrus Punch", quantity: 1, price: 180 },
-			{ name: "Ротти с курицей и грибами", quantity: 1, price: 270 },
+			{ nameKey: 'payments.demoProducts.chickenMushroomRoti', quantity: 1, price: 270 },
 		],
 		[
 			{ name: "Monster Rio Punch", quantity: 1, price: 125 },
-			{ name: "Буткемп 3 часа", quantity: 1, price: 540 },
+			{ nameKey: 'payments.demoProducts.bootcampPass', quantity: 1, price: 540 },
 		],
 		[
 			{ name: "Adrenaline Extra 0,449", quantity: 2, price: 205 },
-			{ name: "Салат Куриный BBQ", quantity: 1, price: 310 },
+			{ nameKey: 'payments.demoProducts.chickenBbqSalad', quantity: 1, price: 310 },
 		],
 	];
+
+	const paymentStatusTones = { received: "primary", refunded: "orange", cancelled: "red" };
+	const paymentStatus = code => ({ code, tone: paymentStatusTones[code], get label() { return t("payments.status." + code); } });
 
 	const exactPayments = [
 		{
 			id: 1,
 			number: "34341231",
-			dateTime: "24.08.2026 11:37",
+			get dateTime() { return d(this.timestamp, "paymentListDateTime"); },
 			timestamp: Date.UTC(2026, 7, 24, 11, 37),
-			status: { label: "Получен", tone: "primary" },
-			category: "Товары",
+			status: paymentStatus("received"),
+			get category() { return t("payments.categories.goods"); },
 			guest: "mufin",
-			paymentMethod: { ...cardMethod },
+			paymentMethod: cardMethod,
 			amount: 120,
-			amountLabel: "120 ₽",
-			detailsDate: "24 августа 2026 18:38",
+			get amountLabel() { return n(this.amount, "rubles"); },
+			detailsTimestamp: Date.UTC(2026, 7, 24, 18, 38),
 			positions: receiptTemplates[0].map((position) => ({ ...position })),
 			total: 450,
 		},
 		{
 			id: 2,
 			number: "34341232",
-			dateTime: "24.08.2026 11:37",
+			get dateTime() { return d(this.timestamp, "paymentListDateTime"); },
 			timestamp: Date.UTC(2026, 7, 24, 11, 37),
-			status: { label: "Получен", tone: "primary" },
-			category: "Товары",
+			status: paymentStatus("received"),
+			get category() { return t("payments.categories.goods"); },
 			guest: "mufin",
-			paymentMethod: { ...cardMethod },
+			paymentMethod: cardMethod,
 			amount: 120,
-			amountLabel: "120 ₽",
-			detailsDate: "24 августа 2026 11:37",
+			get amountLabel() { return n(this.amount, "rubles"); },
 			positions: [{ name: "Lit Energy Citrus Punch", quantity: 1, price: 120 }],
 			total: 120,
 		},
 	];
 
-	const guests = ["mufin", "alexeytopor", "SEVA2001", "PAPPY", "Гость"];
-	const categories = ["Товары", "Тарифы", "Услуги"];
-
-	const formatMoney = (value) => `${new Intl.NumberFormat("ru-RU").format(value)} ₽`;
-	const padNumber = (value) => String(value).padStart(2, "0");
+	const guests = ["mufin", "alexeytopor", "SEVA2001", "PAPPY", null];
+	const categories = ["goods", "tariffs", "services"];
 
 	const createMockPayment = (index) => {
 		const receipt = receiptTemplates[index % receiptTemplates.length].map((position) => ({ ...position }));
@@ -172,19 +175,18 @@ meta:
 		return {
 			id: index + 1,
 			number: String(34341231 + index),
-			dateTime: `${padNumber(day)}.08.2026 ${padNumber(hour)}:${padNumber(minute)}`,
+			get dateTime() { return d(this.timestamp, "paymentListDateTime"); },
 			timestamp: Date.UTC(2026, 7, day, hour, minute),
 			status: isCancelled
-				? { label: "Отменён", tone: "red" }
+				? paymentStatus("cancelled")
 				: isRefunded
-					? { label: "Возвращён", tone: "orange" }
-					: { label: "Получен", tone: "primary" },
-			category: categories[index % categories.length],
-			guest: guests[index % guests.length],
-			paymentMethod: { ...(index % 3 === 0 ? cashMethod : cardMethod) },
+					? paymentStatus("refunded")
+					: paymentStatus("received"),
+			get category() { return t("payments.categories." + categories[index % categories.length]); },
+			get guest() { return guests[index % guests.length] ?? t("payments.columns.guest"); },
+			paymentMethod: index % 3 === 0 ? cashMethod : cardMethod,
 			amount: total,
-			amountLabel: formatMoney(total),
-			detailsDate: `${day} августа 2026 ${padNumber(hour)}:${padNumber(minute)}`,
+			get amountLabel() { return n(this.amount, "rubles"); },
 			positions: receipt,
 			total,
 		};
@@ -229,7 +231,7 @@ meta:
 		const payment = payments.find((item) => item.number === selected.number);
 		if (!payment) return;
 
-		payment.status = { label: "Отменён", tone: "red" };
+		payment.status = paymentStatus("cancelled");
 		selectedPayments = [payment];
 	};
 

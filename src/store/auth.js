@@ -2,14 +2,14 @@ import { computed, ref } from "vue";
 import { useMutation } from "@pinia/colada";
 import {
 	postAuthConfirmPhoneMutation,
-	postAuthLoginMutation,
-	postAuthLogoutMutation,
 	postAuthRegisterMutation,
 	postAuthResendPhoneCodeMutation,
 } from "@/client/@pinia/colada.gen";
-import { getAuthMe, postAuthLogout } from "@/client/sdk.gen";
+import { getAuthMe, postAuthLogin, postAuthLogout } from "@/client/sdk.gen";
+import { authTokenKey, centralUnavailable } from "@/api/centralAuth";
+import { adminApi } from "@/api/offlineAdmin";
+import { devicesApi } from "@/api/devices";
 
-const authTokenKey = "auth-token";
 const authUserKey = "auth-user";
 const pendingPhoneKey = "pending-phone";
 
@@ -58,29 +58,43 @@ export const useAuthStore = defineStore("auth", () => {
 	const pendingPhone = ref(localStorage.getItem(pendingPhoneKey) || "");
 	const pendingDevConfirmationCode = ref("");
 	const initialized = ref(false);
+	const offline = ref(false);
 
-	const isAuthenticated = computed(() => Boolean(token.value && user.value));
+	const isAuthenticated = computed(() => Boolean(initialized.value && (token.value || offline.value) && user.value));
+	let bootstrapRequest;
+	let restorePending = false;
 
-	const loginMutation = useMutation(postAuthLoginMutation());
 	const registerMutation = useMutation(postAuthRegisterMutation());
 	const confirmPhoneMutation = useMutation(postAuthConfirmPhoneMutation());
 	const resendPhoneCodeMutation = useMutation(postAuthResendPhoneCodeMutation());
-	const logoutMutation = useMutation(postAuthLogoutMutation());
 
 	function setSession(tokenValue, userValue) {
+		restorePending = false;
+		if (tokenValue !== token.value || userValue?.id !== user.value?.id) adminApi.clear();
 		token.value = tokenValue;
 		user.value = userValue;
+		offline.value = false;
 
 		localStorage.setItem(authTokenKey, tokenValue);
 		localStorage.setItem(authUserKey, JSON.stringify(userValue));
+		initialized.value = true;
+		if (adminApi.configured && !adminApi.location()) {
+			void devicesApi.connections().then(clients => {
+				if (token.value === tokenValue && user.value?.id === userValue?.id && Array.isArray(clients)) return adminApi.prepare("", clients);
+			}).catch(() => {});
+		}
 	}
 
 	function clearSession() {
+		restorePending = false;
+		adminApi.clear();
 		token.value = null;
 		user.value = null;
+		offline.value = false;
 
 		localStorage.removeItem(authTokenKey);
 		localStorage.removeItem(authUserKey);
+		initialized.value = true;
 	}
 
 	function setPendingConfirmation(phone, devConfirmationCode = "") {
@@ -101,33 +115,44 @@ export const useAuthStore = defineStore("auth", () => {
 		localStorage.removeItem(pendingPhoneKey);
 	}
 
-	async function bootstrap() {
-		if (initialized.value) {
+	function bootstrap() {
+		if (offline.value && !adminApi.offlineUser()) clearSession();
+		if (initialized.value && !restorePending) {
 			return;
 		}
-
-		initialized.value = true;
 
 		if (!token.value) {
+			const localUser = adminApi.offlineUser();
+			if (localUser) setOfflineSession(localUser);
+			else clearSession();
 			return;
 		}
 
-		if (user.value) {
-			return;
-		}
+		bootstrapRequest ??= restoreSession(token.value).finally(() => { bootstrapRequest = undefined; });
+		return bootstrapRequest;
+	}
 
-		try {
-			const response = await getAuthMe({
-				headers: {
-					Authorization: `Bearer ${token.value}`,
-				},
-			});
-
-			user.value = response.data;
-			localStorage.setItem(authUserKey, JSON.stringify(user.value));
-		} catch {
+	async function restoreSession(savedToken) {
+		const { data, response } = await getAuthMe({ throwOnError: false, signal: AbortSignal.timeout(5000) });
+		if (token.value !== savedToken) return;
+		if (response?.ok && data) {
+			setSession(savedToken, data);
+		} else if (response?.status === 401) {
 			clearSession();
+		} else if (centralUnavailable(response) && user.value?.id) {
+			initialized.value = true;
+			restorePending = true;
 		}
+	}
+
+	function setOfflineSession(localUser) {
+		restorePending = false;
+		localStorage.removeItem(authTokenKey);
+		localStorage.removeItem(authUserKey);
+		token.value = null;
+		user.value = localUser;
+		offline.value = true;
+		initialized.value = true;
 	}
 
 	async function register(payload) {
@@ -146,9 +171,21 @@ export const useAuthStore = defineStore("auth", () => {
 	}
 
 	async function login(payload) {
-		const response = await loginMutation.mutateAsync({
-			body: payload,
-		});
+		const result = await postAuthLogin({ body: payload, throwOnError: false, signal: AbortSignal.timeout(4000) });
+		if (adminApi.configured && centralUnavailable(result.response)) {
+			try {
+				const localUser = await adminApi.login(payload);
+				setOfflineSession(localUser);
+				clearPendingConfirmation();
+				return { isAuthenticated: true, user: localUser };
+			} catch (error) {
+				throw new Error(error.message === "Auth.InvalidCredentials"
+					? "auth.errors.offlineCredentials"
+					: "auth.errors.offlineLogin");
+			}
+		}
+		if (!result.response?.ok || !result.data) throw new Error(result.error?.message || "auth.errors.login");
+		const response = result.data;
 
 		if (response.requiresPhoneConfirmation) {
 			setPendingConfirmation(response.phone, response.devConfirmationCode);
@@ -181,7 +218,7 @@ export const useAuthStore = defineStore("auth", () => {
 
 	async function resendPhoneCode() {
 		if (!pendingPhone.value) {
-			throw new Error("Не найден номер телефона для подтверждения");
+			throw new Error("auth.errors.missingPhone");
 		}
 
 		const response = await resendPhoneCodeMutation.mutateAsync({
@@ -197,21 +234,10 @@ export const useAuthStore = defineStore("auth", () => {
 
 	async function logout() {
 		try {
+			const adminLogout = adminApi.logout();
 			if (token.value) {
-				await logoutMutation.mutateAsync({
-					headers: {
-						Authorization: `Bearer ${token.value}`,
-					},
-				});
-			}
-		} catch {
-			if (token.value) {
-				await postAuthLogout({
-					headers: {
-						Authorization: `Bearer ${token.value}`,
-					},
-				});
-			}
+				await Promise.all([adminLogout, postAuthLogout({ throwOnError: false, signal: AbortSignal.timeout(5000) })]);
+			} else await adminLogout;
 		} finally {
 			clearSession();
 			clearPendingConfirmation();
@@ -224,6 +250,7 @@ export const useAuthStore = defineStore("auth", () => {
 		pendingPhone,
 		pendingDevConfirmationCode,
 		initialized,
+		offline,
 		isAuthenticated,
 		setSession,
 		clearSession,

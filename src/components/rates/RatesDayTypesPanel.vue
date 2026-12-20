@@ -1,6 +1,6 @@
 <template>
 	<section class="rates-day-types-panel bg-white bg-opacity-2 pa-5 pt-4 mb-2">
-		<h2 class="rates-day-types-panel__title text-white font-weight-medium ma-0">Типы дней</h2>
+		<h2 class="rates-day-types-panel__title text-white font-weight-medium ma-0">{{ t("rates.dayTypes.title") }}</h2>
 
 		<div class="rates-day-types-panel__list d-flex flex-column ga-2 pt-2">
 			<template v-if="loading || !initialized">
@@ -17,7 +17,7 @@
 				v-else-if="error"
 				class="rates-day-types-panel__message d-flex align-center justify-center text-error"
 			>
-				Не удалось загрузить типы дней
+				{{ t("rates.dayTypes.failed") }}
 			</div>
 
 			<template v-else-if="dayTypes.length">
@@ -39,15 +39,17 @@
 				v-else
 				class="rates-day-types-panel__message d-flex align-center justify-center text-white opacity-50"
 			>
-				Типы дней пока не добавлены
+				{{ t("rates.dayTypes.empty") }}
 			</div>
 		</div>
 	</section>
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
 	import { useDayTypesStore } from "@/store/dayTypes";
 
+	const { t } = useI18n();
 	const props = defineProps({
 		year: {
 			type: Number,

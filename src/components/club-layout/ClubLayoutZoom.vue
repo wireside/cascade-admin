@@ -9,7 +9,7 @@
 			variant="text"
 			color="secondary"
 			size="32"
-			title="Уменьшить масштаб"
+			:title="$t('clubMap.zoomOut')"
 			@click="changeZoom(-props.step)"
 		/>
 		<v-sheet
@@ -25,7 +25,7 @@
 			variant="text"
 			color="secondary"
 			size="32"
-			title="Увеличить масштаб"
+			:title="$t('clubMap.zoomIn')"
 			@click="changeZoom(props.step)"
 		/>
 	</v-sheet>

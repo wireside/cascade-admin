@@ -18,7 +18,7 @@
 					variant="text"
 					color="white"
 					size="28"
-					aria-label="Переключить навигацию"
+					:aria-label="t('navigation.toggle')"
 					@click="navOpen = !navOpen"
 				/>
 				<div class="d-flex align-center ga-2 text-no-wrap overflow-hidden">
@@ -29,13 +29,14 @@
 						{{ branchName }}
 					</router-link>
 					<span class="text-muted">/</span>
-					<span class="py-1 text-truncate">{{ route.meta.title }}</span>
+					<span class="py-1 text-truncate">{{ pageTitle }}</span>
 				</div>
 				<v-spacer />
+				<div v-if="showClubContext" ref="clubSelectorTarget" class="default-layout__club-selector" />
 				<s-search-bar
 					ref="headerSearch"
 					v-model="searchQuery"
-					placeholder="Клиент"
+					:placeholder="t('common.searchClient')"
 					class="default-layout__search"
 					height="40"
 					width="320"
@@ -49,26 +50,28 @@
 								variant="text"
 								color="white"
 								size="28"
-								aria-label="Уведомления"
+								:aria-label="t('navigation.notifications')"
 							/>
 						</template>
 						<v-sheet
 							class="pa-5"
 							width="280"
 						>
-							<div class="font-weight-semibold mb-2">Уведомления</div>
-							<div class="text-secondary">Новых уведомлений нет</div>
+							<div class="font-weight-semibold mb-2">{{ t("navigation.notifications") }}</div>
+							<div class="text-secondary">{{ t("navigation.noNotifications") }}</div>
 						</v-sheet>
 					</v-menu>
 					<v-menu location="bottom end">
 						<template #activator="{ props }">
-							<v-btn v-bind="props" icon="gear" variant="text" color="white" size="28" aria-label="Настройки" />
+							<v-btn v-bind="props" icon="gear" variant="text" color="white" size="28" :aria-label="t('navigation.settings')" />
 						</template>
 						<v-list class="pa-2">
-							<v-list-item title="Тёмная тема" prepend-icon="check" />
+							<v-list-item :title="t('navigation.darkTheme')" prepend-icon="check" />
 						</v-list>
 					</v-menu>
-					<profile-menu />
+					<connection-status v-slot="{ label, tone }" :monitor="!showClubContext">
+						<profile-menu :connection-label="label" :connection-tone="tone" />
+					</connection-status>
 				</div>
 			</header>
 			<div
@@ -84,10 +87,19 @@
 </template>
 
 <script setup>
+	import { provide, useTemplateRef } from "vue";
+	import { useI18n } from "vue-i18n";
+	import ConnectionStatus from "@/components/navigation/ConnectionStatus.vue";
+	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 	import { useDisplay } from "vuetify";
 
 	const { lgAndUp } = useDisplay();
 	const route = useRoute();
+	const showClubContext = $computed(() => ["/devices", "/club-map"].includes(route.path));
+	const { t } = useI18n();
+	provide("clubSelectorTarget", useTemplateRef("clubSelectorTarget"));
+	const deviceCatalog = useDeviceCatalogStore();
+	provide("centralMode", () => deviceCatalog.mode);
 
 	let navOpen = $ref(lgAndUp.value);
 
@@ -100,7 +112,9 @@
 		}
 	});
 	const isCompact = $computed(() => !lgAndUp.value);
-	const branchName = $computed(() => route.meta.parentTitle || "Дашборд");
+	const pageTitle = $computed(() => route.meta.titleKey ? t(route.meta.titleKey)
+		: ({ "/": t("navigation.dashboard"), "/devices": t("navigation.devices"), "/club-map": t("navigation.clubMap") })[route.path] || route.meta.title);
+	const branchName = $computed(() => route.meta.parentTitleKey ? t(route.meta.parentTitleKey) : route.meta.parentTitle || t("navigation.dashboard"));
 	const parentRoute = $computed(() => route.meta.parentRoute);
 	watch(
 		() => route.path,
@@ -150,6 +164,8 @@
 			line-height: 100%;
 			scrollbar-gutter: stable;
 		}
+		&__club-selector { width: min(220px, 30vw); min-width: 0; }
+		&__club-selector:empty { display: none; }
 		&__search {
 			flex: 0 1 320px !important;
 			min-width: 140px;

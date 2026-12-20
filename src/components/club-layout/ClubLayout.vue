@@ -14,7 +14,7 @@
 				lg="1"
 				class="text-caption text-no-wrap opacity-60 d-inline-flex flex-wrap"
 			>
-				<span>Выбран инструмент:</span>
+				<span>{{ $t('clubMap.selectedTool') }}</span>
 				<span class="text-white">{{ toolLabel }}</span>
 			</v-col>
 
@@ -52,10 +52,13 @@
 					height="44"
 					rounded="md"
 					class="px-5 text-secondary"
+					:disabled="busy"
 					@click="cancelEditing"
 				>
-					Отмена
+					{{ $t('clubMap.cancel') }}
 				</v-btn>
+				<v-btn icon="arrow-clockwise" variant="flat" color="surface" size="44" rounded="md"
+					:title="t('clubMap.reset')" :aria-label="t('clubMap.reset')" :disabled="busy || !canEdit" @click="resetMap" />
 				<v-btn
 					prepend-icon="floppy-disk"
 					variant="tonal"
@@ -63,9 +66,9 @@
 					height="44"
 					rounded="md"
 					class="px-5"
-					@click="saveChanges"
+					:disabled="busy || !canEdit" :loading="busy" @click="saveChanges"
 				>
-					Сохранить
+					{{ $t('clubMap.save') }}
 				</v-btn>
 			</v-col>
 		</v-row>
@@ -78,7 +81,7 @@
 				rounded="md"
 				variant="flat"
 				size="40"
-				title="Информация о плане помещения"
+				:title="$t('clubMap.info')"
 				class="bg-white bg-opacity-5 text-white"
 			>
 				<v-icon
@@ -91,8 +94,9 @@
 				rounded="md"
 				variant="flat"
 				size="40"
-				title="Редактировать карту клуба"
+				:title="$t('clubMap.edit')"
 				class="bg-white bg-opacity-5 text-white"
+				:disabled="!canEdit"
 				@click="enterEditMode"
 			>
 				<v-icon
@@ -109,7 +113,7 @@
 		>
 			<club-layout-grid
 				class="flex-1-1-0"
-				:grid-size="layoutStore.gridSize"
+				:grid-size="gridSize"
 				:elements="visibleElements"
 				:device-presentations="devicePresentations"
 				:editing="editing"
@@ -138,6 +142,7 @@
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
 	import { GRID_ELEMENT_TYPE, TEXT_DIRECTION, WALL_ROTATIONS } from "@/store/clubLayout.js";
 	import { DEVICE_TYPE, UNGROUPED_COLOR } from "@/store/devices.js";
 
@@ -145,12 +150,19 @@
 		type: Boolean,
 		default: false,
 	});
-	const emit = defineEmits(["device-click", "save", "cancel"]);
-
-	const layoutStore = useClubLayoutStore();
-	const devicesStore = useDevicesStore();
+	const props = defineProps({
+		plan: { type: Object, required: true },
+		groups: { type: Array, required: true },
+		canEdit: Boolean,
+		savePlan: { type: Function, required: true },
+		resetPlan: { type: Function, required: true },
+	});
+	const emit = defineEmits(["device-click"]);
+	const { t } = useI18n();
 
 	let draftElements = $ref([]);
+	let draftGridSize = $ref(null);
+	let busy = $ref(false);
 	let activeTool = $ref({ mode: "select" });
 	let selectedElementIds = $ref([]);
 	let movingElementId = $ref(null);
@@ -161,7 +173,8 @@
 	const createDraftElementId = () =>
 		globalThis.crypto?.randomUUID?.() || `layout-draft-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-	const visibleElements = $computed(() => (editing.value ? draftElements : layoutStore.elements));
+	const gridSize = $computed(() => editing.value ? draftGridSize : props.plan.gridSize);
+	const visibleElements = $computed(() => editing.value ? draftElements : props.plan.elements);
 	const selectedElements = $computed(() => draftElements.filter(({ id }) => selectedElementIds.includes(id)));
 	const selectedElement = $computed(() => (selectedElements.length === 1 ? selectedElements[0] : null));
 	const isDeviceElement = ({ type }) => type === GRID_ELEMENT_TYPE.DEVICE || type === GRID_ELEMENT_TYPE.CONSOLE;
@@ -169,7 +182,7 @@
 		draftElements.filter(isDeviceElement).map(({ deviceId }) => String(deviceId))
 	);
 	const deviceOptions = $computed(() =>
-		devicesStore.bootcamps.flatMap((bootcamp) =>
+		props.groups.flatMap((bootcamp) =>
 			bootcamp.devices.map((device) => ({
 				...device,
 				type: device.type || DEVICE_TYPE.COMPUTER,
@@ -180,28 +193,6 @@
 	const devicePresentations = $computed(() =>
 		Object.fromEntries(deviceOptions.map((device) => [String(device.id), device]))
 	);
-	const initialDeviceElements = $computed(() =>
-		deviceOptions.map((device, index) => ({
-			id: `layout-device-${device.id}`,
-			type: device.type === DEVICE_TYPE.CONSOLE ? GRID_ELEMENT_TYPE.CONSOLE : GRID_ELEMENT_TYPE.DEVICE,
-			deviceId: String(device.id),
-			x: index % layoutStore.gridSize.width,
-			y: Math.floor(index / layoutStore.gridSize.width),
-		}))
-	);
-
-	function initializeEmptyLayout() {
-		if (layoutStore.elements.length || !initialDeviceElements.length) return;
-
-		layoutStore.replaceElements(initialDeviceElements);
-
-		if (editing.value) {
-			resetEditorState();
-		}
-	}
-
-	onBeforeMount(initializeEmptyLayout);
-
 	const movingElement = $computed(() => draftElements.find(({ id }) => id === movingElementId));
 	const buildInteractiveElement = (cell) => {
 		if (!cell) return null;
@@ -235,29 +226,29 @@
 	const interactionActive = $computed(() => editing.value && (activeTool.mode === "place" || Boolean(movingElement)));
 
 	const toolLabel = $computed(() => {
-		if (!editing.value) return `${layoutStore.gridSize.width} × ${layoutStore.gridSize.height}`;
-		if (movingElement) return "Перемещение";
+		if (!editing.value) return `${gridSize.width} × ${gridSize.height}`;
+		if (movingElement) return t("clubMap.moving");
 		if (activeTool.mode === "select") {
-			return selectedElementIds.length ? `Выбрано: ${selectedElementIds.length}` : "Выбор";
+			return selectedElementIds.length ? t("clubMap.selectedCount", { count: selectedElementIds.length }) : t("clubMap.selection");
 		}
 
-		return (
+		return t(
 			{
-				[GRID_ELEMENT_TYPE.WALL]: "Стена",
-				[GRID_ELEMENT_TYPE.TEXT]: "Текст",
-				[GRID_ELEMENT_TYPE.DEVICE]: "Компьютер",
-				[GRID_ELEMENT_TYPE.CONSOLE]: "Консоль",
-				[GRID_ELEMENT_TYPE.VR]: "VR-зона",
-				[GRID_ELEMENT_TYPE.STEERING_WHEEL]: "Гоночный симулятор",
-				[GRID_ELEMENT_TYPE.TARGET]: "Игровая зона",
-				[GRID_ELEMENT_TYPE.BOARD_GAME]: "Настольные игры",
-				[GRID_ELEMENT_TYPE.ROOM_SERVICE]: "Зона обслуживания",
-				[GRID_ELEMENT_TYPE.TOILET]: "Туалет",
-				[GRID_ELEMENT_TYPE.COAT_RACK]: "Вешалка",
-				[GRID_ELEMENT_TYPE.SOFA]: "Диван",
-				[GRID_ELEMENT_TYPE.COFFEE]: "Кофейная зона",
-				[GRID_ELEMENT_TYPE.FOOD]: "Кухонная зона",
-			}[activeTool.element?.type] || "Размещение"
+				[GRID_ELEMENT_TYPE.WALL]: "clubMap.elements.wall",
+				[GRID_ELEMENT_TYPE.TEXT]: "clubMap.elements.text",
+				[GRID_ELEMENT_TYPE.DEVICE]: "clubMap.elements.computer",
+				[GRID_ELEMENT_TYPE.CONSOLE]: "clubMap.elements.console",
+				[GRID_ELEMENT_TYPE.VR]: "clubMap.elements.vr",
+				[GRID_ELEMENT_TYPE.STEERING_WHEEL]: "clubMap.elements.simulator",
+				[GRID_ELEMENT_TYPE.TARGET]: "clubMap.elements.gameArea",
+				[GRID_ELEMENT_TYPE.BOARD_GAME]: "clubMap.elements.boardGames",
+				[GRID_ELEMENT_TYPE.ROOM_SERVICE]: "clubMap.elements.service",
+				[GRID_ELEMENT_TYPE.TOILET]: "clubMap.elements.restroom",
+				[GRID_ELEMENT_TYPE.COAT_RACK]: "clubMap.elements.coatRack",
+				[GRID_ELEMENT_TYPE.SOFA]: "clubMap.elements.sofa",
+				[GRID_ELEMENT_TYPE.COFFEE]: "clubMap.elements.coffee",
+				[GRID_ELEMENT_TYPE.FOOD]: "clubMap.elements.kitchen",
+			}[activeTool.element?.type] || "clubMap.placement"
 		);
 	});
 
@@ -268,7 +259,7 @@
 	function canPlaceDraftElement(element) {
 		const cells = getElementCells(element);
 		const isInsideGrid = cells.every(
-			({ x, y }) => x >= 0 && x < layoutStore.gridSize.width && y >= 0 && y < layoutStore.gridSize.height
+			({ x, y }) => x >= 0 && x < gridSize.width && y >= 0 && y < gridSize.height
 		);
 
 		if (!isInsideGrid) return false;
@@ -290,14 +281,15 @@
 	function canMoveDraftElement(element) {
 		return (
 			element.x >= 0 &&
-			element.x < layoutStore.gridSize.width &&
+			element.x < gridSize.width &&
 			element.y >= 0 &&
-			element.y < layoutStore.gridSize.height
+			element.y < gridSize.height
 		);
 	}
 
-	function resetEditorState() {
-		draftElements = cloneElements(layoutStore.elements);
+	function resetEditorState(plan = props.plan) {
+		draftElements = cloneElements(plan.elements);
+		draftGridSize = { ...plan.gridSize };
 		activeTool = { mode: "select" };
 		selectedElementIds = [];
 		movingElementId = null;
@@ -312,14 +304,23 @@
 	function cancelEditing() {
 		resetEditorState();
 		editing.value = false;
-		emit("cancel");
 	}
 
-	function saveChanges() {
-		layoutStore.replaceElements(cloneElements(draftElements));
-		resetEditorState();
-		editing.value = false;
-		emit("save", cloneElements(layoutStore.elements));
+	async function resetMap() {
+		if (busy || !props.canEdit) return;
+		busy = true;
+		try {
+			const plan = await props.resetPlan({ gridSize, elements: draftElements });
+			if (plan && editing.value) resetEditorState(plan);
+		} finally { busy = false; }
+	}
+
+	async function saveChanges() {
+		if (busy || !props.canEdit) return;
+		busy = true;
+		try {
+			if (await props.savePlan({ gridSize: { ...gridSize }, elements: cloneElements(draftElements) })) editing.value = false;
+		} finally { busy = false; }
 	}
 
 	function selectTool(tool) {

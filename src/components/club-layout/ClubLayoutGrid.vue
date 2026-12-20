@@ -20,7 +20,7 @@
 					type="button"
 					:tabindex="editing ? 0 : -1"
 					:aria-disabled="!editing"
-					:aria-label="`Ячейка ${cell.x + 1}, ${cell.y + 1}`"
+					:aria-label="$t('clubMap.cell', { x: cell.x + 1, y: cell.y + 1 })"
 					:style="cellStyle(cell)"
 					:class="cellClasses(cell)"
 					:data-club-layout-cell="cell.key"
@@ -64,7 +64,7 @@
 						<span
 							class="club-layout-grid__device-id position-absolute top-0 left-0 font-weight-medium"
 						>
-							{{ element.deviceId }}
+							{{ devicePresentation(element).name }}
 						</span>
 						<v-icon
 							v-if="editing"
@@ -130,9 +130,12 @@
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
 	import { GRID_ELEMENT_TYPE, TEXT_ALIGNMENT, TEXT_DIRECTION } from "@/store/clubLayout.js";
+	import { deviceBooking } from "@/utils/device";
 	import { UNGROUPED_COLOR } from "@/store/devices.js";
 
+	const { t } = useI18n();
 	const props = defineProps({
 		gridSize: {
 			type: Object,
@@ -274,17 +277,17 @@
 
 	const devicePresentation = (element) =>
 		props.devicePresentations[element.deviceId] || {
-			name: `Устройство ${element.deviceId}`,
+			name: t("clubMap.deviceFallback", { id: element.deviceId }),
 			tone: UNGROUPED_COLOR,
 		};
 	const deviceBookingTime = (element) => devicePresentation(element).nextBookingTime || "";
-	const deviceHasBooking = (element) => devicePresentation(element).booking?.label === "Есть бронь";
+	const deviceHasBooking = (element) => Boolean(deviceBooking(devicePresentation(element)));
 	const deviceContainerStyle = (element) => ({
 		"--club-device-color": `var(--v-theme-${devicePresentation(element).tone})`,
 	});
 
 	const elementTitle = (element) => {
-		if (props.editing) return "Нажмите для выбора, зажмите для перемещения, Shift + клик — добавить к выбору";
+		if (props.editing) return t("clubMap.editHint");
 		if (isDeviceElement(element)) return devicePresentation(element).name;
 		return "";
 	};

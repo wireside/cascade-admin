@@ -12,7 +12,7 @@
 					size="16"
 					class="mr-2"
 				/>
-				<span>Приложения</span>
+				<span>{{ $t('navigation.applications') }}</span>
 				<s-badge
 					:label="totalApps || 0"
 					tone="primary"
@@ -35,7 +35,7 @@
 						class="mr-1"
 						size="16"
 					/>
-					<span>{{ expanded ? "Свернуть все группы" : "Развернуть все группы" }}</span>
+					<span>{{ $t(expanded ? 'software.catalog.collapseAll' : 'software.catalog.expandAll') }}</span>
 				</div>
 			</v-btn>
 		</div>
@@ -47,29 +47,31 @@
 				height="44"
 				rounded="md"
 				class="px-4 text-white"
+				@click="emit('create-group')"
 			>
 				<v-icon
 					icon="plus"
 					size="16"
 					class="mr-1"
 				/>
-				Создать группу
+				{{ $t('software.gameGroups.create') }}
 			</v-btn>
 
 			<v-btn
-				v-if="selectedApps.length"
+				v-if="selectedApps.some(app => !app.draft)"
 				variant="flat"
 				color="primary"
 				height="44"
 				rounded="md"
 				class="px-4 text-on-primary"
+				@click="emit('move-apps')"
 			>
 				<v-icon
 					icon="plus"
 					size="16"
 					class="mr-1"
 				/>
-				Добавить в группу
+				{{ $t('software.gameGroups.move') }}
 				<v-icon
 					icon="down"
 					size="16"
@@ -90,7 +92,7 @@
 					size="16"
 					class="mr-1"
 				/>
-				<span>Добавить приложение</span>
+				<span>{{ $t('software.catalog.addApplication') }}</span>
 			</v-btn>
 		</div>
 	</div>
@@ -98,7 +100,7 @@
 
 <script setup>
 	const expanded = defineModel("expanded", { type: Boolean, default: true });
-	const emit = defineEmits(["create-app"]);
+	const emit = defineEmits(["create-app", "create-group", "move-apps"]);
 
 	const props = defineProps({
 		groups: {
@@ -110,5 +112,5 @@
 		},
 	});
 
-	const totalApps = $computed(() => props.groups?.reduce((acc, curr) => acc + curr?.apps?.length, 0));
+	const totalApps = $computed(() => new Set(props.groups?.flatMap(group => group.apps.map(app => app.id))).size);
 </script>

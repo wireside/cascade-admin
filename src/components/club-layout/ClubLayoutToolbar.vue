@@ -12,7 +12,7 @@
 				:variant="isModeActive('select') ? 'tonal' : 'text'"
 				:color="isModeActive('select') ? 'primary' : 'secondary'"
 				size="32"
-				title="Выбор элемента"
+				:title="$t('clubMap.selectTool')"
 				@click="selectMode('select')"
 			>
 				<v-icon
@@ -34,7 +34,7 @@
 						:variant="isElementTypeActive(GRID_ELEMENT_TYPE.TEXT) ? 'tonal' : 'text'"
 						:color="isElementTypeActive(GRID_ELEMENT_TYPE.TEXT) ? 'primary' : 'secondary'"
 						size="32"
-						title="Добавить текст"
+						:title="$t('clubMap.addText')"
 					>
 						<v-icon
 							icon="text-t"
@@ -48,20 +48,20 @@
 					rounded="lg"
 					class="pa-4 bg-surface border text-white"
 				>
-					<div class="font-weight-medium mb-3">Новый текст</div>
+					<div class="font-weight-medium mb-3">{{ $t('clubMap.newText') }}</div>
 					<v-text-field
 						v-model="textDraft.text"
-						label="Текст"
-						placeholder="Например, RECEPTION"
+						:label="$t('clubMap.text')"
+						:placeholder="$t('clubMap.textPlaceholder')"
 						class="mb-3"
 					/>
 
-					<div class="text-caption opacity-60 mb-2">Цвет</div>
+					<div class="text-caption opacity-60 mb-2">{{ $t('clubMap.color') }}</div>
 					<div class="d-flex ga-2 mb-4">
 						<v-btn
 							v-for="color in textColors"
 							:key="color.value"
-							:aria-label="color.label"
+							:aria-label="$t(color.label)"
 							:color="color.preview"
 							icon
 							size="28"
@@ -81,10 +81,10 @@
 						variant="solo"
 						class="mb-3 text-white"
 					>
-						<template v-slot:label><span class="text-white">Размер</span></template>
+						<template v-slot:label><span class="text-white">{{ $t('clubMap.size') }}</span></template>
 					</v-select>
 
-					<div class="text-caption opacity-60 mb-2">Направление</div>
+					<div class="text-caption opacity-60 mb-2">{{ $t('clubMap.direction') }}</div>
 					<v-btn-toggle
 						v-model="textDraft.direction"
 						mandatory
@@ -98,7 +98,7 @@
 							:value="direction.value"
 							:icon="direction.icon"
 							size="46"
-							:title="direction.label"
+							:title="$t(direction.label)"
 						/>
 					</v-btn-toggle>
 
@@ -108,7 +108,7 @@
 						block
 						@click="selectText"
 					>
-						Выбрать инструмент
+						{{ $t('clubMap.chooseTool') }}
 					</v-btn>
 				</v-sheet>
 			</v-menu>
@@ -127,7 +127,7 @@
 				:variant="isWallKindActive(wall.kind) ? 'tonal' : 'text'"
 				:color="isWallKindActive(wall.kind) ? 'primary' : 'secondary'"
 				size="32"
-				:title="wall.label"
+				:title="$t(wall.label)"
 				@click="selectWall(wall.kind)"
 			>
 				<v-sheet
@@ -149,7 +149,7 @@
 				variant="text"
 				color="secondary"
 				size="32"
-				title="Повернуть стену"
+				:title="$t('clubMap.rotateWall')"
 				@click="rotateWall"
 			>
 				<v-icon
@@ -178,7 +178,7 @@
 						:variant="isElementTypeActive(deviceTool.elementType) ? 'tonal' : 'text'"
 						:color="isElementTypeActive(deviceTool.elementType) ? 'primary' : 'secondary'"
 						size="32"
-						:title="deviceTool.label"
+						:title="$t(deviceTool.label)"
 					>
 						<v-icon
 							:icon="deviceTool.icon"
@@ -192,7 +192,7 @@
 					max-height="360"
 					class="bg-surface border rounded-lg pa-2"
 				>
-					<v-list-subheader>{{ deviceTool.listTitle }}</v-list-subheader>
+					<v-list-subheader>{{ $t(deviceTool.listTitle) }}</v-list-subheader>
 					<v-list-item
 						v-for="device in availableDevicesFor(deviceTool.deviceType)"
 						:key="device.id"
@@ -210,7 +210,7 @@
 					</v-list-item>
 					<v-list-item
 						v-if="!availableDevicesFor(deviceTool.deviceType).length"
-						title="Все устройства уже размещены"
+						:title="$t('clubMap.allPlaced')"
 						disabled
 					/>
 				</v-list>
@@ -223,7 +223,7 @@
 				:variant="isElementTypeActive(tool.type) ? 'tonal' : 'text'"
 				:color="isElementTypeActive(tool.type) ? 'primary' : 'secondary'"
 				size="32"
-				:title="tool.label"
+				:title="$t(tool.label)"
 				@click="selectSimpleElement(tool.type)"
 			>
 				<v-icon
@@ -246,7 +246,7 @@
 				:variant="isElementTypeActive(tool.type) ? 'tonal' : 'text'"
 				:color="isElementTypeActive(tool.type) ? 'primary' : 'secondary'"
 				size="32"
-				:title="tool.label"
+				:title="$t(tool.label)"
 				@click="selectSimpleElement(tool.type)"
 			>
 				<span
@@ -276,7 +276,7 @@
 					variant="text"
 					color="primary"
 					size="32"
-					title="Повернуть выбранный текст"
+					:title="$t('clubMap.rotateText')"
 					@click="emit('rotate-selected')"
 				>
 					<v-icon
@@ -302,7 +302,7 @@
 						:value="alignment.value"
 						:icon="textAlignmentIcon(alignment.value)"
 						size="32"
-						:title="alignment.label"
+						:title="$t(alignment.label)"
 					/>
 				</v-btn-toggle>
 
@@ -311,7 +311,7 @@
 					variant="text"
 					color="red"
 					size="32"
-					:title="selectedCount > 1 ? `Удалить выбранные элементы (${selectedCount})` : 'Удалить выбранный элемент'"
+					:title="selectedCount > 1 ? $t('clubMap.removeSelected', { count: selectedCount }) : $t('clubMap.removeItem')"
 					@click="emit('delete-selected')"
 				>
 					<v-icon
@@ -348,60 +348,60 @@
 	});
 
 	const wallTools = [
-		{ kind: WALL_KIND.STRAIGHT, label: "Прямая стена" },
-		{ kind: WALL_KIND.CORNER, label: "Угловая стена" },
-		{ kind: WALL_KIND.T_JUNCTION, label: "Т-образная стена" },
-		{ kind: WALL_KIND.CROSS, label: "Перекрёсток стен" },
+		{ kind: WALL_KIND.STRAIGHT, label: "clubMap.wall.straight" },
+		{ kind: WALL_KIND.CORNER, label: "clubMap.wall.corner" },
+		{ kind: WALL_KIND.T_JUNCTION, label: "clubMap.wall.junction" },
+		{ kind: WALL_KIND.CROSS, label: "clubMap.wall.cross" },
 	];
 	const deviceTools = [
 		{
 			deviceType: DEVICE_TYPE.COMPUTER,
 			elementType: GRID_ELEMENT_TYPE.DEVICE,
 			icon: "sidebar",
-			label: "Разместить компьютер",
-			listTitle: "Свободные компьютеры",
+			label: "clubMap.placeComputer",
+			listTitle: "clubMap.freeComputers",
 		},
 		{
 			deviceType: DEVICE_TYPE.CONSOLE,
 			elementType: GRID_ELEMENT_TYPE.CONSOLE,
 			icon: "game-controller",
-			label: "Разместить консоль",
-			listTitle: "Свободные консоли",
+			label: "clubMap.placeConsole",
+			listTitle: "clubMap.freeConsoles",
 		},
 	];
 	const gamingTools = [
-		{ type: GRID_ELEMENT_TYPE.VR, icon: "virtual-reality", label: "Добавить VR-зону" },
-		{ type: GRID_ELEMENT_TYPE.STEERING_WHEEL, icon: "steering-wheel", label: "Добавить гоночный симулятор" },
-		{ type: GRID_ELEMENT_TYPE.TARGET, icon: "target", label: "Добавить игровую зону" },
-		{ type: GRID_ELEMENT_TYPE.BOARD_GAME, icon: "dice-five", label: "Добавить настольные игры" },
+		{ type: GRID_ELEMENT_TYPE.VR, icon: "virtual-reality", label: "clubMap.addVr" },
+		{ type: GRID_ELEMENT_TYPE.STEERING_WHEEL, icon: "steering-wheel", label: "clubMap.addSimulator" },
+		{ type: GRID_ELEMENT_TYPE.TARGET, icon: "target", label: "clubMap.addGameArea" },
+		{ type: GRID_ELEMENT_TYPE.BOARD_GAME, icon: "dice-five", label: "clubMap.addBoardGames" },
 	];
 	const amenityTools = [
-		{ type: GRID_ELEMENT_TYPE.ROOM_SERVICE, icon: "bell-simple-ringing", label: "Добавить зону обслуживания" },
-		{ type: GRID_ELEMENT_TYPE.COAT_RACK, icon: "coat-hanger", label: "Добавить вешалку" },
-		{ type: GRID_ELEMENT_TYPE.TOILET, text: "WC", label: "Добавить туалет" },
-		{ type: GRID_ELEMENT_TYPE.SOFA, icon: "couch", label: "Добавить диван" },
-		{ type: GRID_ELEMENT_TYPE.COFFEE, icon: "coffee", label: "Добавить кофейную зону" },
-		{ type: GRID_ELEMENT_TYPE.FOOD, icon: "fork-knife", label: "Добавить кухонную зону" },
+		{ type: GRID_ELEMENT_TYPE.ROOM_SERVICE, icon: "bell-simple-ringing", label: "clubMap.addService" },
+		{ type: GRID_ELEMENT_TYPE.COAT_RACK, icon: "coat-hanger", label: "clubMap.addCoatRack" },
+		{ type: GRID_ELEMENT_TYPE.TOILET, text: "WC", label: "clubMap.addRestroom" },
+		{ type: GRID_ELEMENT_TYPE.SOFA, icon: "couch", label: "clubMap.addSofa" },
+		{ type: GRID_ELEMENT_TYPE.COFFEE, icon: "coffee", label: "clubMap.addCoffee" },
+		{ type: GRID_ELEMENT_TYPE.FOOD, icon: "fork-knife", label: "clubMap.addKitchen" },
 	];
 	const textColors = [
-		{ value: "white", preview: "white", label: "Белый" },
-		{ value: "wall", preview: "rgba(255, 255, 255, 0.4)", label: "Серый" },
-		{ value: "red", preview: "red", label: "Красный" },
-		{ value: "blue", preview: "blue", label: "Синий" },
-		{ value: "primary", preview: "primary", label: "Основной" },
-		{ value: "purple", preview: "purple", label: "Фиолетовый" },
+		{ value: "white", preview: "white", label: "clubMap.colors.white" },
+		{ value: "wall", preview: "rgba(255, 255, 255, 0.4)", label: "clubMap.colors.gray" },
+		{ value: "red", preview: "red", label: "clubMap.colors.red" },
+		{ value: "blue", preview: "blue", label: "clubMap.colors.blue" },
+		{ value: "primary", preview: "primary", label: "clubMap.colors.primary" },
+		{ value: "purple", preview: "purple", label: "clubMap.colors.purple" },
 	];
 	const textSizes = [12, 14, 16, 18, 20, 24];
 	const textDirections = [
-		{ value: TEXT_DIRECTION.RIGHT, icon: "arrow-right", label: "Слева направо" },
-		{ value: TEXT_DIRECTION.DOWN, icon: "arrow-down", label: "Сверху вниз" },
-		{ value: TEXT_DIRECTION.LEFT, icon: "arrow-left", label: "Справа налево" },
-		{ value: TEXT_DIRECTION.UP, icon: "arrow-up", label: "Снизу вверх" },
+		{ value: TEXT_DIRECTION.RIGHT, icon: "arrow-right", label: "clubMap.directions.right" },
+		{ value: TEXT_DIRECTION.DOWN, icon: "arrow-down", label: "clubMap.directions.down" },
+		{ value: TEXT_DIRECTION.LEFT, icon: "arrow-left", label: "clubMap.directions.left" },
+		{ value: TEXT_DIRECTION.UP, icon: "arrow-up", label: "clubMap.directions.up" },
 	];
 	const textAlignments = [
-		{ value: TEXT_ALIGNMENT.START, label: "Привязать к началу направления" },
-		{ value: TEXT_ALIGNMENT.CENTER, label: "Расположить по центру ячейки" },
-		{ value: TEXT_ALIGNMENT.END, label: "Привязать к концу направления" },
+		{ value: TEXT_ALIGNMENT.START, label: "clubMap.alignment.start" },
+		{ value: TEXT_ALIGNMENT.CENTER, label: "clubMap.alignment.center" },
+		{ value: TEXT_ALIGNMENT.END, label: "clubMap.alignment.end" },
 	];
 
 	const isModeActive = (mode) => props.activeTool.mode === mode;

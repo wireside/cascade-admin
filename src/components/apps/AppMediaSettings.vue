@@ -1,13 +1,15 @@
 <template>
 	<s-editor-section
-		title="Медиа файлы"
+		:title="$t('software.gameEditor.media')"
 		class="app-media-settings text-white"
 	>
 		<div class="rounded-md bg-white bg-opacity-2 pa-4 pt-0 pb-4 mb-2">
-			<div class="app-media-settings__label text-white mb-3">Иконка приложения</div>
+			<div class="app-media-settings__label text-white mb-3">{{ $t('software.appEditor.icon') }}</div>
 
 			<div class="d-flex align-start ga-2">
 				<v-btn
+					type="button"
+					:disabled="disabled"
 					:ripple="false"
 					variant="flat"
 					width="266"
@@ -22,8 +24,8 @@
 							size="20"
 							class="opacity-50 mb-2"
 						/>
-						<span class="opacity-50">Загрузите обложку</span>
-						<span class="opacity-40 mt-1">16:9 • не более 1 МБ</span>
+						<span class="opacity-50">{{ $t('software.media.uploadCover') }}</span>
+						<span class="opacity-40 mt-1">{{ $t('software.media.coverRequirements') }}</span>
 					</span>
 				</v-btn>
 
@@ -51,7 +53,7 @@
 						<div
 							class="app-media-settings__preview-title position-absolute text-white text-center font-weight-bold text-uppercase"
 						>
-							{{ appName || "Новое приложение" }}
+							{{ appName || t("software.appEditor.untitled") }}
 						</div>
 					</article>
 				</div>
@@ -64,15 +66,19 @@
 				hidden
 				@change="selectFile"
 			/>
+			<div v-if="catalog && filePreview" class="text-caption mt-2">
+				{{ t('software.programGroups.iconPreviewOnly') }}
+			</div>
 		</div>
 
 		<div class="rounded-md bg-white bg-opacity-2 pa-4 pt-0 pb-5">
-			<div class="app-media-settings__label text-white mb-3">Или укажите путь к файлу иконки</div>
+			<div class="app-media-settings__label text-white mb-3">{{ t(catalog ? 'software.media.iconUrl' : 'software.appEditor.iconPath') }}</div>
 
 			<v-text-field
-				v-model="iconPath"
+				v-model="iconSource"
+				:disabled="disabled"
 				prepend-inner-icon="folder"
-				placeholder="Укажите путь до файла"
+				:placeholder="catalog ? 'https://…' : t('software.appEditor.pathPlaceholder')"
 				variant="outlined"
 				hide-details
 				class="s-editor-control rounded-md overflow-hidden bg-white bg-opacity-2 text-white"
@@ -82,12 +88,16 @@
 </template>
 
 <script setup>
+	import { computed, onBeforeUnmount, ref, watch } from "vue";
+	import { useI18n } from "vue-i18n";
 	import appPreviewImage from "@/assets/images/apps/app-preview.png";
 
 	const icon = defineModel("icon", { type: String, default: "" });
 	const iconPath = defineModel("iconPath", { type: String, default: "" });
 
 	const props = defineProps({
+		catalog: Boolean,
+		disabled: Boolean,
 		appName: {
 			type: String,
 			default: "",
@@ -98,23 +108,36 @@
 		},
 	});
 
-	let fileInput = $ref(null);
-	let objectUrl = "";
+	const { t } = useI18n();
+	const fileInput = ref(null);
+	const filePreview = ref("");
 
-	const previewImage = $computed(() => icon.value || props.fallbackImage);
+	const previewImage = computed(() => filePreview.value || icon.value || props.fallbackImage);
+	const iconSource = computed({
+		get: () => props.catalog ? icon.value : iconPath.value,
+		set: value => { if (props.catalog) icon.value = value; else iconPath.value = value; },
+	});
 
 	const selectFile = (event) => {
 		const [file] = event.target.files || [];
+		event.target.value = "";
 		if (!file) return;
 
-		if (objectUrl) URL.revokeObjectURL(objectUrl);
-		objectUrl = URL.createObjectURL(file);
-		icon.value = objectUrl;
+		clearFilePreview();
+		filePreview.value = URL.createObjectURL(file);
+		if (!props.catalog) icon.value = filePreview.value;
 	};
 
-	onBeforeUnmount(() => {
-		if (objectUrl) URL.revokeObjectURL(objectUrl);
+	function clearFilePreview() {
+		if (!filePreview.value) return;
+		URL.revokeObjectURL(filePreview.value);
+		filePreview.value = "";
+	}
+
+	watch(icon, () => {
+		if (props.catalog) clearFilePreview();
 	});
+	onBeforeUnmount(clearFilePreview);
 </script>
 
 <style scoped lang="scss">

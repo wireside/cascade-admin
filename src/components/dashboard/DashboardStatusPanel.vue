@@ -1,6 +1,6 @@
 <template>
 	<s-dashboard-panel
-		title="Статус"
+		:title="$t('dashboard.status')"
 		icon="sidebar"
 		width="368"
 	>
@@ -56,7 +56,7 @@
 								size="14"
 							/>
 						</div>
-						<span>{{ item.label }}</span>
+						<span>{{ $t(item.label) }}</span>
 					</div>
 					<div class="">{{ item.value }}</div>
 				</div>
@@ -73,11 +73,11 @@
 <script setup>
 	const testStore = useTestStore();
 	const statusItems = [
-		{ label: "Устройства", value: "28", color: "secondary", icon: "sidebar" },
-		{ label: "Включены", value: "27", color: "green", icon: "power" },
-		{ label: "Активные сеансы", value: "10", color: "blue", icon: "user" },
-		{ label: "Обслуживание", value: "2", color: "orange", icon: "warning" },
-		{ label: "Высокий доступ", value: "0", color: "red", icon: "code" },
-		{ label: "Без оболочки", value: "1", color: "error", icon: "warning" },
+		{ label: "dashboard.devices", value: "28", color: "secondary", icon: "sidebar" },
+		{ label: "dashboard.poweredOn", value: "27", color: "green", icon: "power" },
+		{ label: "dashboard.activeSessions", value: "10", color: "blue", icon: "user" },
+		{ label: "dashboard.maintenance", value: "2", color: "orange", icon: "warning" },
+		{ label: "dashboard.elevatedAccess", value: "0", color: "red", icon: "code" },
+		{ label: "dashboard.noShell", value: "1", color: "error", icon: "warning" },
 	];
 </script>

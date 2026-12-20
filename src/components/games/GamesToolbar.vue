@@ -12,7 +12,7 @@
 					size="16"
 					class="mr-2"
 				/>
-				<span>Игры</span>
+				<span>{{ $t('navigation.games') }}</span>
 				<s-badge
 					:label="totalGames || 0"
 					tone="primary"
@@ -35,26 +35,27 @@
 						class="mr-1"
 						size="16"
 					/>
-					<span>{{ expanded ? "Свернуть все группы" : "Развернуть все группы" }}</span>
+					<span>{{ $t(expanded ? 'software.catalog.collapseAll' : 'software.catalog.expandAll') }}</span>
 				</div>
 			</v-btn>
 		</div>
 
 		<div class="d-flex align-center ga-1 flex-wrap">
 			<v-btn
-				v-if="selectedGames.length"
+				v-if="selectedGames.some(game => !game.draft)"
 				variant="flat"
 				color="primary"
 				height="44"
 				rounded="md"
 				class="px-4 text-on-primary"
+				@click="emit('move-games')"
 			>
 				<v-icon
 					icon="plus"
 					size="16"
 					class="mr-1"
 				/>
-				Добавить в группу
+				{{ $t('software.gameGroups.move') }}
 				<v-icon
 					icon="down"
 					size="16"
@@ -68,13 +69,14 @@
 				height="44"
 				rounded="md"
 				class="px-4 text-white"
+				@click="emit('create-group')"
 			>
 				<v-icon
 					icon="plus"
 					size="16"
 					class="mr-1"
 				/>
-				Создать группу
+				{{ $t('software.gameGroups.create') }}
 			</v-btn>
 
 			<v-btn
@@ -90,7 +92,7 @@
 					size="16"
 					class="mr-1"
 				/>
-				<span>Добавить игру</span>
+				<span>{{ $t('software.gameEditor.add') }}</span>
 			</v-btn>
 		</div>
 	</div>
@@ -98,7 +100,7 @@
 
 <script setup>
 	const expanded = defineModel("expanded", { type: Boolean, default: true });
-	const emit = defineEmits(["create-game"]);
+	const emit = defineEmits(["create-game", "create-group", "move-games"]);
 
 	const props = defineProps({
 		groups: {
@@ -110,5 +112,5 @@
 		},
 	});
 
-	const totalGames = $computed(() => props.groups?.reduce((acc, curr) => acc + curr?.games?.length, 0));
+	const totalGames = $computed(() => new Set(props.groups?.flatMap(group => group.games.map(game => game.id))).size);
 </script>

@@ -1,15 +1,15 @@
 <template>
 	<s-editor-section
-		title="Основные данные"
+		:title="$t('software.gameEditor.basic')"
 		class="app-basic-data text-white"
 	>
 		<div class="app-basic-data__block rounded-md bg-white bg-opacity-2 pa-4 pt-3">
-			<div class="app-basic-data__label text-white mb-3">Название приложения</div>
+			<div class="app-basic-data__label text-white mb-3">{{ $t('software.appEditor.name') }}</div>
 			<v-text-field
 				v-model="name"
 				maxlength="50"
 				prepend-inner-icon="magnifying-glass"
-				placeholder="Название приложения"
+				:placeholder="$t('software.appEditor.name')"
 				variant="outlined"
 				hide-details
 				class="app-basic-data__name app-editor-control rounded-md overflow-hidden bg-white bg-opacity-2 text-white"
@@ -21,12 +21,13 @@
 		</div>
 
 		<div class="app-basic-data__block rounded-md bg-white bg-opacity-2 pa-4 pt-3 mt-2">
-			<div class="app-basic-data__label text-white mb-3">Описание приложения</div>
+			<div class="app-basic-data__label text-white mb-3">{{ $t('software.appEditor.description') }}</div>
 			<div class="app-basic-data__description-wrap position-relative rounded-md bg-white bg-opacity-2">
 				<v-textarea
 					v-model="description"
+					:readonly="catalog"
 					maxlength="1000"
-					placeholder="Введите описание"
+					:placeholder="$t('software.gameEditor.descriptionPlaceholder')"
 					no-resize
 					hide-details
 					class="app-basic-data__description text-white"
@@ -38,24 +39,39 @@
 		</div>
 
 		<div class="app-basic-data__block rounded-md bg-white bg-opacity-2 pa-4 pt-3 mt-2">
-			<div class="app-basic-data__label text-white mb-3">Группа приложений</div>
-			<s-editor-group-select v-model="group" />
+			<div class="app-basic-data__label text-white mb-3">{{ t('software.programGroups.editorLabel') }}</div>
+			<s-editor-group-select v-model="selectedGroups" :items="groupOptions" item-title="name" item-value="id" multiple
+				:disabled="groupsDisabled" :aria-label="t('software.programGroups.editorLabel')" />
 		</div>
 
-		<div class="app-basic-data__error d-flex align-center ga-2 rounded-md bg-red bg-opacity-20 pa-4 mt-2 text-red">
+		<div v-if="showEmptyGroups" class="app-basic-data__error d-flex align-center ga-2 rounded-md bg-red bg-opacity-20 pa-4 mt-2 text-red">
 			<v-icon
 				icon="warning"
 				size="18"
 			/>
-			<span>Вы не создали ни одной группы. Создайте группы, чтобы распределять приложения.</span>
+			<span>{{ $t('software.appEditor.groupsUnavailable') }}</span>
 		</div>
 	</s-editor-section>
 </template>
 
 <script setup>
+	import { computed } from "vue";
+	import { useI18n } from "vue-i18n";
+	import { defaultGameGroup } from "@/helpers/gameGroups";
+
+	const { t } = useI18n();
+	const props = defineProps({ catalog: Boolean, groups: { type: Array, default: () => [] }, groupsDisabled: Boolean, showEmptyGroups: Boolean });
 	const name = defineModel("name", { type: String, default: "" });
 	const description = defineModel("description", { type: String, default: "" });
-	const group = defineModel("group", { type: String, default: "Без группы" });
+	const groupIds = defineModel("groupIds", { type: Array, required: true });
+
+	const groupOptions = computed(() => [{ id: defaultGameGroup, name: t("software.gameGroups.other") }, ...props.groups]);
+	const selectedGroups = computed({
+		get: () => groupIds.value.length ? groupIds.value : [defaultGameGroup],
+		set: ids => {
+			groupIds.value = groupIds.value.length && ids.includes(defaultGameGroup) ? [] : ids.filter(id => id !== defaultGameGroup);
+		},
+	});
 </script>
 
 <style scoped lang="scss">

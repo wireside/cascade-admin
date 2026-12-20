@@ -1,11 +1,13 @@
+import { deviceOperationsI18n as i18n } from "@/plugins/deviceOperationsI18n";
+
 const STATUS = {
-	online: { label: "Включён", tone: "success" },
-	offline: { label: "Выключен", tone: "secondary" },
-	maintenance: { label: "Обслуживание", tone: "warning" },
-	active: { label: "В игре", tone: "success" },
-	paused: { label: "Сеанс на паузе", tone: "warning" },
-	error: { label: "Ошибка", tone: "error" },
-	unknown: { label: "Нет данных", tone: "secondary" },
+	online: { label: "devices.online", tone: "success" },
+	offline: { label: "devices.offline", tone: "secondary" },
+	maintenance: { label: "devices.maintenance", tone: "warning" },
+	active: { label: "devices.active", tone: "success" },
+	paused: { label: "devices.paused", tone: "warning" },
+	error: { label: "devices.error", tone: "error" },
+	unknown: { label: "devices.unknown", tone: "secondary" },
 };
 
 const STATUS_KEYS = new Map([
@@ -36,6 +38,7 @@ export function deviceClientName(device) {
 }
 
 export function hasDeviceSession(device) {
+	if (device?.sessionCompleted) return false;
 	const session = device?.session;
 	if (session != null) return session.status === 0 || session.status === 1 || Boolean(session.id);
 	return deviceText(device?.client) !== "" || ["active", "paused"].includes(statusKey(device?.status));
@@ -48,31 +51,37 @@ export function devicePowerState(device) {
 	return "unknown";
 }
 
-export function deviceStatus(device) {
+function resolveDeviceStatus(device) {
 	const raw = device?.status;
 	const key = statusKey(raw);
 	if (["offline", "maintenance", "error"].includes(key)) return STATUS[key];
 	const power = devicePowerState(device);
 	if (power === "off") return STATUS.offline;
 
+	if (device?.sessionCompleted) return power === "on" ? STATUS.online : STATUS.unknown;
 	const sessionStatus = device?.session?.status;
 	if (sessionStatus === 0) return STATUS.paused;
 	if (sessionStatus === 1) return STATUS.active;
 	if (key) return STATUS[key];
-	if (raw?.tone === "orange") return { ...STATUS.maintenance, label: deviceText(raw) || STATUS.maintenance.label };
+	if (raw?.tone === "orange") return { ...STATUS.maintenance, customLabel: deviceText(raw) };
 	const label = typeof raw === "number" ? "" : deviceText(raw);
 	if (label && label !== "—") {
-		return { label, tone: safeTones.has(raw?.tone) ? raw.tone : "secondary" };
+		return { customLabel: label, tone: safeTones.has(raw?.tone) ? raw.tone : "secondary" };
 	}
 	return power === "on" ? STATUS.online : STATUS.unknown;
 }
 
+export function deviceStatus(device) {
+	const { label, customLabel, tone } = resolveDeviceStatus(device);
+	return { label: customLabel || i18n.global.t(label), tone };
+}
+
 export function deviceStatusTone(device) {
-	return deviceStatus(device).tone;
+	return resolveDeviceStatus(device).tone;
 }
 
 const clockFormat = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-const dateFormat = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" });
+
 
 function toTimestamp(value) {
 	if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(value)) return null;
@@ -95,18 +104,27 @@ export function deviceBooking(device) {
 	const date = toTimestamp(start);
 	if (!time && booking !== true && !booking?.id && (!label || label === "Без брони" || label === "—")) return null;
 	return {
-		label: "Есть бронь",
-		date: date ? dateFormat.format(date) : time ? "Сегодня" : "",
+		label: i18n.global.t("devices.hasBooking"),
+		date: date ? new Intl.DateTimeFormat(i18n.global.locale.value, { day: "2-digit", month: "2-digit", year: "numeric" }).format(date)
+			: time ? i18n.global.t("devices.today") : "",
 		time,
 		end: deviceTime(booking?.endAt ?? booking?.end),
 		client: deviceText(booking?.client),
 	};
 }
 
-const numberFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
+const capacityFormat = () => new Intl.NumberFormat(i18n.global.locale.value, { maximumFractionDigits: 1 });
+
+export function deviceMemoryModules(modules) {
+	const format = capacityFormat();
+	return modules?.map(({ name, bytes }) =>
+		[name, Number.isFinite(bytes) ? i18n.global.t("devices.capacity", { value: format.format(bytes / 1024 ** 3) }) : ""]
+			.filter(Boolean).join(" · ")).filter(Boolean).join("\n");
+}
 
 export function deviceDisks(disks) {
 	if (!Array.isArray(disks)) return [];
+	const format = capacityFormat();
 	return disks.filter((disk) => disk && typeof disk === "object").map((disk) => {
 		const { capacityGb, freeGb } = disk;
 		const hasCapacity = Number.isFinite(capacityGb) && capacityGb > 0;
@@ -114,8 +132,8 @@ export function deviceDisks(disks) {
 		const percent = Number.isFinite(disk.usedPercent) ? disk.usedPercent : hasFree ? (1 - freeGb / capacityGb) * 100 : null;
 		const usedPercent = percent === null ? null : Math.round(Math.max(0, Math.min(100, percent)));
 		return {
-			name: deviceText(disk.name) || "Диск",
-			caption: deviceText(disk.caption) || (hasFree ? `${numberFormat.format(freeGb)} ГБ свободно из ${numberFormat.format(capacityGb)} ГБ` : ""),
+			name: deviceText(disk.name) || i18n.global.t("devices.disk"),
+			caption: deviceText(disk.caption) || (hasFree ? i18n.global.t("devices.freeSpace", { free: format.format(freeGb), total: format.format(capacityGb) }) : ""),
 			usedPercent,
 			tone: usedPercent >= 95 ? "red" : "primary",
 		};

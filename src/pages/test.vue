@@ -12,6 +12,7 @@
 				</div>
 
 				<div class="test-page__hero-actions">
+					<connection-status class="align-self-center" />
 					<v-btn
 						color="white"
 						variant="tonal"
@@ -19,16 +20,17 @@
 						prepend-icon="arrow-clockwise"
 						@click="reloadData"
 					>
-						Обновить
+						{{ $t('diagnostics.refresh') }}
 					</v-btn>
 				</div>
 			</div>
 
+			<v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4">{{ $t(errorMessage) }}</v-alert>
 			<div class="test-page__sections">
 				<section class="test-section">
 					<div class="test-section__header">
 						<div>
-							<div class="test-section__title">Онлайн</div>
+							<div class="test-section__title">{{ $t('diagnostics.online') }}</div>
 						</div>
 					</div>
 
@@ -63,7 +65,7 @@
 								<v-card-text class="machine-card__body">
 									<div class="machine-card__meta">
 										<div class="machine-card__meta-row">
-											<span>Устройство</span>
+											<span>{{ $t('diagnostics.device') }}</span>
 											<strong>{{ machine.clientName }}</strong>
 										</div>
 										<div class="machine-card__meta-row">
@@ -71,18 +73,18 @@
 											<strong class="machine-card__mono">{{ machine.fingerprint }}</strong>
 										</div>
 										<div class="machine-card__meta-row">
-											<span>Локация</span>
+											<span>{{ $t('diagnostics.location') }}</span>
 											<strong>{{ machine.locationName }}</strong>
 										</div>
 										<div class="machine-card__meta-row">
-											<span>Последний пинг</span>
+											<span>{{ $t('diagnostics.lastPing') }}</span>
 											<strong>{{ formatDateTime(machine.lastPingAtUtc) }}</strong>
 										</div>
 										<div
 											v-if="machine.session"
 											class="machine-card__meta-row"
 										>
-											<span>Остаток</span>
+											<span>{{ $t('diagnostics.remaining') }}</span>
 											<strong>{{ formatSessionRemaining(machine.session) }}</strong>
 										</div>
 									</div>
@@ -99,7 +101,7 @@
 										:loading="actionKey === `bind:${machine.fingerprint}`"
 										@click="openBindDialog(machine)"
 									>
-										Привязать
+										{{ $t('diagnostics.bind') }}
 									</v-btn>
 
 									<template v-else>
@@ -110,7 +112,7 @@
 											:loading="actionKey === `unbind:${machine.device.id}`"
 											@click="unbindDevice(machine.device.id)"
 										>
-											Отвязать
+											{{ $t('diagnostics.unbind') }}
 										</v-btn>
 
 										<v-btn
@@ -118,10 +120,10 @@
 											color="primary"
 											variant="flat"
 											prepend-icon="clock"
-											:disabled="!machine.device"
+											:disabled="!machine.device || !sessionsAvailable"
 											@click="openSessionDialog(machine)"
 										>
-											Новая сессия
+											{{ $t('diagnostics.newSession') }}
 										</v-btn>
 
 										<v-btn
@@ -132,7 +134,7 @@
 											:loading="actionKey === `pause:${machine.session.id}`"
 											@click="pauseSession(machine.session.id)"
 										>
-											Пауза
+											{{ $t('diagnostics.pause') }}
 										</v-btn>
 
 										<v-btn
@@ -143,7 +145,7 @@
 											:loading="actionKey === `resume:${machine.session.id}`"
 											@click="resumeSession(machine.session.id)"
 										>
-											Продолжить
+											{{ $t('diagnostics.resume') }}
 										</v-btn>
 
 										<v-btn
@@ -154,7 +156,7 @@
 											:loading="actionKey === `session-delete:${machine.session.id}`"
 											@click="deleteSession(machine.session.id)"
 										>
-											Удалить сессию
+											{{ $t('diagnostics.deleteSession') }}
 										</v-btn>
 									</template>
 								</v-card-actions>
@@ -173,7 +175,7 @@
 				<section class="test-section">
 					<div class="test-section__header">
 						<div>
-							<div class="test-section__title">Оффлайн</div>
+							<div class="test-section__title">{{ $t('diagnostics.offline') }}</div>
 						</div>
 					</div>
 
@@ -211,14 +213,14 @@
 											<strong>{{ machine.device.id }}</strong>
 										</div>
 										<div class="machine-card__meta-row">
-											<span>Создан</span>
+											<span>{{ $t('diagnostics.created') }}</span>
 											<strong>{{ formatDateTime(machine.device.createdAt) }}</strong>
 										</div>
 										<div
 											v-if="machine.session"
 											class="machine-card__meta-row"
 										>
-											<span>Сессия</span>
+											<span>{{ $t('diagnostics.session') }}</span>
 											<strong>{{ formatSessionRemaining(machine.session) }}</strong>
 										</div>
 									</div>
@@ -235,7 +237,7 @@
 										:loading="actionKey === `session-delete:${machine.session.id}`"
 										@click="deleteSession(machine.session.id)"
 									>
-										Удалить сессию
+										{{ $t('diagnostics.deleteSession') }}
 									</v-btn>
 
 									<v-btn
@@ -245,7 +247,7 @@
 										:loading="actionKey === `unbind:${machine.device.id}`"
 										@click="unbindDevice(machine.device.id)"
 									>
-										Отвязать
+										{{ $t('diagnostics.unbind') }}
 									</v-btn>
 								</v-card-actions>
 							</v-card>
@@ -256,8 +258,8 @@
 							cols="12"
 						>
 							<v-sheet class="test-empty">
-								<div class="test-empty__title">Оффлайн-устройств нет</div>
-								<div class="test-empty__text">Все `Device` сейчас представлены живыми `Client`.</div>
+								<div class="test-empty__title">{{ $t('diagnostics.noOffline') }}</div>
+								<div class="test-empty__text">{{ $t('diagnostics.allConnected') }}</div>
 							</v-sheet>
 						</v-col>
 					</v-row>
@@ -270,7 +272,7 @@
 			max-width="440"
 		>
 			<v-card>
-				<v-card-title>Привязать устройство</v-card-title>
+				<v-card-title>{{ $t('diagnostics.registerDevice') }}</v-card-title>
 				<v-card-text>
 					<div class="mb-4 text-medium-emphasis">
 						Fingerprint:
@@ -278,7 +280,7 @@
 					</div>
 					<v-text-field
 						v-model="bindDialog.name"
-						label="Название устройства"
+						:label="$t('diagnostics.deviceName')"
 						variant="outlined"
 						hide-details="auto"
 					/>
@@ -289,7 +291,7 @@
 						variant="text"
 						@click="bindDialog.open = false"
 					>
-						Отмена
+						{{ $t('diagnostics.cancel') }}
 					</v-btn>
 					<v-btn
 						color="warning"
@@ -297,7 +299,7 @@
 						:loading="actionKey === `bind:${bindDialog.fingerprint}`"
 						@click="submitBind"
 					>
-						Привязать
+						{{ $t('diagnostics.bind') }}
 					</v-btn>
 				</v-card-actions>
 			</v-card>
@@ -308,7 +310,7 @@
 			max-width="440"
 		>
 			<v-card>
-				<v-card-title>Новая сессия</v-card-title>
+				<v-card-title>{{ $t('diagnostics.newSession') }}</v-card-title>
 				<v-card-text>
 					<div class="mb-4 text-medium-emphasis">
 						{{ sessionDialog.title }}
@@ -317,7 +319,7 @@
 						v-model="sessionDialog.durationMinutes"
 						type="number"
 						min="1"
-						label="Длительность, минут"
+						:label="$t('diagnostics.duration')"
 						variant="outlined"
 						hide-details="auto"
 					/>
@@ -328,7 +330,7 @@
 						variant="text"
 						@click="sessionDialog.open = false"
 					>
-						Отмена
+						{{ $t('diagnostics.cancel') }}
 					</v-btn>
 					<v-btn
 						color="primary"
@@ -336,7 +338,7 @@
 						:loading="actionKey === `start:${sessionDialog.deviceId}`"
 						@click="submitSession"
 					>
-						Запустить
+						{{ $t('diagnostics.start') }}
 					</v-btn>
 				</v-card-actions>
 			</v-card>
@@ -351,7 +353,9 @@ meta:
 </route>
 
 <script setup>
-	import { getDeviceIndex } from "@/client";
+	import { useI18n } from "vue-i18n";
+	import { getDiagnosticDevices, getDiagnosticSessions } from "@/api/diagnostics";
+	import { durationFromMinutes, durationToMilliseconds } from "@/api/deviceOperations";
 	import {
 		deleteDeviceDeleteMutation,
 		deleteSessionDeleteMutation,
@@ -367,15 +371,25 @@ meta:
 	} from "@/client/@pinia/colada.gen";
 	import { useMutation, useQuery, useQueryCache } from "@pinia/colada";
 
+	const { t } = useI18n();
 	const { data: adminsData, refetch: adminsRefetch } = useQuery(getAdminIndexQuery());
 
 	const { data: clientsData, refetch: clientsRefetch } = useQuery(getClientIndexQuery());
 
-	const { data: sessionsData, refetch: sessionsRefetch } = useQuery(getSessionIndexQuery());
+	const { data: sessionsData, refetch: sessionsRefetch } = useQuery({
+		...getSessionIndexQuery(), query: getDiagnosticSessions,
+	});
 
 	const queryCache = useQueryCache();
+	const { mutateAsync: registerClient } = useMutation(postClientRegisterMutation());
+	const { mutateAsync: startSession } = useMutation(postSessionStartMutation());
+	const { mutateAsync: deleteDevice } = useMutation(deleteDeviceDeleteMutation());
+	const { mutateAsync: pause } = useMutation(postSessionPauseMutation());
+	const { mutateAsync: resume } = useMutation(postSessionResumeMutation());
+	const { mutateAsync: finish } = useMutation(deleteSessionDeleteMutation());
 
 	const loading = ref(false);
+	const sessionsAvailable = ref(false);
 	const errorMessage = ref("");
 	const actionKey = ref("");
 	const devices = ref([]);
@@ -415,7 +429,7 @@ meta:
 		return clients.value.map((client) => ({
 			key: `online:${client.fingerprint}`,
 			title: client.device?.name || client.clientName,
-			subtitle: client.device ? "Привязанное устройство" : "Новый клиент",
+			subtitle: client.device ? t("diagnostics.linked") : t("diagnostics.newClient"),
 			clientName: client.clientName,
 			fingerprint: client.fingerprint,
 			locationName: client.locationName,
@@ -433,14 +447,14 @@ meta:
 			.map((device) => ({
 				key: `offline:${device.id}`,
 				title: device.name,
-				subtitle: "Устройство из базы",
+				subtitle: t("diagnostics.savedDevice"),
 				device,
 				session: sessionByDeviceId.value.get(device.id) || null,
 			}));
 	});
 
 	onMounted(() => {
-		loadDevices();
+		reloadData();
 
 		refreshTimerId = window.setInterval(() => {
 			now.value = Date.now();
@@ -457,38 +471,27 @@ meta:
 	});
 
 	async function loadDevices() {
-		try {
-			const locationIds = [...new Set(admins.value.map((admin) => admin.locationId).filter(Boolean))];
-			const deviceResponses = await Promise.all(
-				locationIds.map((locationId) =>
-					getDeviceIndex({
-						query: { locationId, pageSize: 200 },
-					})
-				)
-			);
-			devices.value = deviceResponses.flatMap((response) => ensureArray(response?.items));
-		} catch (error) {
-			errorMessage.value = error?.message || "Не удалось загрузить тестовые данные";
-		}
+		devices.value = await getDiagnosticDevices();
 	}
 
 	async function reloadData({ silent = false } = {}) {
+		if (loading.value) return;
+		loading.value = true;
 		if (!silent) {
-			loading.value = true;
+			errorMessage.value = "";
 		}
 
-		errorMessage.value = "";
-
 		try {
-			await Promise.all([adminsRefetch(), clientsRefetch(), sessionsRefetch()]);
+			await Promise.all([adminsRefetch(true), clientsRefetch(true), sessionsRefetch(true)]);
+			sessionsAvailable.value = true;
 
-			await loadDevices();
-		} catch (error) {
-			errorMessage.value = error?.message || "Не удалось загрузить тестовые данные";
+			if (!silent) await loadDevices();
+			errorMessage.value = "";
+		} catch {
+			sessionsAvailable.value = false;
+			errorMessage.value = "diagnostics.loadFailed";
 		} finally {
-			if (!silent) {
-				loading.value = false;
-			}
+			loading.value = false;
 		}
 	}
 
@@ -518,10 +521,10 @@ meta:
 
 	function sessionLabel(session) {
 		if (!session) {
-			return "Без сессии";
+			return t("diagnostics.noSession");
 		}
 
-		return session.status === 1 ? "Сессия активна" : "На паузе";
+		return session.status === 1 ? t("diagnostics.active") : t("diagnostics.paused");
 	}
 
 	function sessionTone(session) {
@@ -551,7 +554,8 @@ meta:
 			return "—";
 		}
 
-		let remainingMilliseconds = parseDurationToMilliseconds(session.duration);
+		let remainingMilliseconds = durationToMilliseconds(session.duration);
+		if (!Number.isFinite(remainingMilliseconds)) return "—";
 
 		if (session.status === 1) {
 			remainingMilliseconds -= now.value - Date.parse(session.statusChangedAt);
@@ -559,24 +563,13 @@ meta:
 
 		const clamped = Math.max(0, remainingMilliseconds);
 		const totalSeconds = Math.floor(clamped / 1000);
-		const hours = Math.floor(totalSeconds / 3600);
+		const days = Math.floor(totalSeconds / 86400);
+		const hours = Math.floor(totalSeconds / 3600) % 24;
 		const minutes = Math.floor((totalSeconds % 3600) / 60);
 		const seconds = totalSeconds % 60;
 
-		return [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
-	}
-
-	function parseDurationToMilliseconds(value) {
-		if (typeof value === "number") {
-			return value;
-		}
-
-		if (!value || typeof value !== "string") {
-			return 0;
-		}
-
-		const [hours, minutes, seconds] = value.split(":").map((part) => Number(part) || 0);
-		return ((hours * 60 + minutes) * 60 + seconds) * 1000;
+		const time = [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
+		return days ? `${days}.${time}` : time;
 	}
 
 	function openBindDialog(machine) {
@@ -593,12 +586,10 @@ meta:
 	}
 
 	async function submitBind() {
-		const { mutateAsync } = useMutation(postClientRegisterMutation());
-
 		const fingerprint = bindDialog.fingerprint;
 
 		await runAction(`bind:${fingerprint}`, async () => {
-			await mutateAsync({
+			await registerClient({
 				query: {
 					fingerprint,
 					name: bindDialog.name,
@@ -612,18 +603,22 @@ meta:
 	}
 
 	async function submitSession() {
-		const { mutateAsync } = useMutation(postSessionStartMutation()); // TODO
-
 		const deviceId = sessionDialog.deviceId;
-
+		let duration;
+		try {
+			duration = durationFromMinutes(sessionDialog.durationMinutes);
+		} catch {
+			errorMessage.value = "diagnostics.invalidDuration";
+			return;
+		}
 		await runAction(`start:${deviceId}`, async () => {
-			await mutateAsync({
+			await startSession({
 				query: {
 					deviceId,
-					duration: sessionDialog.durationMinutes,
+					duration,
 				},
 			});
-			await queryCache.invalidateQueries({ key: getSessionIndexQueryKey() });
+			await refreshSessions();
 
 			sessionDialog.open = false;
 			showSnackbar("Сессия запущена");
@@ -631,74 +626,75 @@ meta:
 	}
 
 	async function unbindDevice(deviceId) {
-		const { mutateAsync } = useMutation(deleteDeviceDeleteMutation());
-
 		await runAction(`unbind:${deviceId}`, async () => {
-			await mutateAsync({
+			await deleteDevice({
 				query: {
 					id: deviceId,
 				},
 			});
 			await queryCache.invalidateQueries({ key: getClientIndexQueryKey() });
-			await queryCache.invalidateQueries({ key: getSessionIndexQueryKey() });
+			await refreshSessions();
+			await loadDevices();
 
 			showSnackbar("Устройство отвязано");
 		});
 	}
 
 	async function pauseSession(sessionId) {
-		const { mutateAsync } = useMutation(postSessionPauseMutation());
-
 		await runAction(`pause:${sessionId}`, async () => {
-			await mutateAsync({
+			await pause({
 				query: {
 					id: sessionId,
 				},
 			});
-			await queryCache.invalidateQueries({ key: getSessionIndexQueryKey() });
+			await refreshSessions();
 
 			showSnackbar("Сессия поставлена на паузу");
 		});
 	}
 
 	async function resumeSession(sessionId) {
-		const { mutateAsync } = useMutation(postSessionResumeMutation());
-
 		await runAction(`resume:${sessionId}`, async () => {
-			await mutateAsync({
+			await resume({
 				query: {
 					id: sessionId,
 				},
 			});
-			await queryCache.invalidateQueries({ key: getSessionIndexQueryKey() });
+			await refreshSessions();
 
 			showSnackbar("Сессия продолжена");
 		});
 	}
 
 	async function deleteSession(sessionId) {
-		const { mutateAsync } = useMutation(deleteSessionDeleteMutation());
-
 		await runAction(`session-delete:${sessionId}`, async () => {
-			await mutateAsync({
+			await finish({
 				query: {
 					id: sessionId,
 				},
 			});
-			await queryCache.invalidateQueries({ key: getSessionIndexQueryKey() });
+			await refreshSessions();
 
 			showSnackbar("Сессия удалена");
 		});
 	}
 
+	async function refreshSessions() {
+		await queryCache.invalidateQueries({ key: getSessionIndexQueryKey() }, false);
+		sessionsAvailable.value = false;
+		await sessionsRefetch(true);
+		sessionsAvailable.value = true;
+	}
+
 	async function runAction(key, action) {
+		if (actionKey.value) return;
 		actionKey.value = key;
 		errorMessage.value = "";
 
 		try {
 			await action();
-		} catch (error) {
-			errorMessage.value = error?.message || "Операция завершилась с ошибкой";
+		} catch {
+			errorMessage.value = "diagnostics.operationFailed";
 		} finally {
 			actionKey.value = "";
 		}

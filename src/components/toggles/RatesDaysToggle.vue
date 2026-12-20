@@ -1,6 +1,7 @@
 <template>
 	<v-btn-toggle
 		v-model="model"
+		:disabled="disabled"
 		:density="null"
 		mandatory
 		class="rates-days-toggle d-inline-flex bg-filter pa-1"
@@ -22,17 +23,20 @@
 				size="16"
 				class="mr-2"
 			/>
-			{{ option.label }}
+			{{ t(option.label) }}
 		</v-btn>
 	</v-btn-toggle>
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
+	const { t } = useI18n();
+	defineProps({ disabled: Boolean });
 	const model = defineModel({ type: String, default: "calendar" });
 
 	const options = [
-		{ value: "calendar", label: "Календарь дней", icon: "calendar-blank" },
-		{ value: "rates", label: "Тарифы", icon: "clock" },
+		{ value: "calendar", label: "rates.calendar.title", icon: "calendar-blank" },
+		{ value: "rates", label: "rates.title", icon: "clock" },
 	];
 </script>
 

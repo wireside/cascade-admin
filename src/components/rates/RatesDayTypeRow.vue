@@ -7,7 +7,7 @@
 				:variant="selected ? 'flat' : 'outlined'"
 				:color="selected ? 'primary' : 'white'"
 				:class="selected ? 'text-black' : 'text-white opacity-50'"
-				:aria-label="selected ? 'Снять выделение типа дня' : 'Выделить тип дня'"
+				:aria-label="t(selected ? 'rates.dayTypes.deselect' : 'rates.dayTypes.select')"
 				icon
 				rounded="md"
 				size="18"
@@ -31,7 +31,7 @@
 				single-line
 				variant="plain"
 				class="rates-day-type-row__name-input ml-3 text-white font-weight-medium"
-				aria-label="Название типа дня"
+				:aria-label="t('rates.dayTypes.name')"
 				@blur="saveName"
 				@keydown.enter.prevent="saveName"
 				@keydown.esc.prevent="cancelNameEditing"
@@ -41,12 +41,12 @@
 				v-else
 				class="rates-day-type-row__name ml-3 text-white font-weight-medium text-truncate"
 			>
-				{{ dayType.name }}
+				{{ dayTypeName }}
 			</span>
 
 			<v-btn
 				:density="null"
-				:aria-label="isEditingName ? 'Сохранить название типа дня' : 'Редактировать название типа дня'"
+				:aria-label="t(isEditingName ? 'rates.dayTypes.saveName' : 'rates.dayTypes.editName')"
 				icon
 				variant="plain"
 				size="16"
@@ -61,7 +61,7 @@
 			</v-btn>
 
 			<s-badge
-				:label="`Дней: ${daysCount}`"
+				:label="t('rates.dayTypes.count', { count: daysCount })"
 				:tone="dayType.color"
 				bg-opacity="20"
 				class="ml-2 flex-shrink-0"
@@ -73,21 +73,21 @@
 		>
 			<v-btn
 				v-for="weekday in weekdays"
-				:key="weekday.value"
+				:key="weekday"
 				:aria-label="getWeekdayAriaLabel(weekday)"
-				:aria-pressed="isActiveWeekday(weekday.value)"
-				:class="isActiveWeekday(weekday.value) ? '' : 'bg-white bg-opacity-7 text-white'"
-				:color="isActiveWeekday(weekday.value) ? dayType.color : 'white'"
-				:style="isActiveWeekday(weekday.value) ? { '--v-activated-opacity': 0.2 } : undefined"
-				:variant="isActiveWeekday(weekday.value) ? 'tonal' : 'flat'"
+				:aria-pressed="isActiveWeekday(weekday)"
+				:class="isActiveWeekday(weekday) ? '' : 'bg-white bg-opacity-7 text-white'"
+				:color="isActiveWeekday(weekday) ? dayType.color : 'white'"
+				:style="isActiveWeekday(weekday) ? { '--v-activated-opacity': 0.2 } : undefined"
+				:variant="isActiveWeekday(weekday) ? 'tonal' : 'flat'"
 				width="36"
 				height="28"
 				min-width="36"
 				rounded="md"
 				class="rates-day-type-row__weekday px-0 text-caption font-weight-regular"
-				@click.stop="emit('toggle-weekday', dayType, weekday.value)"
+				@click.stop="emit('toggle-weekday', dayType, weekday)"
 			>
-				{{ weekday.label }}
+				{{ t(`rates.weekdays.short.${weekday}`) }}
 			</v-btn>
 		</div>
 
@@ -98,7 +98,7 @@
 				rounded="md"
 				variant="flat"
 				class="rates-day-type-row__menu-button text-background px-0"
-				aria-label="Открыть меню типа дня"
+				:aria-label="t('rates.dayTypes.openMenu')"
 				aria-haspopup="menu"
 				@click.stop="emit('open-menu', dayType, $event)"
 			>
@@ -120,7 +120,7 @@
 				rounded="md"
 				variant="flat"
 				class="bg-opacity-20 text-red"
-				aria-label="Удалить тип дня"
+				:aria-label="t('rates.dayTypes.delete')"
 				@click.stop="emit('delete', dayType)"
 			>
 				<v-icon
@@ -133,8 +133,10 @@
 </template>
 
 <script setup>
-	import { ISO_WEEKDAY } from "@/store/dayTypes";
+	import { useI18n } from "vue-i18n";
+	import { getDayTypeName, ISO_WEEKDAY } from "@/store/dayTypes";
 
+	const { t } = useI18n();
 	const props = defineProps({
 		dayType: {
 			type: Object,
@@ -155,24 +157,22 @@
 
 	let isEditingName = $ref(false);
 	let editedName = $ref("");
+	let initialName = "";
 
-	const weekdays = [
-		{ value: ISO_WEEKDAY.MONDAY, label: "Пн" },
-		{ value: ISO_WEEKDAY.TUESDAY, label: "Вт" },
-		{ value: ISO_WEEKDAY.WEDNESDAY, label: "Ср" },
-		{ value: ISO_WEEKDAY.THURSDAY, label: "Чт" },
-		{ value: ISO_WEEKDAY.FRIDAY, label: "Пт" },
-		{ value: ISO_WEEKDAY.SATURDAY, label: "Сб" },
-		{ value: ISO_WEEKDAY.SUNDAY, label: "Вс" },
-	];
+	const weekdays = Object.values(ISO_WEEKDAY);
+	const dayTypeName = $computed(() => getDayTypeName(props.dayType, t));
 
 	const isActiveWeekday = (weekday) => props.dayType.schedule.weekdays.includes(weekday);
-	const getWeekdayAriaLabel = ({ value, label }) => {
-		return `${isActiveWeekday(value) ? "Убрать" : "Добавить"} ${label} для типа «${props.dayType.name}»`;
+	const getWeekdayAriaLabel = (weekday) => {
+		return t(isActiveWeekday(weekday) ? "rates.dayTypes.removeWeekday" : "rates.dayTypes.addWeekday", {
+			day: t(`rates.weekdays.short.${weekday}`),
+			name: dayTypeName,
+		});
 	};
 
 	const startNameEditing = async () => {
-		editedName = props.dayType.name;
+		initialName = dayTypeName;
+		editedName = initialName;
 		isEditingName = true;
 
 		await nextTick();
@@ -187,16 +187,16 @@
 			return;
 		}
 
-		const normalizedName = editedName.trim() || "Без названия";
+		const normalizedName = editedName.trim() || t("rates.dayTypes.unnamed");
 		isEditingName = false;
 
-		if (normalizedName !== props.dayType.name) {
+		if (normalizedName !== initialName) {
 			emit("rename", props.dayType, normalizedName);
 		}
 	};
 
 	const cancelNameEditing = () => {
-		editedName = props.dayType.name;
+		editedName = dayTypeName;
 		isEditingName = false;
 	};
 </script>

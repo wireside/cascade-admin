@@ -27,7 +27,7 @@
 				xl="6"
 				:key="item.label"
 			>
-				<s-finance-tile v-bind="item" />
+				<s-finance-tile v-bind="item" :label="$t(item.label)" />
 			</v-col>
 		</v-row>
 	</s-dashboard-panel>
@@ -37,10 +37,10 @@
 	const testStore = useTestStore();
 
 	const summaryMetrics = [
-		{ label: "Выручка", value: "12 080.45", tone: "deep-purple", icon: "cash-register" },
-		{ label: "Наличные", value: "12 080.45", tone: "primary", icon: "money", badge: "70%", badgeTone: "primary" },
+		{ label: "dashboard.revenue", value: "12 080.45", tone: "deep-purple", icon: "cash-register" },
+		{ label: "dashboard.cash", value: "12 080.45", tone: "primary", icon: "money", badge: "70%", badgeTone: "primary" },
 		{
-			label: "Онлайн пополнения",
+			label: "dashboard.onlineTopUps",
 			value: "12 080.45",
 			tone: "orange",
 			icon: "scan",
@@ -48,7 +48,7 @@
 			badgeTone: "orange",
 		},
 		{
-			label: "Карта",
+			label: "dashboard.card",
 			value: "12 080.45",
 			tone: "blue",
 			icon: "credit-card",

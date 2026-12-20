@@ -1,7 +1,7 @@
 <template>
 	<div class="pa-4 pr-0 bg-layout-page h-100">
-		<nav class="nav-menu bg-surface h-100 d-flex flex-column" aria-label="Главная навигация">
-			<router-link to="/" class="nav-menu__brand d-flex align-center justify-center flex-shrink-0" aria-label="Cascade — на главную">
+		<nav class="nav-menu bg-surface h-100 d-flex flex-column" :aria-label="$t('navigation.mainNavigation')">
+			<router-link to="/" class="nav-menu__brand d-flex align-center justify-center flex-shrink-0" :aria-label="$t('navigation.home')">
 				<span class="nav-menu__wordmark"><img :src="cascadeLogo" width="102" alt="" /></span>
 			</router-link>
 			<div class="nav-menu__groups overflow-y-auto d-flex flex-column ga-2 pa-2">
@@ -16,13 +16,13 @@
 						class="nav-menu__section px-4"
 						@click="collapsed[section.title] = !collapsed[section.title]"
 					>
-						<span>{{ section.title }}</span>
+						<span>{{ $t(section.title) }}</span>
 						<v-icon :icon="collapsed[section.title] ? 'right' : 'down'" size="14" class="text-content-secondary" />
 					</v-btn>
 					<div v-show="!collapsed[section.title]" :id="`nav-section-${index}`" class="nav-menu__items d-flex flex-column">
 						<template v-for="item in section.items" :key="item.label">
-							<nav-sub-menu v-if="item.items" :label="item.label" :icon="item.icon" :items="item.items" />
-							<nav-link v-else :to="item.to" :label="item.label" :prepend-icon="item.icon" />
+							<nav-sub-menu v-if="item.items" :label="$t(item.label)" :icon="item.icon" :items="item.items.map(child => ({ ...child, label: $t(child.label) }))" />
+							<nav-link v-else :to="item.to" :label="$t(item.label)" :prepend-icon="item.icon" />
 						</template>
 					</div>
 				</div>

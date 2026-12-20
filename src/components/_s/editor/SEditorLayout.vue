@@ -7,7 +7,7 @@
 			>
 				<div>
 					<h1 class="s-editor-layout__title text-white font-weight-bold">{{ title }}</h1>
-					<div class="text-white opacity-40 mt-1">{{ subtitle }}</div>
+					<div class="text-white opacity-40 mt-1">{{ subtitle ?? $t("software.gameEditor.editing") }}</div>
 				</div>
 			</header>
 
@@ -29,7 +29,6 @@
 		},
 		subtitle: {
 			type: String,
-			default: "редактирование",
 		},
 		tone: {
 			type: String,

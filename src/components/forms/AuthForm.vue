@@ -5,7 +5,8 @@
 	>
 		<phone-field
 			v-model="phone"
-			:rules="[rules.required(), rules.phone()]"
+			allow-email
+			:rules="[rules.required(), validateLogin]"
 		/>
 		<password-field
 			v-model="password"
@@ -18,29 +19,30 @@
 				type="submit"
 				:loading="isSubmitting"
 			>
-				Войти
+				{{ $t('auth.login') }}
 			</s-btn>
 			<div
 				v-if="successMessage"
 				class="mt-2 text-center text-medium-emphasis"
 			>
-				{{ successMessage }}
+				{{ translateServiceMessage(successMessage) }}
 			</div>
 			<div
 				v-if="errorMessage"
 				class="mt-2 text-center text-error"
 			>
-				{{ errorMessage }}
+				{{ translateServiceMessage(errorMessage, $te(errorMessage) ? errorMessage : 'common.errors.request') }}
 			</div>
 			<div class="mt-4 d-flex justify-center">
-				<div class="text-disabled">Забыли свой пароль?</div>
-				<div class="ml-1 cursor-pointer">Восстановить</div>
+				<div class="text-disabled">{{ $t('auth.forgotPassword') }}</div>
+				<div class="ml-1 cursor-pointer">{{ $t('auth.recoverPassword') }}</div>
 			</div>
 		</div>
 	</v-form>
 </template>
 
 <script setup>
+	import { translateServiceMessage } from "@/helpers/serviceMessage";
 	import { useRules } from "vuetify/labs/rules";
 
 	const emit = defineEmits(["done", "confirmation"]);
@@ -53,6 +55,13 @@
 	let errorMessage = $ref("");
 	let successMessage = $ref("");
 	let isSubmitting = $ref(false);
+
+	function validateLogin(value) {
+		const login = value?.trim() || "";
+		if (login.includes("@")) return rules.email()(login);
+		const digits = login.replace(/[\s()+-]/g, "").replace(/^[78](?=\d{10}$)/, "");
+		return rules.phone()(digits);
+	}
 
 	async function submit(event) {
 		errorMessage = "";
@@ -67,7 +76,7 @@
 
 		try {
 			const response = await authStore.login({
-				phone,
+				phone: phone.trim(),
 				password,
 			});
 
@@ -78,9 +87,9 @@
 				return;
 			}
 
-			emit("done");
+			if (response.isAuthenticated) emit("done");
 		} catch (error) {
-			errorMessage = error.message || "Не удалось выполнить вход";
+			errorMessage = error.message || "auth.errors.login";
 		} finally {
 			isSubmitting = false;
 		}

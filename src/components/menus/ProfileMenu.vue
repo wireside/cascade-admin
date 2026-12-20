@@ -1,5 +1,6 @@
 <template>
 	<v-menu
+		v-if="authStore.isAuthenticated"
 		:offset="[5, 0]"
 		class="profile-menu"
 		location="bottom end"
@@ -15,14 +16,23 @@
 			>
 				<div class="flex-grow-1 d-flex align-center text-white justify-start">
 					<div class="d-flex align-center ga-2 mr-2 w-100 flex-grow-1">
-						<v-avatar size="24">
-							<v-img
-								color="secondary"
-								alt=""
-								src="../../assets/images/profile-avatar.png"
+						<span class="position-relative d-inline-flex flex-shrink-0" :title="connectionLabel">
+							<v-avatar size="24">
+								<v-img
+									color="secondary"
+									alt=""
+									src="../../assets/images/profile-avatar.png"
+								/>
+							</v-avatar>
+							<span
+								v-if="connectionLabel"
+								role="img"
+								:aria-label="connectionLabel"
+								class="profile-menu__connection-dot"
+								:class="`bg-${connectionTone}`"
 							/>
-						</v-avatar>
-						<span>{{ user?.userName || "Киллов Ян" }}</span>
+						</span>
+						<span>{{ user?.userName }}</span>
 					</div>
 					<v-icon
 						icon="down"
@@ -40,16 +50,17 @@
 		>
 			<template v-for="(account, index) in accountsList" :key="account.userName">
 				<v-divider v-if="index === 1" class="my-1" />
-				<div v-if="index === 1" class="profile-menu__shift-title text-muted px-2 py-1">На смене</div>
+				<div v-if="index === 1" class="profile-menu__shift-title text-muted px-2 py-1">{{ $t('navigation.onShift') }}</div>
 				<div
 					class="profile-menu__account-list-item text-white rounded-md"
 					:class="{ 'bg-white bg-opacity-5': index === 0 }"
 				>
-					<div class="flex-grow-1 d-flex justify-space-between align-center">
+					<div class="flex-grow-1 d-flex justify-space-between align-center ga-2">
 						<div class="d-flex align-center profile-menu__account-identity justify-start">
 							<v-avatar
 								color="secondary"
 								size="32"
+								class="flex-shrink-0"
 							>
 								<v-img
 									alt=""
@@ -57,19 +68,22 @@
 								/>
 							</v-avatar>
 
-							<div class="d-flex flex-column justify-space-between align-start">
-								<span :class="{ 'font-weight-semibold': index === 0 }">{{ account.name }}</span>
+							<div class="profile-menu__account-copy d-flex flex-column justify-space-between align-start">
+								<div class="d-flex align-center ga-2 w-100">
+									<span :class="{ 'font-weight-semibold': index === 0 }" :title="account.name" class="text-truncate">{{ account.name }}</span>
+									<span v-if="index === 0 && connectionLabel" role="status" class="text-caption text-no-wrap flex-shrink-0">{{ connectionLabel }}</span>
+								</div>
 								<span class="profile-menu__phone">{{ account.phone }}</span>
 							</div>
 						</div>
 
-						<v-icon v-if="index === 0" icon="check" color="primary" size="16" />
+						<v-icon v-if="index === 0" icon="check" color="primary" size="16" class="flex-shrink-0" />
 						<span
 							v-else-if="account.role"
 							color="primary"
-							class="profile-menu__role-badge text-primary bg-primary bg-opacity-12 d-inline-flex align-center"
+							class="profile-menu__role-badge text-primary bg-primary bg-opacity-12 d-inline-flex align-center flex-shrink-0 text-no-wrap"
 						>
-							{{ account.role }}
+							{{ $t(account.role) }}
 						</span>
 					</div>
 				</div>
@@ -89,7 +103,7 @@
 							icon="megaphone"
 							size="16"
 						/>
-						<span>Блог</span>
+						<span>{{ $t('navigation.blog') }}</span>
 					</div>
 				</v-btn>
 
@@ -105,29 +119,38 @@
 							icon="book-bookmark"
 							size="16"
 						/>
-						<span>База знаний</span>
+						<span>{{ $t('navigation.knowledgeBase') }}</span>
 					</div>
 				</v-btn>
 
-				<v-btn
-					class="profile-menu__menu-btn font-weight-regular w-100 px-2 rounded-md text-white justify-start opacity-100"
-					color="white"
-					height="32"
-					variant="plain"
-					:ripple="false"
-				>
-					<div class="w-100 d-flex align-center ga-2">
-						<v-icon
-							icon="mdi:mdi-translate"
-							size="16"
-						/>
-						<span>Язык</span>
-						<div class="ml-auto d-flex align-center ga-1">
-							<span class="opacity-50">Русский</span>
-							<v-icon icon="right" size="14" color="muted" />
-						</div>
-					</div>
-				</v-btn>
+				<v-menu location="end" :offset="4">
+					<template #activator="{ props }">
+						<v-btn
+							v-bind="props"
+							class="profile-menu__menu-btn font-weight-regular w-100 px-2 rounded-md text-white justify-start opacity-100"
+							color="white"
+							height="32"
+							variant="plain"
+							:ripple="false"
+						>
+							<div class="w-100 d-flex align-center ga-2">
+								<v-icon
+									icon="mdi:mdi-translate"
+									size="16"
+								/>
+								<span>{{ $t('common.language') }}</span>
+								<div class="ml-auto d-flex align-center ga-1">
+									<span class="opacity-50">{{ supportedLanguages.find(option => option.value === language)?.title }}</span>
+									<v-icon icon="right" size="14" color="muted" />
+								</div>
+							</div>
+						</v-btn>
+					</template>
+					<v-list density="compact">
+						<v-list-item v-for="option in supportedLanguages" :key="option.value" :title="option.title"
+							:active="language === option.value" @click="setLanguage(option.value)" />
+					</v-list>
+				</v-menu>
 
 				<v-btn
 					class="profile-menu__menu-btn font-weight-regular w-100 px-2 rounded-md text-white justify-start text-none"
@@ -141,7 +164,7 @@
 							icon="gear"
 							size="16"
 						/>
-						<span>Настройки</span>
+						<span>{{ $t('navigation.settings') }}</span>
 					</div>
 				</v-btn>
 
@@ -158,7 +181,7 @@
 							icon="sign-out"
 							size="16"
 						/>
-						<span>Выйти из аккаунта</span>
+						<span>{{ $t('navigation.signOut') }}</span>
 					</div>
 				</v-btn>
 			</div>
@@ -167,41 +190,37 @@
 </template>
 
 <script setup>
+	import { useRouter } from "vue-router";
+	import { supportedLanguages, useLanguage } from "@/plugins/language";
+
+	defineProps({ connectionLabel: String, connectionTone: String });
+
 	const authStore = useAuthStore();
+	const router = useRouter();
+	const { language, setLanguage } = useLanguage();
 
 	const user = $computed(() => authStore?.user);
 
 	const accountsList = $computed(() => {
-		if (user) {
-			return [
-				{ name: user?.userName, userName: user?.userName, phone: user?.phone },
-				{
-					name: "Алексей Федоренко",
-					userName: "alexeykillov",
-					phone: "+7 (999) 999-67-67",
-					role: "Кассир",
-				},
-			];
-		}
-
+		if (!user) return [];
 		return [
-			{
-				name: "Киллов Ян",
-				userName: "hatekilla",
-				phone: "+7 (999) 999-67-67",
-			},
+			{ name: user.userName, userName: user.userName, phone: user.phone },
 			{
 				name: "Алексей Топоров",
-				userName: "alexeytopor",
-				phone: "+7 (888) 999-67-67",
-				role: "Кассир",
+				userName: "alexeykillov",
+				phone: "+7 (999) 999-67-67",
+				role: "dashboard.cashier",
 			},
 		];
 	});
 
-	const logout = () => {
-		authStore.logout();
-	};
+	async function logout() {
+		try {
+			await authStore.logout();
+		} finally {
+			await router.replace("/auth");
+		}
+	}
 </script>
 
 <style lang="scss" scoped>
@@ -227,7 +246,18 @@
 			line-height: 20px;
 		}
 
-		&__account-identity { gap: 10px; }
+		&__account-identity { gap: 10px; min-width: 0; }
+
+		&__account-copy { min-width: 0; }
+
+		&__connection-dot {
+			position: absolute;
+			inset: auto -1px -1px auto;
+			width: 9px;
+			height: 9px;
+			border: 1px solid rgb(var(--v-theme-surface));
+			border-radius: 50%;
+		}
 
 		&__actions { gap: 2px; }
 

@@ -8,7 +8,7 @@
 					v-model="draft"
 					:aria-invalid="Boolean(error)"
 					:aria-describedby="`group-hint-${group.id}`"
-					aria-label="Название группы"
+					:aria-label="t('devices.groupName')"
 					maxlength="32"
 					class="device-group-header__input"
 					@keydown.enter.prevent="save"
@@ -20,7 +20,7 @@
 					color="primary"
 					variant="text"
 					class="device-group-header__control"
-					aria-label="Сохранить название"
+					:aria-label="t('devices.saveName')"
 					@mousedown.prevent
 					@click="save"
 				>
@@ -31,56 +31,71 @@
 					size="28"
 					color="caption"
 					variant="text"
-					aria-label="Отменить переименование"
+					:aria-label="t('devices.cancelRename')"
 					@mousedown.prevent
 					@click="cancel"
 				>
 					<v-icon icon="close" size="16" />
 				</v-btn>
 				<span :id="`group-hint-${group.id}`" :class="error ? 'text-red' : 'text-caption-color'" class="device-group-header__hint" aria-live="polite">
-					{{ error || "Enter — сохранить · Esc — отменить" }}
+					{{ t(error || "devices.renameHint") }}
 				</span>
 			</div>
 			<template v-else>
 				<span class="device-group-header__name font-weight-semibold text-truncate" :title="group.title" @dblclick="beginRename">{{ group.title }}</span>
-				<v-btn v-if="editable" icon="pencil" size="28" variant="text" color="caption" class="device-group-header__icon-btn" aria-label="Переименовать группу" @click="beginRename" />
-				<span class="device-group-header__meta text-caption-color">{{ formatDeviceCount(group.devices.length) }}<span v-if="editing && sessionCount"> · {{ formatSessionCount(sessionCount) }}</span></span>
+				<v-btn v-if="editable" icon="pencil" size="28" variant="text" color="caption" class="device-group-header__icon-btn" :aria-label="$t('devices.renameGroup')" @click="beginRename" />
+				<span class="device-group-header__meta text-caption-color">{{ t("devices.deviceCount", group.devices.length) }}<span v-if="editing && sessionCount"> · {{ t("devices.sessionCount", sessionCount) }}</span></span>
 			</template>
 		</div>
 		<div class="d-flex align-center ga-2">
-			<template v-if="editable && !renaming">
-				<v-menu v-model="paletteOpen" location="bottom end" :offset="4">
-					<template #activator="{ props }">
-						<v-btn v-bind="props" :class="{ 'device-group-header__control--pressed': paletteOpen }" icon="mdi:mdi-palette-outline" size="28" class="device-group-header__control device-group-header__icon-btn" aria-label="Цвет группы" />
-					</template>
-					<v-sheet class="device-group-header__popover pa-3">
-						<div class="device-group-header__palette-label text-secondary">Цвет группы</div>
-						<div class="device-group-header__palette">
-							<v-btn
-								v-for="color in groupColors"
-								:key="color.tone"
-								:color="color.tone"
-								:aria-label="color.label"
-								:aria-pressed="group.color === color.tone"
-								:title="color.label"
-								:icon="group.color === color.tone ? 'check' : true"
-								size="28"
-								rounded="md"
-								class="text-on-primary"
-								@click="store.setGroupColor(group.id, color.tone)"
-							/>
-						</div>
-					</v-sheet>
-				</v-menu>
-				<v-btn icon="trash" color="red" variant="tonal" size="28" class="device-group-header__delete device-group-header__icon-btn" title="Удалить группу" aria-label="Удалить группу" @click="emit('remove', group)" />
-			</template>
-			<v-btn :icon="collapsed ? 'right' : 'down'" :aria-expanded="!collapsed" size="28" class="device-group-header__control device-group-header__icon-btn" aria-label="Свернуть или раскрыть группу" @click="emit('toggle')" />
+			<v-menu v-if="editing && group.id !== UNGROUPED_ID && !renaming" location="bottom end" :offset="4">
+				<template #activator="{ props }">
+					<v-btn
+						v-bind="props"
+						:aria-label="t('devices.groupColor')"
+						icon="mdi:mdi-palette-outline"
+						size="28"
+						class="device-group-header__control device-group-header__icon-btn device-group-header__palette-button"
+					/>
+				</template>
+				<v-sheet class="device-group-header__popover pa-3">
+					<div class="device-group-header__palette-label text-secondary">{{ t("devices.groupColor") }}</div>
+					<div class="device-group-header__palette">
+						<v-btn
+							v-for="color in groupColors"
+							:key="color.tone"
+							:color="color.tone"
+							:aria-label="t(`devices.groupColors.${color.tone}`)"
+							:aria-pressed="group.color === color.tone"
+							:title="t(`devices.groupColors.${color.tone}`)"
+							:icon="group.color === color.tone ? 'check' : true"
+							size="28"
+							rounded="md"
+							class="text-on-primary"
+							@click="store.setGroupColor(group.id, color.tone)"
+						/>
+					</div>
+				</v-sheet>
+			</v-menu>
+			<v-menu v-if="group.devices.length">
+				<template #activator="{ props }">
+					<v-btn v-bind="props" icon="power" size="28" variant="text" color="caption" class="device-group-header__icon-btn"
+						:title="t('power.group')" :aria-label="t('power.group')" :disabled="store.mode !== 'primary' || store.loading || store.saving" />
+				</template>
+				<v-list density="compact">
+					<device-power-items @action="emit('power', $event)" />
+				</v-list>
+			</v-menu>
+			<v-btn :icon="collapsed ? 'right' : 'down'" :aria-expanded="!collapsed" size="28" class="device-group-header__control device-group-header__icon-btn" :aria-label="$t('devices.toggleGroup')" @click="emit('toggle')" />
 		</div>
 	</div>
 </template>
 
 <script setup>
-	import { formatDeviceCount, formatSessionCount, hasDeviceSession } from "@/utils/device";
+	import { useI18n } from "vue-i18n";
+	import DevicePowerItems from "@/components/devices/DevicePowerItems.vue";
+	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
+	import { hasDeviceSession } from "@/utils/device";
 	import { groupColors, UNGROUPED_COLOR, UNGROUPED_ID } from "@/store/devices";
 
 	const props = defineProps({
@@ -88,14 +103,14 @@
 		editing: Boolean,
 		collapsed: Boolean,
 	});
-	const emit = defineEmits(["toggle", "remove"]);
-	const store = useDevicesStore();
+	const emit = defineEmits(["toggle", "power"]);
+	const { t } = useI18n();
+	const store = useDeviceCatalogStore();
 	const nameInput = ref(null);
 	const renamingId = defineModel("renamingId", { type: String, default: null });
 	const renaming = $computed(() => renamingId.value === props.group.id);
 	let draft = $ref("");
-	let paletteOpen = $ref(false);
-	const editable = $computed(() => props.editing && props.group.id !== UNGROUPED_ID);
+	const editable = $computed(() => store.mode === "primary" && props.editing && props.group.id !== UNGROUPED_ID);
 	const error = $computed(() => store.validateGroupTitle(draft, props.group.id));
 	const sessionCount = $computed(() => props.group.devices.filter(hasDeviceSession).length);
 
@@ -113,10 +128,12 @@
 		nameInput.value?.select();
 	}
 
-	function save() {
-		if (!renaming || error) return;
-		store.renameGroup(props.group.id, draft);
-		renamingId.value = null;
+	async function save() {
+		if (!renaming || error || store.saving) return;
+		const id = props.group.id;
+		if (draft.trim() === props.group.title || await store.renameGroup(id, draft)) {
+			if (renamingId.value === id) renamingId.value = null;
+		}
 	}
 
 	function cancel() {
@@ -126,7 +143,6 @@
 	watch(() => props.editing, (editing) => {
 		if (!editing) {
 			cancel();
-			paletteOpen = false;
 		}
 	});
 </script>
@@ -162,17 +178,12 @@
 
 		&__control {
 			background: rgba(var(--v-theme-white), 0.102);
-
-			&--pressed { background: rgba(var(--v-theme-white), 0.16); }
 		}
+
+		&__palette-button[aria-expanded="true"] { background: rgba(var(--v-theme-white), 0.16); }
 
 		&__icon-btn {
 			:deep(.v-icon) { font-size: 16px; }
-		}
-
-		&__delete:hover {
-			background: rgb(var(--v-theme-red));
-			color: rgb(var(--v-theme-on-primary)) !important;
 		}
 
 		&__marker {

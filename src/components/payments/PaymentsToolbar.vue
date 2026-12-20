@@ -12,9 +12,9 @@
 					size="16"
 					class="mr-2"
 				/>
-				<span>Платежи</span>
+				<span>{{ t('navigation.payments') }}</span>
 				<s-badge
-					:label="paymentsCount"
+					:label="n(paymentsCount)"
 					tone="primary"
 					bg-opacity="20"
 					class="ml-2"
@@ -23,7 +23,7 @@
 
 			<s-search-bar
 				v-model="search"
-				placeholder="Поиск платежей"
+				:placeholder="t('payments.search')"
 				width="233"
 				height="44"
 				class="payments-toolbar__search flex-grow-0"
@@ -47,15 +47,17 @@
 			size="40"
 			rounded="md"
 			class="payments-toolbar__refresh text-white bg-white bg-opacity-5 mb-4"
-			aria-label="Сбросить фильтры платежей"
+			:aria-label="t('payments.reset')"
 			@click="emit('refresh')"
 		/>
 	</div>
 </template>
 
 <script setup>
+	import { useI18n } from "vue-i18n";
 	import SDataTablePagination from "@/components/_s/tables/SDataTablePagination.vue";
 
+	const { t, n } = useI18n();
 	const search = defineModel("search", {
 		type: String,
 		default: "",
