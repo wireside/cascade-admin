@@ -1,0 +1,1 @@
+import{d as e}from"./index-DamuXMug.js";function t(t,n=``,r={}){return typeof t==`string`&&(e.global.te(t)||e.global.te(t,`en`))?e.global.t(t,r):n?e.global.t(n,r):typeof t==`string`?/^[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)+$/.test(t)?e.global.t(`common.errors.request`):t:``}export{t};

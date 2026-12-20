@@ -1,0 +1,1 @@
+import{Ut as e,_n as t}from"./_plugin-vue_export-helper-CSJVFmbq.js";function n(n,r=()=>!1){let i=e(`centralMode`,null);if(!i)return;let a=!1;t([i,r],([e,t],[r])=>{if(e!==`primary`){a=!1;return}if((r===`fallback`||r===`offline`)&&(a=!0),!(!a||t))return a=!1,n()})}export{n as t};
