@@ -9,7 +9,7 @@
 		"build": "vite build",
 		"build:no-client": "SKIP_CLIENT_GENERATION=true vite build",
 		"preview": "vite preview",
-		"predeploy": "npm run build:no-client",
+		"predeploy": "npm run generate:client && npm run build:no-client && cp dist/index.html dist/404.html",
 		"deploy": "gh-pages -d dist -o deploy --nojekyll"
 	},
 	"dependencies": {
