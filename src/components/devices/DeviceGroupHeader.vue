@@ -48,6 +48,35 @@
 			</template>
 		</div>
 		<div class="d-flex align-center ga-2">
+			<v-menu v-if="editing && group.id !== UNGROUPED_ID && !renaming" location="bottom end" :offset="4">
+				<template #activator="{ props }">
+					<v-btn
+						v-bind="props"
+						:aria-label="t('devices.groupColor')"
+						icon="mdi:mdi-palette-outline"
+						size="28"
+						class="device-group-header__control device-group-header__icon-btn device-group-header__palette-button"
+					/>
+				</template>
+				<v-sheet class="device-group-header__popover pa-3">
+					<div class="device-group-header__palette-label text-secondary">{{ t("devices.groupColor") }}</div>
+					<div class="device-group-header__palette">
+						<v-btn
+							v-for="color in groupColors"
+							:key="color.tone"
+							:color="color.tone"
+							:aria-label="t(`devices.groupColors.${color.tone}`)"
+							:aria-pressed="group.color === color.tone"
+							:title="t(`devices.groupColors.${color.tone}`)"
+							:icon="group.color === color.tone ? 'check' : true"
+							size="28"
+							rounded="md"
+							class="text-on-primary"
+							@click="store.setGroupColor(group.id, color.tone)"
+						/>
+					</div>
+				</v-sheet>
+			</v-menu>
 			<v-menu v-if="group.devices.length">
 				<template #activator="{ props }">
 					<v-btn v-bind="props" icon="power" size="28" variant="text" color="caption" class="device-group-header__icon-btn"
@@ -67,7 +96,7 @@
 	import DevicePowerItems from "@/components/devices/DevicePowerItems.vue";
 	import { useDeviceCatalogStore } from "@/store/deviceCatalog";
 	import { hasDeviceSession } from "@/utils/device";
-	import { UNGROUPED_COLOR, UNGROUPED_ID } from "@/store/devices";
+	import { groupColors, UNGROUPED_COLOR, UNGROUPED_ID } from "@/store/devices";
 
 	const props = defineProps({
 		group: { type: Object, required: true },
@@ -151,6 +180,8 @@
 			background: rgba(var(--v-theme-white), 0.102);
 		}
 
+		&__palette-button[aria-expanded="true"] { background: rgba(var(--v-theme-white), 0.16); }
+
 		&__icon-btn {
 			:deep(.v-icon) { font-size: 16px; }
 		}
@@ -162,6 +193,20 @@
 		}
 
 		&__name { font-size: 16px; line-height: 24px; }
+
+		&__popover { width: 222px; }
+
+		&__palette-label {
+			font-size: 12px;
+			line-height: 16px;
+			margin-bottom: 10px;
+		}
+
+		&__palette {
+			display: grid;
+			grid-template-columns: repeat(6, 28px);
+			gap: 6px;
+		}
 
 		&__input {
 			width: 100%;

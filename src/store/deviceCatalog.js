@@ -1,5 +1,6 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
+import { useStorage } from "@vueuse/core";
 import { devicesApi } from "@/api/devices";
 import { deviceOperations, durationFromMinutes, isSessionCompleted, sessionEndsAt } from "@/api/deviceOperations";
 import { adminApi } from "@/api/offlineAdmin";
@@ -27,6 +28,7 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 	const lastOrganizationId = ref("");
 	const selectedOrganizationId = computed(() => locations.value.find(club => club.id === locationId.value)?.organizationId || lastOrganizationId.value);
 	const localBookings = ref(new Map());
+	const localGroupColors = useStorage("cascade:device-group-colors", {}, undefined, { flush: "sync", writeDefaults: false });
 	let bookingStorageKey;
 	const loading = ref(false), saving = ref(false), error = ref("");
 	const mode = ref(null);
@@ -57,7 +59,7 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 	});
 	const bootcamps = computed(() => {
 		const groups = zones.value.map((zone, index) => ({
-			id: zone.id, title: zone.name, color: groupColors[index % groupColors.length].tone, devices: [],
+			id: zone.id, title: zone.name, color: localGroupColors.value?.[zone.id] ?? groupColors[index % groupColors.length].tone, devices: [],
 		}));
 		const byId = new Map(groups.map(group => [group.id, group]));
 		const ungrouped = { id: UNGROUPED_ID, title: "Без группы", color: UNGROUPED_COLOR, devices: [] };
@@ -66,6 +68,12 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 		return groups;
 	});
 	const getDeviceById = id => devices.value.find(device => device.id === id);
+
+	function setGroupColor(id, tone) {
+		if (!zones.value.some(zone => zone.id === id) || !groupColors.some(color => color.tone === tone)) return;
+		localGroupColors.value = { ...localGroupColors.value, [id]: tone };
+	}
+
 	function loadLocalBookings(userId) {
 		bookingStorageKey = `cascade:device-bookings:${userId ?? "guest"}`;
 		localBookings.value = new Map();
@@ -307,6 +315,7 @@ export const useDeviceCatalogStore = defineStore("deviceCatalog", () => {
 		initialize, loadLocation, refreshConnections, refreshAvailability, loadDetails, getDeviceById, setDeviceSession, loadLocalBookings, setLocalBooking, validateGroupTitle, reset,
 		readSession: device => usingAdmin.value ? adminApi.session(device) : deviceOperations.session(device.id),
 		changeSession,
+		setGroupColor,
 		createGroup: name => save(() => devicesApi.createGroup(locationId.value, name.trim())),
 		renameGroup: (id, name) => save(() => devicesApi.renameGroup(id, name.trim())),
 		registerDevice: (fingerprint, name, zoneId) => save(() => devicesApi.registerDevice({

@@ -68,20 +68,20 @@
 								/>
 							</v-avatar>
 
-							<div class="d-flex flex-column min-width-0 justify-space-between align-start">
+							<div class="profile-menu__account-copy d-flex flex-column justify-space-between align-start">
 								<div class="d-flex align-center ga-2 w-100">
-									<span class="text-truncate" :class="{ 'font-weight-semibold': index === 0 }">{{ account.name }}</span>
-									<span v-if="index === 0 && connectionLabel" role="status" class="text-caption text-no-wrap">{{ connectionLabel }}</span>
+									<span :class="{ 'font-weight-semibold': index === 0 }" :title="account.name" class="text-truncate">{{ account.name }}</span>
+									<span v-if="index === 0 && connectionLabel" role="status" class="text-caption text-no-wrap flex-shrink-0">{{ connectionLabel }}</span>
 								</div>
 								<span class="profile-menu__phone">{{ account.phone }}</span>
 							</div>
 						</div>
 
-						<v-icon v-if="index === 0" icon="check" color="primary" size="16" />
+						<v-icon v-if="index === 0" icon="check" color="primary" size="16" class="flex-shrink-0" />
 						<span
 							v-else-if="account.role"
 							color="primary"
-							class="profile-menu__role-badge text-primary bg-primary bg-opacity-12 d-inline-flex align-center"
+							class="profile-menu__role-badge text-primary bg-primary bg-opacity-12 d-inline-flex align-center flex-shrink-0 text-no-wrap"
 						>
 							{{ $t(account.role) }}
 						</span>
@@ -247,6 +247,8 @@
 		}
 
 		&__account-identity { gap: 10px; min-width: 0; }
+
+		&__account-copy { min-width: 0; }
 
 		&__connection-dot {
 			position: absolute;
